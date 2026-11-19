@@ -4,7 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { blogPosts, getBlogPost } from "@/data/blog";
-import { site } from "@/data/site";
+import { pageMetadata, searchOrigin, socialImage } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+
+export const dynamicParams = false;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -15,17 +18,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getBlogPost((await params).slug);
   if (!post) return {};
-  return {
-    title: `${post.title} | ePlate.my`,
-    description: post.description,
-    alternates: { canonical: `/blog/${post.slug}/` },
-    openGraph: {
-      url: `/blog/${post.slug}/`,
-      title: post.title,
-      description: post.description,
-      images: [post.image?.src || "/og-image.svg"]
-    }
-  };
+  const metadata = pageMetadata(`${post.title} | ePlate.my`, post.description, `/blog/${post.slug}/`);
+  const image = post.image ? { url: `${searchOrigin}${post.image.src}`, width: post.image.width, height: post.image.height, alt: post.image.alt } : socialImage;
+  return { ...metadata, openGraph: { ...metadata.openGraph, type: "article", publishedTime: post.datePublished, modifiedTime: post.dateModified, images: [image] }, twitter: { ...metadata.twitter, images: [image.url] } };
 }
 
 export default async function BlogPostPage({ params }: Props) {
@@ -34,19 +29,20 @@ export default async function BlogPostPage({ params }: Props) {
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
+    "@id": `${searchOrigin}/blog/${post.slug}/#article`,
     headline: post.title,
     description: post.description,
-    author: { "@type": "Organization", name: "ePlate.my" },
+    author: { "@type": "Organization", name: "ePlate.my", url: `${searchOrigin}/` },
     publisher: {
       "@type": "Organization",
       name: "ePlate.my",
-      logo: { "@type": "ImageObject", url: `${site.url}/og-image.svg` }
+      logo: { "@type": "ImageObject", url: socialImage.url }
     },
     datePublished: post.datePublished,
     dateModified: post.dateModified,
-    mainEntityOfPage: `${site.url}/blog/${post.slug}/`,
-    ...(post.image ? { image: `${site.url}${post.image.src}` } : {}),
+    mainEntityOfPage: `${searchOrigin}/blog/${post.slug}/`,
+    image: post.image ? `${searchOrigin}${post.image.src}` : socialImage.url,
     ...(post.citation ? { citation: post.citation } : {})
   };
 
@@ -73,6 +69,7 @@ export default async function BlogPostPage({ params }: Props) {
         </div>
       </header>
       <main className="article">
+        <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "JPJePlate guides", path: "/blog/" }, { name: post.title, path: `/blog/${post.slug}/` }]} />
         {post.image ? (
           <figure className="article-figure">
             <Image
@@ -115,6 +112,12 @@ export default async function BlogPostPage({ params }: Props) {
             ))}
           </section>
         ) : null}
+        <section>
+          <h2>Plan your order in Johor Bahru</h2>
+          <p><Link href="/jpjeplate-price-malaysia/">Compare the installed package price</Link>, check <Link href="/blog/documents-needed-for-jpjeplate/">which documents to prepare</Link> and find the <Link href="/jpjeplate-permas-jaya/">Permas Jaya workshop</Link>.</p>
+          <h2>More JPJePlate guides</h2>
+          <ul>{blogPosts.filter(item => item.slug !== post.slug).slice(0, 3).map(item => <li key={item.slug}><Link href={`/blog/${item.slug}/`}>{item.title}</Link></li>)}</ul>
+        </section>
         <div className="panel">
           <strong>Ready to order?</strong>
           <p className="muted">ePlate.my accepts eligible ZEV/EV JPJePlate orders for installation in Johor Bahru.</p>

@@ -530,3 +530,8 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .table { display: block; overflow-x: auto; max-width: 100%; }
 input, select, textarea { max-width: 100%; }
 @media (max-width: 640px) { .actions { flex-wrap: wrap; } .panel { min-width: 0; } }
+
+.breadcrumbs { max-width: 1100px; margin: 24px auto; padding: 0 24px; font-size: 0.875rem; }
+.article .breadcrumbs, .section > .breadcrumbs { margin: 0 0 24px; padding: 0; }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.breadcrumbs li + li::before { content: "/"; margin-right: 8px; color: #6b7280; }

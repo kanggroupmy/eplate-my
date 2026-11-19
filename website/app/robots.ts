@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { site } from "@/data/site";
+import { searchOrigin } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/" }],
-    sitemap: `${site.url}/sitemap.xml`
+    rules: [process.env.APP_ENV === "sandbox" ? { userAgent: "*", disallow: "/" } : { userAgent: "*", allow: "/", disallow: ["/api/", "/auth/"] }],
+    sitemap: `${searchOrigin}/sitemap.xml`
   };
 }

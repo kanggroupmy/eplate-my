@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Order JPJePlate Online | ePlate.my",
   description: "Order eligible ZEV/EV JPJePlate online with ePlate.my. Login by email magic link, upload documents, pay through ToyyibPay, and track installation status.",
   alternates: { canonical: "/order/" },
-  robots: { index: true, follow: true }
+  robots: { index: false, follow: true }
 };
 
 export default async function OrderPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {

@@ -5,43 +5,15 @@ import { JsonLd } from "@/components/JsonLd";
 import { blogPosts } from "@/data/blog";
 import { landingPages } from "@/data/pages";
 import { site } from "@/data/site";
+import { businessSchema, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "JPJePlate Installer Johor Bahru | ZEV/EV Eplate RM150 | ePlate.my",
-  description: "Order JPJePlate for eligible ZEV/EV vehicles online with ePlate.my. RM150 installed service package at One Auto Motoring, Johor Bahru.",
-  alternates: { canonical: "/" },
-  openGraph: {
-    url: "/",
-    title: "JPJePlate Installer Johor Bahru | ePlate.my",
-    description: "ZEV/EV JPJePlate order support and installation in Johor Bahru."
-  }
-};
+export const metadata: Metadata = pageMetadata(
+  "JPJePlate Johor Bahru | RM150 Installed | ePlate.my",
+  "Get JPJePlate order support and RM150 installation at One Auto Motoring in Permas Jaya, Johor Bahru. Compare pricing, documents and workshop details.",
+  "/"
+);
 
-const serviceJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "AutomotiveBusiness",
-  name: "ePlate.my - JPJePlate Installer Johor Bahru",
-  image: `${site.url}/og-image.svg`,
-  description: "JPJePlate order support and installation in Johor Bahru for eligible ZEV/EV drivers.",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "34, Jalan Permas 9/7, Permas Jaya",
-    addressLocality: "Johor Bahru",
-    addressRegion: "Johor",
-    postalCode: "81750",
-    addressCountry: "MY"
-  },
-  url: site.url,
-  priceRange: "RM150",
-  areaServed: [
-    { "@type": "City", name: "Johor Bahru" },
-    { "@type": "Place", name: "Skudai" },
-    { "@type": "Place", name: "Tebrau" },
-    { "@type": "Place", name: "Pasir Gudang" },
-    { "@type": "Place", name: "Iskandar Puteri" }
-  ],
-  hasMap: site.workshop.mapUrl
-};
+const serviceJsonLd = { "@context": "https://schema.org", ...businessSchema() };
 
 export default function HomePage() {
   const featuredPages = landingPages.filter((page) =>
@@ -149,6 +121,19 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="section narrow">
+        <div className="eyebrow">Questions before ordering</div>
+        <h2>JPJePlate price and installation questions</h2>
+        <h3>Where is the installation workshop?</h3>
+        <p className="muted">Installation takes place at {site.workshop.name}, {site.workshop.address}. Drivers from Skudai, Tebrau, Pasir Gudang and Iskandar Puteri visit the same Permas Jaya workshop.</p>
+        <h3>What does the RM{site.pricing.packagePrice} package include?</h3>
+        <p className="muted">The installed package includes the plate set, order support, document review, delivery coordination and fitting. See the <Link href="/jpjeplate-price-malaysia/">JPJePlate price breakdown</Link> before ordering.</p>
+        <h3>What should I prepare?</h3>
+        <p className="muted">Have your vehicle registration number, chassis/VIN and VOC/geran ready. Check the <Link href="/blog/documents-needed-for-jpjeplate/">document guide</Link> and confirm current vehicle eligibility with the team before paying.</p>
+        <h3>How do I arrange installation?</h3>
+        <p className="muted">Confirm the order and documents first, then arrange a workshop appointment when the plates arrive. Read the <Link href="/jpjeplate-installation-johor-bahru/">Johor Bahru installation guide</Link> for the steps.</p>
       </section>
 
       <section className="section">

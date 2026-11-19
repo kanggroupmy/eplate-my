@@ -9,7 +9,8 @@
     "lint": "eslint app components data lib middleware.ts --ext .ts,.tsx --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts && node tests/database.mjs",
-    "test:db": "node tests/database.mjs"
+    "test:db": "node tests/database.mjs",
+    "test:seo": "node tests/seo.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

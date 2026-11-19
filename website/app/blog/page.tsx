@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { blogPosts } from "@/data/blog";
 
-export const metadata: Metadata = {
-  title: "JPJePlate Malaysia Guides | ePlate.my Blog",
-  description: "Latest JPJePlate Malaysia news and practical guides covering eligibility, pricing, documents, rollout updates and installation support.",
-  alternates: { canonical: "/blog/" }
-};
+export const metadata: Metadata = pageMetadata(
+  "JPJePlate Malaysia Guides | ePlate.my Blog",
+  "JPJePlate guides covering price, documents, vehicle eligibility and installation in Johor Bahru. Find workshop details and prepare before ordering.",
+  "/blog/"
+);
 
 export default function BlogIndex() {
   return (
@@ -19,6 +21,7 @@ export default function BlogIndex() {
         </div>
       </header>
       <main className="section">
+        <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "JPJePlate guides", path: "/blog/" }]} />
         <div className="grid two">
           {blogPosts.map((post) => (
             <Link className="card" href={`/blog/${post.slug}/`} key={post.slug}>

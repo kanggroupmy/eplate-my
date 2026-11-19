@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
-import { site } from "@/data/site";
+import { searchOrigin, socialImage } from "@/lib/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(searchOrigin),
   title: {
     default: "JPJePlate Installer Johor Bahru | ePlate.my",
     template: "%s"
@@ -15,8 +15,10 @@ export const metadata: Metadata = {
     siteName: "ePlate.my",
     locale: "en_MY",
     type: "website",
-    images: ["/og-image.svg"]
+    images: [socialImage]
   },
+  twitter: { card: "summary_large_image", images: [socialImage.url] },
+  ...(process.env.APP_ENV === "sandbox" ? { robots: { index: false, follow: false } } : {}),
   icons: {
     icon: "/favicon.svg"
   }

@@ -1,22 +1,22 @@
 import type { MetadataRoute } from "next";
 import { blogPosts } from "@/data/blog";
 import { landingPages } from "@/data/pages";
-import { site } from "@/data/site";
+import { searchOrigin } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date("2026-09-04");
+  if (process.env.APP_ENV === "sandbox") return [];
+  const updated = new Date("2026-11-19");
   return [
-    { url: `${site.url}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${site.url}/order/`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
-    { url: `${site.url}/blog/`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${searchOrigin}/`, lastModified: updated, changeFrequency: "weekly", priority: 1 },
+    { url: `${searchOrigin}/blog/`, lastModified: updated, changeFrequency: "weekly", priority: 0.8 },
     ...landingPages.map((page) => ({
-      url: `${site.url}/${page.slug}/`,
-      lastModified: now,
+      url: `${searchOrigin}/${page.slug}/`,
+      lastModified: updated,
       changeFrequency: "monthly" as const,
       priority: page.priority
     })),
     ...blogPosts.map((post) => ({
-      url: `${site.url}/blog/${post.slug}/`,
+      url: `${searchOrigin}/blog/${post.slug}/`,
       lastModified: new Date(post.dateModified),
       changeFrequency: "monthly" as const,
       priority: 0.7
