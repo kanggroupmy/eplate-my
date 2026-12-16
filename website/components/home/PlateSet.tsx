@@ -8,9 +8,9 @@ import { prettyNumber, usePlateNumber } from "@/components/plate/number";
 type Corner = [number, number];
 /* Corners of each blank item in the 2200 x 850 studio photo: top left, top right, bottom right, bottom left. */
 const CORNERS: Record<"front" | "rear" | "sticker", [Corner, Corner, Corner, Corner]> = {
-  front: [[223.78, 200.3], [1369.37, 129.03], [1409.2, 320.69], [194.34, 400.85]],
-  rear: [[304.16, 487.04], [1545.86, 402.89], [1600.85, 629.91], [277.36, 725.56]],
-  sticker: [[1538.42, 111.63], [1876.77, 144.64], [1882.19, 268.65], [1530.88, 233.06]]
+  front: [[203.1, 166.83], [1516.92, 84.95], [1569.12, 305.15], [176.02, 397.25]],
+  rear: [[305.09, 496.28], [1728.89, 399.6], [1799.69, 660.42], [282.3, 770.32]],
+  sticker: [[1662.08, 154.22], [1918.39, 179.79], [1920.58, 273.67], [1657.92, 246.81]]
 };
 /* Perspective transform that stretches a w x h box onto four corners. */
 function pin(w: number, h: number, [a, b, c, d]: [Corner, Corner, Corner, Corner]) {
@@ -37,7 +37,7 @@ export function PlateSet() {
       <div className="in hd"><h2>Everything in one set</h2><p className="mute">{number ? `Shown with your number, ${prettyNumber(number)}.` : "Shown with a sample number. Type yours at the top to see it here."}</p></div>
       <figure>
         <div className="ph" ref={photo}>
-          <Image src="/images/plate/set-dark.jpg" width={2200} height={850} quality={85} sizes="(max-width: 1720px) 100vw, 1720px" alt="A JPJePlate set: front plate, rear plate, RFID windscreen sticker, four one-way screws and two screw caps" />
+          <Image src="/images/plate/set-true-scale.jpg" width={2200} height={850} quality={85} sizes="(max-width: 1720px) 100vw, 1720px" alt="A JPJePlate set, drawn to scale: front plate, rear plate, RFID windscreen sticker, four one-way screws and two screw caps" />
           <div className="pj" style={{ transform: `scale(${scale})` }}>
             <Plate studio delay={350} style={{ transform: pin(1040, 236, CORNERS.front) }} />
             <Plate studio kind="rear" delay={350} style={{ transform: pin(1040, 236, CORNERS.rear) }} />

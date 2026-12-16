@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 /* The plate number a visitor types is shared by every picture on the site. It stays in this tab and is never sent or stored. */
-export const SAMPLE_NUMBER = "JB2026E";
+export const SAMPLE_NUMBER = "JB2026J";
 let current = "";
 const listeners = new Set<() => void>();
 
