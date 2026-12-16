@@ -371,13 +371,14 @@ b {
 /* hero */
 .hero {
   position: relative;
-  height: max(680px, 100svh);
-  max-height: 1040px;
+  --hh: clamp(680px, 100svh, 1040px);
+  height: var(--hh);
   overflow: hidden;
   background: #05070b;
   color: #fff;
-  --pw: max(clamp(290px, 32vw, 540px), 24vw);
-  --py: 68%;
+  /* Plate width. The photo is drawn to scale: 9.4915 plates wide, plate centre at 50% across and 60% down. */
+  --pw: max(min(var(--hh) * 0.26, 50vw), 10.8vw);
+  --py: 61%;
 }
 .hero::before {
   content: "";
@@ -389,10 +390,10 @@ b {
   position: absolute;
   left: 50%;
   top: var(--py);
-  width: calc(var(--pw) * 4.2308);
+  width: calc(var(--pw) * 9.4915);
   height: auto;
   max-width: none;
-  transform: translate(-50%, -58%);
+  transform: translate(-50%, -60%);
 }
 .hero .hold {
   position: absolute;
@@ -475,10 +476,15 @@ b {
   color: rgba(255, 255, 255, 0.82);
   max-width: none;
 }
-@media (max-width: 600px) {
-  .hero {
-    --py: 64%;
+@media (min-width: 980px) {
+  .hero .tx {
+    gap: 22px;
   }
+  .hero .tx p {
+    max-width: none;
+  }
+}
+@media (max-width: 600px) {
   .hero .tx {
     padding-top: 88px;
     gap: 12px;

@@ -108,7 +108,7 @@ export function CloserLook() {
             official JPJePlate website
           </a>
           .
-        </p>
+         Car at the top of this page based on <a target="_blank" rel="noopener" href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed.</p>
       </div>
     </section>
   );
