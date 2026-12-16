@@ -2,231 +2,136 @@ import { site } from "./site";
 
 export type LandingPage = {
   slug: string;
+  /** Short name used in links. */
+  name: string;
+  kind: "area" | "service";
   title: string;
   description: string;
-  eyebrow: string;
   h1: string;
   intro: string;
-  sections: Array<{
-    eyebrow: string;
-    title: string;
-    body: string;
-    bullets?: string[];
-    cta?: { label: string; href: string };
-  }>;
-  related?: Array<{ label: string; href: string }>;
+  /** Ticked list beside the plate picture. */
+  points: Array<{ title: string; body: string }>;
+  sections: Array<{ title: string; body: string; bullets?: string[] }>;
+  /** Blog slugs shown under "Helpful guides". */
+  guides: string[];
   priority: number;
 };
 
-const workshopCopy = `Installation is handled at ${site.workshop.name}, ${site.workshop.address}.`;
+const price = `RM${site.pricing.packagePrice}`;
+const waiting = { title: "Wait 3 to 7 working days", body: "That is the usual time for plates to reach us. We WhatsApp you when they arrive." };
+const fitting = { title: "Fit in Permas Jaya", body: `${site.workshop.address}.` };
+const areaGuides = ["jpjeplate-johor-bahru-guide", "documents-needed-for-jpjeplate", "jpjeplate-delivery-installation-timeline"];
 
 export const landingPages: LandingPage[] = [
   {
-    slug: "johor-bahru",
-    title: "JPJePlate Johor Bahru Installation | ePlate.my",
-    description: "Order JPJePlate electronic number plates in Johor Bahru with ePlate.my. ZEV/EV installation at One Auto Motoring, Permas Jaya.",
-    eyebrow: "Johor Bahru",
-    h1: "JPJePlate installation in Johor Bahru",
-    intro: "Order your ZEV/EV electronic number plate online and install it at our Permas Jaya workshop once it arrives.",
+    slug: "johor-bahru", name: "Johor Bahru", kind: "area", priority: 0.9,
+    title: "JPJePlate Johor Bahru: Order and Fitting | eplate.my",
+    description: `Order a JPJePlate for your electric car in Johor Bahru. ${price} installed at One Auto Motoring in Permas Jaya.`,
+    h1: "JPJePlate for Johor Bahru drivers",
+    intro: "Live or work in the city? Order on your phone, then come to Permas Jaya when your plates arrive.",
+    points: [{ title: "Order from anywhere in JB", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
     sections: [
-      {
-        eyebrow: "Local service",
-        title: "JPJePlate help for JB EV drivers",
-        body: `ePlate.my supports Johor Bahru ZEV/EV owners with document checking, secure ToyyibPay payment, WhatsApp updates, and professional fitting. ${workshopCopy}`,
-        cta: { label: "Start order", href: "/order" }
-      },
-      {
-        eyebrow: "Process",
-        title: "Order online, fit in JB",
-        body: "Complete the order steps online first, then visit the workshop only when your JPJePlate is ready.",
-        bullets: ["Confirm ZEV/EV eligibility.", "Upload VOC/geran and MyKad.", "Pay securely through ToyyibPay.", "Book installation after the plate arrives."]
-      }
+      { title: "One visit, not three", body: "You don’t need to come in to order or to drop off documents. The plates are delivered to our workshop, so the only trip you make is for fitting." },
+      { title: "Who can order", body: "JPJePlate is for battery-electric and hydrogen cars today. Petrol, diesel and hybrid cars can’t use it yet. We check your car before we accept an order." }
     ],
-    related: [
-      { label: "Skudai", href: "/skudai/" },
-      { label: "Tebrau", href: "/tebrau/" },
-      { label: "Pasir Gudang", href: "/pasir-gudang/" },
-      { label: "Iskandar Puteri", href: "/iskandar-puteri/" }
-    ],
-    priority: 0.9
+    guides: areaGuides
   },
   {
-    slug: "skudai",
-    title: "JPJePlate Skudai | ePlate.my Installation in Johor Bahru",
-    description: "JPJePlate ordering for Skudai ZEV/EV drivers. ePlate.my handles online order support and installation at One Auto Motoring, Permas Jaya.",
-    eyebrow: "Skudai",
-    h1: "JPJePlate for Skudai EV drivers",
-    intro: "Order from Skudai online, then install your eplate at our Permas Jaya workshop in Johor Bahru.",
-    sections: [
-      {
-        eyebrow: "Prepare",
-        title: "Avoid an extra workshop trip",
-        body: "Skudai drivers can complete eligibility, documents, and payment online before travelling for installation.",
-        bullets: ["Vehicle registration number and chassis/VIN.", "VOC/geran and MyKad photos.", "Secure payment through ToyyibPay.", "Preferred appointment timing once the plate arrives."],
-        cta: { label: "Order online", href: "/order" }
-      }
-    ],
-    priority: 0.8
+    slug: "skudai", name: "Skudai", kind: "area", priority: 0.8,
+    title: "JPJePlate Skudai: Order Online, Fit in JB | eplate.my",
+    description: `JPJePlate for Skudai EV drivers. Order first, then make one trip to our Permas Jaya workshop. ${price} installed.`,
+    h1: "JPJePlate for Skudai drivers",
+    intro: "Skudai drivers order online first, so the drive across to Permas Jaya is only needed once.",
+    points: [{ title: "Order from Skudai", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
+    sections: [{ title: "Before you drive over", body: "Wait for our message that your plates are in, and agree a time with us first. Saturday hours are shorter, so a weekday gives you more choice.", bullets: ["Bring the car the plates were ordered for.", "Keep your vehicle grant with you.", `Check our hours: ${site.workshop.hours}.`] }],
+    guides: areaGuides
   },
   {
-    slug: "tebrau",
-    title: "JPJePlate Tebrau | ePlate.my Johor Bahru Installation",
-    description: "JPJePlate service for Tebrau ZEV/EV drivers. Order online with ePlate.my and install at One Auto Motoring in Permas Jaya.",
-    eyebrow: "Tebrau",
-    h1: "JPJePlate for Tebrau EV drivers",
-    intro: "A direct online order flow for Tebrau drivers with installation at our Permas Jaya workshop.",
-    sections: [
-      {
-        eyebrow: "Included",
-        title: "RM150 ePlate.my installed package",
-        body: "The official JPJePlate set is RM98; ePlate.my's RM150 package is a local installed service package for eligible ZEV/EV vehicles.",
-        bullets: ["Order guidance and document checking.", "Secure ToyyibPay checkout.", "Delivery coordination to the JB workshop.", "Professional installation and invoice."]
-      }
-    ],
-    priority: 0.8
+    slug: "tebrau", name: "Tebrau", kind: "area", priority: 0.8,
+    title: "JPJePlate Tebrau: Order and Fitting in JB | eplate.my",
+    description: `JPJePlate for Tebrau EV drivers. ${price} covers both plates, order handling and fitting in nearby Permas Jaya.`,
+    h1: "JPJePlate for Tebrau drivers",
+    intro: "From Tebrau, order online and choose a weekday or Saturday morning for fitting in Permas Jaya.",
+    points: [{ title: "Order from Tebrau", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
+    sections: [{ title: `What your ${price} covers`, body: "The price is for one car, from order to fitting.", bullets: ["Front and rear plates, RFID sticker and security screws.", "A check of your car details and documents.", "Delivery to our workshop.", "Fitting and an invoice."] }],
+    guides: ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-delivery-installation-timeline"]
   },
   {
-    slug: "pasir-gudang",
-    title: "JPJePlate Pasir Gudang | ePlate.my Johor Installation",
-    description: "JPJePlate ordering for Pasir Gudang ZEV/EV drivers. ePlate.my provides online order support and installation at One Auto Motoring, Permas Jaya.",
-    eyebrow: "Pasir Gudang",
-    h1: "JPJePlate for Pasir Gudang EV drivers",
-    intro: "Order online from Pasir Gudang and install when your eplate reaches our Johor Bahru workshop.",
-    sections: [
-      {
-        eyebrow: "Process",
-        title: "Simple order flow",
-        body: "Pasir Gudang drivers can complete the order steps before making the trip to Permas Jaya.",
-        bullets: ["Confirm your vehicle is ZEV/EV eligible.", "Upload VOC/geran and MyKad.", "Pay securely through ToyyibPay.", "Drive to Permas Jaya after arrival notification."],
-        cta: { label: "Start by order form", href: "/order" }
-      }
-    ],
-    priority: 0.8
+    slug: "pasir-gudang", name: "Pasir Gudang", kind: "area", priority: 0.8,
+    title: "JPJePlate Pasir Gudang: Order and Fitting | eplate.my",
+    description: `JPJePlate for Pasir Gudang EV drivers. Order online and plan one stop in Permas Jaya for fitting. ${price} installed.`,
+    h1: "JPJePlate for Pasir Gudang drivers",
+    intro: "Working in Pasir Gudang? Order online and plan one stop at Permas Jaya for fitting.",
+    points: [{ title: "Order from Pasir Gudang", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
+    sections: [{ title: "Company cars", body: "Each car needs its own plates and its own order. If you look after several electric cars, WhatsApp us the list and we will tell you what we need for each one." }],
+    guides: areaGuides
   },
   {
-    slug: "iskandar-puteri",
-    title: "JPJePlate Iskandar Puteri | ePlate.my Johor Bahru Installation",
-    description: "JPJePlate ordering for Iskandar Puteri ZEV/EV drivers. ePlate.my provides online updates and installation in Permas Jaya, Johor Bahru.",
-    eyebrow: "Iskandar Puteri",
-    h1: "JPJePlate for Iskandar Puteri EV drivers",
-    intro: "Clear pricing, online document upload, and installation at our Johor Bahru workshop.",
-    sections: [
-      {
-        eyebrow: "Why ePlate.my",
-        title: "One local contact point",
-        body: "Complete the order online and keep one local workshop contact for fitting and follow-up.",
-        bullets: ["RM150 installed package shown upfront.", "ZEV/EV eligibility confirmed first.", "Document guidance and payment confirmation.", "Installation handled in Johor Bahru."]
-      }
-    ],
-    priority: 0.8
+    slug: "iskandar-puteri", name: "Iskandar Puteri", kind: "area", priority: 0.8,
+    title: "JPJePlate Iskandar Puteri: Order Online | eplate.my",
+    description: `JPJePlate for Iskandar Puteri EV drivers. Sort the order from home, then one trip to Permas Jaya. ${price} installed.`,
+    h1: "JPJePlate for Iskandar Puteri drivers",
+    intro: "Iskandar Puteri drivers can finish the paperwork at home and make one trip for fitting.",
+    points: [{ title: "Order from Iskandar Puteri", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
+    sections: [{ title: "Your car doesn’t wait here", body: "We only need the car once the plates have arrived. Until then, keep driving with your current plates." }],
+    guides: areaGuides
   },
   {
-    slug: "jpjeplate-price-malaysia",
-    title: "JPJePlate Price Malaysia | RM150 Installed Package | ePlate.my",
-    description: "JPJePlate price Malaysia guide. Learn the official RM98 plate price, what ePlate.my's RM150 installed package includes, and how to order in Johor Bahru.",
-    eyebrow: "Price",
+    slug: "jpjeplate-price-malaysia", name: "Price", kind: "service", priority: 0.9,
+    title: `JPJePlate Price Malaysia: ${price} Installed | eplate.my`,
+    description: `A JPJePlate costs ${price} per car with eplate.my, fitted in Johor Bahru. See what the price covers and what to check before you pay.`,
     h1: "JPJePlate price in Malaysia",
-    intro: "A clear price guide for drivers comparing official JPJePlate pricing and installed service packages.",
+    intro: `With us you pay ${price} per car. That covers both plates, order handling, delivery to our workshop, fitting and an invoice.`,
+    points: [{ title: "Full JPJePlate set", body: "Front and rear plates, RFID sticker and security screws." }, { title: "Order handling and delivery", body: "We submit the order and receive the plates for you." }, { title: "Fitting and invoice", body: "Done at our Permas Jaya workshop." }],
     sections: [
-      {
-        eyebrow: "Price",
-        title: "Official plate price vs installed service package",
-        body: "The official JPJePlate set price is RM98. ePlate.my's RM150 package is a local installed package that includes order support, delivery coordination to the workshop, payment confirmation, invoice handling, and installation.",
-        cta: { label: "Order online", href: "/order" }
-      },
-      {
-        eyebrow: "Eligibility",
-        title: "V1 accepts ZEV/EV JPJePlate orders",
-        body: "JPJePlate is currently positioned around the ZEV/EV rollout. ePlate.my verifies ZEV/EV eligibility before accepting a completed order."
-      }
+      { title: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
+      { title: "What to ask before you pay anyone", body: "A lower price may leave something out. Ask these first:", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Have you checked that my car is eligible?"] },
+      { title: "When you pay", body: "Not on this website. We check your details first, then send payment instructions on WhatsApp." }
     ],
-    priority: 0.9
+    guides: ["eplate-price-malaysia-rm150", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
   },
   {
-    slug: "jpjeplate-installation-johor-bahru",
-    title: "JPJePlate Installation Johor Bahru | ePlate.my",
-    description: "Order JPJePlate online, upload documents, pay through ToyyibPay, and install at One Auto Motoring in Johor Bahru.",
-    eyebrow: "Installation",
+    slug: "jpjeplate-installation-johor-bahru", name: "Installation", kind: "service", priority: 0.9,
+    title: "JPJePlate Installation Johor Bahru | eplate.my",
+    description: "How JPJePlate installation works in Johor Bahru: order, submit, delivery and fitting at One Auto Motoring in Permas Jaya.",
     h1: "JPJePlate installation in Johor Bahru",
-    intro: "Order online, receive status updates, and fit your eplate at our Permas Jaya workshop.",
+    intro: "We order your plates, receive them at our workshop and fit them for you. Fitting takes minutes.",
+    points: [{ title: "We submit within 1 working day", body: "Once we have your payment and documents." }, waiting, fitting],
     sections: [
-      {
-        eyebrow: "Installation",
-        title: "Professional fitting at One Auto Motoring",
-        body: workshopCopy,
-        cta: { label: "Open order form", href: "/order" }
-      },
-      {
-        eyebrow: "Steps",
-        title: "How installation works",
-        body: "After your documents are approved and payment is confirmed, ePlate.my submits the order and schedules fitting after the plate arrives.",
-        bullets: ["Submit order details online.", "Upload documents and pay through ToyyibPay.", "Wait for JPJePlate arrival at the workshop.", "Book installation slot and bring the vehicle in."]
-      }
+      { title: "What happens at your visit", body: "Come at the time we agreed, with the car the plates were ordered for.", bullets: ["We match the plates to your car.", "We remove the old plates and fit the new front and rear plates.", "The RFID sticker goes on your windscreen.", "You check the number before you leave."] },
+      { title: "Why you shouldn’t fit them yourself", body: "JPJePlate uses one-way security screws, and it needs to be fitted by an authorised installer. Fitting is already part of our price." }
     ],
-    priority: 0.9
+    guides: ["jpjeplate-delivery-installation-timeline", "lost-damaged-jpjeplate-replacement", "documents-needed-for-jpjeplate"]
   },
   {
-    slug: "eplate-installer-johor-bahru",
-    title: "Eplate Installer Johor Bahru | ePlate.my",
-    description: "Looking for an eplate installer in Johor Bahru? ePlate.my provides JPJePlate order support and installation at One Auto Motoring, Permas Jaya.",
-    eyebrow: "Installer",
+    slug: "eplate-installer-johor-bahru", name: "Installer", kind: "service", priority: 0.9,
+    title: "Eplate Installer Johor Bahru | eplate.my",
+    description: "Looking for an eplate installer in Johor Bahru? See who we are, what we do and what to ask before you choose.",
     h1: "Eplate installer in Johor Bahru",
-    intro: "A local installer page for ZEV/EV drivers searching for JPJePlate fitting and support in JB.",
-    sections: [
-      {
-        eyebrow: "Installer",
-        title: "ePlate.my branding, One Auto Motoring workshop",
-        body: `ePlate.my is the customer-facing brand for JPJePlate ordering and installation support. ${workshopCopy}`,
-        cta: { label: "Order online", href: "/order" }
-      },
-      {
-        eyebrow: "What to ask",
-        title: "Before choosing an eplate installer",
-        body: "Ask what is included in the package, whether your vehicle is currently eligible, where installation is done, and whether documents, payment, invoice, and appointment records are handled clearly."
-      }
-    ],
-    priority: 0.9
+    intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
+    points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `WhatsApp ${site.whatsappDisplay}, before and after fitting.` }],
+    sections: [{ title: "Before you choose any installer", body: "Good answers to these questions save trouble later:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
+    guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
   },
   {
-    slug: "jpjeplate-permas-jaya",
-    title: "JPJePlate Permas Jaya Workshop | ePlate.my",
-    description: "JPJePlate installation at One Auto Motoring in Permas Jaya, Johor Bahru for eligible ZEV/EV drivers.",
-    eyebrow: "Workshop area",
-    h1: "JPJePlate installation in Permas Jaya",
-    intro: "Workshop location details for installation at One Auto Motoring in Permas Jaya.",
-    sections: [
-      {
-        eyebrow: "Location",
-        title: site.workshop.label,
-        body: `${site.workshop.address}. This location is convenient for Permas Jaya, Tebrau, Johor Bahru, and Pasir Gudang drivers who want installation after completing the order online.`,
-        cta: { label: "Open Google Maps", href: site.workshop.mapUrl }
-      }
-    ],
-    priority: 0.85
+    slug: "jpjeplate-permas-jaya", name: "Permas Jaya workshop", kind: "service", priority: 0.85,
+    title: "JPJePlate Permas Jaya Workshop | eplate.my",
+    description: "Where to get your JPJePlate fitted in Permas Jaya: address, map and opening hours for One Auto Motoring.",
+    h1: "JPJePlate fitting in Permas Jaya",
+    intro: "All our fittings are done here. Come after we confirm that your plates have arrived.",
+    points: [{ title: site.workshop.name, body: `${site.workshop.address}.` }, { title: "Monday to Friday", body: "9am to 6pm." }, { title: "Saturday", body: "9am to 1pm. Closed on Sunday." }],
+    sections: [{ title: "Please don’t walk in to buy", body: "Plates are made for your number, so we don’t keep them in stock. Order first, then visit once they are here." }],
+    guides: areaGuides
   },
   {
-    slug: "jpjeplate-near-me",
-    title: "JPJePlate Near Me in Johor Bahru | ePlate.my",
-    description: "Searching JPJePlate near me in Johor Bahru? ePlate.my provides online order support and installation at One Auto Motoring, Permas Jaya.",
-    eyebrow: "Near me",
-    h1: "JPJePlate near me in Johor Bahru",
-    intro: "If you are searching for JPJePlate near you, ePlate.my handles ordering online and installation at our Permas Jaya workshop.",
-    sections: [
-      {
-        eyebrow: "Service areas",
-        title: "One workshop, multiple service areas",
-        body: "ePlate.my serves eligible ZEV/EV drivers from Johor Bahru, Skudai, Tebrau, Pasir Gudang, Iskandar Puteri, and nearby areas.",
-        cta: { label: "Start order", href: "/order" }
-      }
-    ],
-    related: [
-      { label: "Johor Bahru", href: "/johor-bahru/" },
-      { label: "Skudai", href: "/skudai/" },
-      { label: "Tebrau", href: "/tebrau/" },
-      { label: "Pasir Gudang", href: "/pasir-gudang/" },
-      { label: "Iskandar Puteri", href: "/iskandar-puteri/" }
-    ],
-    priority: 0.85
+    slug: "jpjeplate-near-me", name: "Service areas", kind: "service", priority: 0.85,
+    title: "JPJePlate Near Me in Johor | eplate.my",
+    description: "Find JPJePlate ordering and fitting near you in Johor. We serve Johor Bahru, Skudai, Tebrau, Pasir Gudang and Iskandar Puteri.",
+    h1: "JPJePlate near you in Johor",
+    intro: "Order from anywhere in Johor. Fitting is at one workshop, in Permas Jaya.",
+    points: [{ title: "Order from where you are", body: "Send your car details to us on WhatsApp." }, waiting, fitting],
+    sections: [{ title: "Coming from further away?", body: "You only need to visit once. Tell us how far you are travelling and we will agree a time before you set off." }],
+    guides: areaGuides
   }
 ];
 

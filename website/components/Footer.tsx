@@ -1,13 +1,19 @@
 import Link from "next/link";
+import { landingPages } from "@/data/pages";
+import { site, whatsappLink } from "@/data/site";
+import { Wordmark } from "./Wordmark";
+
+const links = (kind: "area" | "service") => landingPages.filter((page) => page.kind === kind).map((page) => <Link href={`/${page.slug}/`} key={page.slug}>{page.name}</Link>);
 
 export function Footer() {
   return (
-    <footer className="footer">
-      <p>
-        © 2026 <Link href="/">ePlate.my</Link> · <Link href="/order">Order online</Link> · <Link href="/blog/">Blog</Link> · <Link href="/admin">Admin</Link>
-      </p>
-      <p><Link href="/jpjeplate-price-malaysia/">JPJePlate pricing</Link> · <Link href="/jpjeplate-installation-johor-bahru/">Installation in Johor Bahru</Link> · <Link href="/jpjeplate-permas-jaya/">Permas Jaya workshop</Link> · <Link href="/jpjeplate-near-me/">Service areas</Link></p>
-      <p>JPJePlate order support and installation in Johor Bahru for eligible ZEV/EV drivers.</p>
-    </footer>
+    <footer className="sf"><div className="in">
+      <div><Link className="logo" href="/" aria-label="eplate.my home"><Wordmark /></Link>
+        <p>An independent service by {site.workshop.name} This is not a JPJ or government website.</p>
+        <p>© 2026 {site.workshop.name}</p></div>
+      <div><b>Order</b><Link href="/order/">Order my plate</Link>{links("service")}</div>
+      <div><b>Areas we serve</b>{links("area")}</div>
+      <div><b>Help</b><a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a><Link href="/blog/">Guides</Link><Link href="/#faq">Questions</Link><Link href="/#workshop">Workshop and hours</Link></div>
+    </div></footer>
   );
 }

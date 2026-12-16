@@ -1,5 +1,18 @@
 # Handoff — current update 11 September 2026
 
+## Public site redesign — 16 December 2026
+
+New design and logo approved by the owner. Public pages, guides and `/order/` were rebuilt; all public URLs are unchanged. Brand spelling on public pages is now `eplate.my`.
+
+- `/order/` now collects car type, plate, brand, model and name, then opens WhatsApp with the message filled in. Nothing is sent to or stored by the site. It replaces the sign-in form only as the default view, because the production database is paused and `/api/health/` returns 503.
+- `ONLINE_ORDERS_ENABLED=true` (server environment) restores the account-based order system as the default after the launch gates below are met. `/order/?order=…`, `?account=1` and `?auth_error=…` always open it. Sign-in now returns to `/order/?account=1`. Staff use `/admin/` and `/installer/` directly; the public footer no longer links to them.
+- Plate pictures are drawn in the browser by `components/plate/relief.ts`. Security marks say SAMPLE and the QR code is not real; keep it that way.
+- The official RM98 price appears in FAQs only, at the owner's request.
+- Left out until the owner supplies them: proof for an "authorised installer" claim, real fitting photos, refund terms, privacy policy (retention periods and contact).
+- No change to migrations, API routes, providers, DNS, Cloudflare Workers or the legacy `apps/order/` code. `eplate.my` still serves the old Cloudflare site.
+
+Checks: lint, typecheck, 17 tests, database scenario, production build and `test:seo` with runtime routes passed. Browser walkthrough at 1280 and 375 px covered the order form, all internal links and the interactive home sections.
+
 ## ToyyibPay sandbox — 14 September 2026
 
 Created isolated Supabase project `eplate-my-sandbox` (`zdnvidlckgewpyomebuj`) and applied all five migrations through `202609140001`. Created separate Vercel project `eplatemy/eplate-my-sandbox`, disconnected automatic Git deployment, and stored the user-authorized ToyyibPay sandbox credential/category only in its Preview environment. Stable test alias: https://eplate-my-sandbox-test.vercel.app. The deployment shows a prominent SANDBOX banner and points to the empty sandbox database. Production `eplate-my` and production Supabase remain separate.

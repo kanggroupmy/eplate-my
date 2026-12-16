@@ -7,12 +7,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(searchOrigin),
   title: {
-    default: "JPJePlate Installer Johor Bahru | ePlate.my",
+    default: "JPJePlate Johor Bahru | eplate.my",
     template: "%s"
   },
-  description: "Order JPJePlate for eligible ZEV/EV vehicles online with ePlate.my. RM150 installed service package in Johor Bahru.",
+  description: "Order a JPJePlate for your electric car online and have it fitted in Johor Bahru. RM150 per car, installed.",
   openGraph: {
-    siteName: "ePlate.my",
+    siteName: "eplate.my",
     locale: "en_MY",
     type: "website",
     images: [socialImage]
@@ -20,7 +20,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", images: [socialImage.url] },
   ...(process.env.APP_ENV === "sandbox" ? { robots: { index: false, follow: false } } : {}),
   icons: {
-    icon: "/favicon.svg"
+    icon: "/favicon.svg",
+    apple: "/apple-touch-icon.png"
   }
 };
 

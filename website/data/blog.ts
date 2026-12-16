@@ -1,8 +1,14 @@
+import { priceQuestion } from "./faq";
+
 export type BlogPost = {
   slug: string;
   category: string;
   title: string;
   description: string;
+  /** One line for guide cards. */
+  summary: string;
+  /** The answer in a sentence or two, shown at the top of the guide. */
+  answer: string;
   datePublished: string;
   dateModified: string;
   sections: Array<{ heading?: string; body: string; bullets?: string[] }>;
@@ -17,9 +23,11 @@ export type BlogPost = {
 export const blogPosts: BlogPost[] = [
   {
     slug: "jpjeplate-ice-hybrid-malaysia-rollout",
-    category: "JPJePlate News",
+    category: "News",
     title: "JPJePlate for petrol, diesel and hybrid cars: what the new JPJ RFP means",
     description: "JPJ is seeking proposals for special plates covering ICE, hybrid, ZEV, OKU and trade vehicles. Here is what is confirmed, what remains unknown and when a wider JPJePlate rollout could happen.",
+    summary: "JPJ is looking at more vehicle types. There is no public launch date yet.",
+    answer: "Not yet. JPJ has asked companies for proposals covering petrol, diesel, hybrid and other vehicles, but it has not announced a start date, price or ordering process.",
     datePublished: "2026-09-04",
     dateModified: "2026-09-04",
     citation: "https://www.facebook.com/share/p/19U51VF8TS/",
@@ -67,8 +75,8 @@ export const blogPosts: BlogPost[] = [
         body: "A consistent plate format can improve legibility and enforcement while reducing non-compliant decorative plates and opportunities for vehicle cloning. The current JPJePlate also combines controlled production with security and identification features. Expanding that framework would give JPJ a common standard across more newly registered vehicles."
       },
       {
-        heading: "Can you order an ICE or hybrid JPJePlate from ePlate.my now?",
-        body: "Not yet. ePlate.my is an independent third-party ordering marketplace and is not JPJ or a government website. We currently accept orders only for eligible ZEV/EV vehicles under the existing JPJePlate programme. We will update this guide when JPJ confirms the launch date, eligibility, pricing and ordering rules for petrol, diesel and hybrid vehicles."
+        heading: "Can you order an ICE or hybrid JPJePlate from eplate.my now?",
+        body: "Not yet. eplate.my is an independent service and is not JPJ or a government website. We currently accept orders only for eligible ZEV/EV vehicles under the existing JPJePlate programme. We will update this guide when JPJ confirms the launch date, eligibility, pricing and ordering rules for petrol, diesel and hybrid vehicles."
       }
     ],
     faqs: [
@@ -85,16 +93,18 @@ export const blogPosts: BlogPost[] = [
         answer: "No such requirement has been announced. Earlier government statements indicated that standardisation would focus on newly registered vehicles and existing vehicles could retain their current plates."
       },
       {
-        question: "Is ePlate.my an official JPJ website?",
-        answer: "No. ePlate.my is an independent third-party ordering marketplace that helps eligible customers with JPJePlate ordering and installation support."
+        question: "Is eplate.my an official JPJ website?",
+        answer: "No. eplate.my is an independent service that helps eligible customers order a JPJePlate and have it fitted."
       }
     ]
   },
   {
     slug: "how-unique-tid-secures-jpjeplate-rfid",
-    category: "RFID Security",
-    title: "How unique TID secures JPJePlate RFID technology",
+    category: "Basics",
+    title: "How a unique TID secures JPJePlate RFID",
     description: "Learn how JPJePlate RFID security uses a unique TID, EPC data, and official enrolment to reduce cloning and improve vehicle identification.",
+    summary: "How a chip’s own identity makes a copied plate easier to spot.",
+    answer: "Every RFID chip carries its own fixed identity, called a TID. When that identity is matched to the plate and vehicle record, copying the printed number alone is not enough.",
     datePublished: "2026-05-19",
     dateModified: "2026-05-19",
     citation: "https://www.timeteccloud.com/blog/how-the-unique-tid-secures-jpj-eplate-rfid-technology/",
@@ -106,106 +116,126 @@ export const blogPosts: BlogPost[] = [
   },
   {
     slug: "jpjeplate-johor-bahru-guide",
-    category: "Johor Bahru Guide",
+    category: "Local",
     title: "JPJePlate in Johor Bahru: what drivers need to know",
-    description: "A Johor Bahru driver guide to JPJePlate ordering, delivery, documents, pricing, and professional eplate installation.",
+    description: "A Johor Bahru driver guide to ordering a JPJePlate, the documents to prepare, the price and fitting in Permas Jaya.",
+    summary: "How ordering online and fitting in Permas Jaya works.",
+    answer: "Order online from anywhere in Johor, then visit our Permas Jaya workshop once for fitting. It costs RM150 per car.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "Johor Bahru drivers can reduce back-and-forth by preparing vehicle details and documents before visiting the workshop." },
-      { heading: "What ePlate.my handles", body: "ePlate.my provides order support, document checking, secure ToyyibPay payment, delivery coordination, and installation scheduling for eligible ZEV/EV JPJePlate orders." },
-      { heading: "What to prepare", body: "Have your registration number, chassis/VIN, VOC/geran and MyKad ready. Complete payment online before installation is scheduled." }
+      { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
+      { heading: "How to order", body: "Fill in the short order form. It opens WhatsApp with your plate number and car ready to send. We check your car, tell you which documents we need and confirm how to pay." },
+      { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "Your vehicle grant (geran or VOC).", "Your MyKad.", "Your chassis number, which is printed on the grant."] },
+      { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]
   },
   {
     slug: "eplate-price-malaysia-rm150",
-    category: "Pricing",
+    category: "Price",
     title: "How much does an eplate cost in Malaysia?",
-    description: "Understand the difference between the official JPJePlate plate set price and the RM150 ePlate.my installed package in Johor Bahru.",
+    description: "What an installed JPJePlate costs in Johor Bahru, what RM150 covers and what to check before you pay any installer.",
+    summary: "What you pay, what it covers and what to check first.",
+    answer: "With eplate.my you pay RM150 per car. That covers front and rear plates, order handling, delivery to our workshop, fitting and an invoice.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-04",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "The official JPJePlate set price is RM98. A local installed service package can cost more because it includes handling, delivery coordination, installation, and support." },
-      { heading: "ePlate.my package", body: "The ePlate.my package shown on this site is RM150 for eligible ZEV/EV orders handled through the Johor Bahru workshop." },
-      { heading: "Compare properly", body: "When comparing prices, check whether the amount includes order support, delivery coordination, installation, invoice handling, and follow-up support." }
-    ]
+      { heading: "What RM150 covers", body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your vehicle grant and MyKad details.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
+      { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
+      { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
+      { heading: "When you pay", body: "We check your car and details first, then send payment instructions on WhatsApp. We submit your order within 1 working day of having your payment and documents." }
+    ],
+    faqs: [priceQuestion]
   },
   {
     slug: "documents-needed-for-jpjeplate",
-    category: "Documents",
+    category: "Ordering",
     title: "Documents needed to order a JPJePlate",
-    description: "Checklist of documents and details usually needed to order a JPJePlate electronic number plate in Malaysia.",
+    description: "The documents and car details you need to order a JPJePlate in Malaysia, why each one is needed and how to take a clear photo.",
+    summary: "Two documents and one number to have ready before you start.",
+    answer: "Have your vehicle grant and MyKad ready, plus your chassis number. You can find the chassis number on the grant.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "Ordering is faster when your documents are ready before admin review. Clear photos and accurate details help prevent delays." },
-      { heading: "Basic checklist", body: "Prepare the owner name, registration number, chassis/VIN, VOC/geran and MyKad. Pay online through ToyyibPay.", bullets: ["Vehicle Ownership Certificate or geran.", "MyKad photo.", "Vehicle registration number.", "Chassis/VIN.", "Online payment confirmation."] },
-      { heading: "Keep records", body: "Keep your order, invoice, appointment, and installation messages in one place for easier follow-up." }
+      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["Vehicle grant (geran or VOC): confirms the plate number, owner and car.", "MyKad: confirms the order comes from the owner.", "Chassis number: matches the plates to the right car."] },
+      { heading: "Taking a clear photo", body: "Lay the document flat in good light. Avoid glare and check that every word is readable. Blurry photos are a common cause of delay." },
+      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, start with the order form and wait for our team to reply before sending any documents." },
+      { heading: "Keep records", body: "Keep your invoice, appointment and WhatsApp messages in one place. They help if you ever need a replacement." }
     ]
   },
   {
     slug: "what-is-jpjeplate",
-    category: "JPJePlate Basics",
+    category: "Basics",
     title: "What is JPJePlate?",
-    description: "Learn what JPJePlate is, why Malaysia introduced electronic number plates, and what drivers should know before ordering.",
+    description: "What JPJePlate is, why Malaysia introduced electronic number plates and which cars can use one today.",
+    summary: "Malaysia’s standard electronic number plate, in plain words.",
+    answer: "JPJePlate is Malaysia’s standard number plate with a built-in RFID chip. It is for battery-electric and hydrogen cars today.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "JPJePlate is Malaysia's official electronic number plate initiative by MOT and JPJ, currently positioned around the ZEV/EV rollout." },
-      { heading: "Why it exists", body: "The system is designed for better visibility, standardisation, anti-counterfeit protection, vehicle identification, and future RFID-based transport systems." },
-      { heading: "Who should order now", body: "For v1, ePlate.my accepts ZEV/EV JPJePlate orders only and checks eligibility before admin submission." }
+      { heading: "Why it exists", body: "Ordinary plates vary in font, spacing and size. One standard design is easier to read and harder to copy." },
+      { heading: "What is different", body: "Compared with the acrylic plates most cars use:", bullets: ["One fixed format for every plate.", "Embossed characters instead of stuck-on letters.", "Security features that make copying harder.", "An RFID chip for future road systems.", "Fitting by an installer, with one-way screws."] },
+      { heading: "Which cars can use it", body: "Battery-electric and hydrogen cars. Petrol, diesel and hybrid cars, including plug-in hybrids, can’t use it yet." }
     ]
   },
   {
     slug: "jpjeplate-features-rfid-safety",
-    category: "Features",
-    title: "JPJePlate features: RFID, safety, and anti-counterfeit design",
-    description: "Understand JPJePlate features including standardisation, RFID readiness, anti-counterfeit design, and road safety benefits.",
+    category: "Basics",
+    title: "JPJePlate features: RFID, safety and anti-counterfeit design",
+    description: "The security features on a JPJePlate, from the RFID chip and QR code to one-way screws, and what each one is for.",
+    summary: "What each part of the plate is for.",
+    answer: "The front plate and windscreen sticker carry RFID. The plates also have a QR code, a laser-engraved serial number, a holographic strip and one-way screws.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "JPJePlate includes physical and digital security features intended to make plates easier to identify and harder to counterfeit." },
-      { heading: "Commonly stated features", body: "Official JPJePlate materials describe features such as the Malaysian flag, MAL mark, holographic elements, QR digital signature, serial number, embedded RFID, and security screws." },
-      { heading: "Driver benefit", body: "For drivers, the practical benefit is a more standardised plate with clearer installation and record handling." }
+      { heading: "Features you can see", body: "Look closely at a real JPJePlate and you will find:", bullets: ["The Malaysian flag and MAL mark on a green band.", "A holographic strip beside the band.", "Embossed characters, raised from the plate.", "A laser-engraved serial number and QR code.", "One-way security screws at each end."] },
+      { heading: "Features you can’t see", body: "An RFID chip sits inside the front plate, and another in the windscreen sticker. They let the car be identified electronically." },
+      { heading: "What it means for you", body: "The surface reflects headlights, so the number is clearer at night. The characters can’t peel off like glued letters. And a simple copy of your number is easier to spot." }
     ]
   },
   {
     slug: "jpjeplate-delivery-installation-timeline",
-    category: "Timeline",
+    category: "Ordering",
     title: "JPJePlate delivery and installation timeline",
-    description: "Understand the JPJePlate delivery and installation timeline, from document submission to workshop fitting in Johor Bahru.",
+    description: "How long a JPJePlate takes from order to fitting in Johor Bahru, and what can slow it down.",
+    summary: "What happens after you order, and what can slow it down.",
+    answer: "We submit within 1 working day of having your payment and documents. Plates usually reach our workshop 3 to 7 working days later, and fitting takes minutes.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "The timeline depends on document accuracy, admin review, payment confirmation, JPJePlate processing, delivery, weekends, and public holidays." },
-      { heading: "Typical flow", body: "Submit order, upload documents, pay through ToyyibPay, wait for admin review, then wait for production and delivery to the workshop." },
-      { heading: "Installation", body: "After the plate arrives, ePlate.my schedules a workshop appointment and the vehicle is brought in for fitting." }
+      { heading: "What can cause a delay", body: "Most delays happen before the order is submitted.", bullets: ["Blurry or missing documents.", "A wrong chassis number.", "Public holidays and weekends.", "Payment not yet confirmed."] },
+      { heading: "When your plates arrive", body: "We WhatsApp you to agree a time during workshop hours. Bring the car the plates were ordered for." },
+      { heading: "While you wait", body: "Keep driving with your current plates. You don’t need to leave the car with us." }
     ]
   },
   {
     slug: "lost-damaged-jpjeplate-replacement",
-    category: "Replacement",
+    category: "After fitting",
     title: "Lost or damaged JPJePlate: what should you do?",
-    description: "What Malaysian drivers should do if a JPJePlate electronic number plate is lost, damaged, loose, or needs replacement checking.",
+    description: "What to do if your JPJePlate is lost, stolen, loose or damaged, and what not to try yourself.",
+    summary: "What to do first, and what not to try yourself.",
+    answer: "Take photos, keep your vehicle grant nearby and WhatsApp the installer who fitted your plates.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "If your JPJePlate is missing, damaged, or loose, document the issue and contact the installer or official support channel that handled the order." },
-      { heading: "Recommended steps", body: "Take clear photos, keep invoice/order details, avoid unofficial replacements, and ask for the correct replacement process." },
-      { heading: "Why not DIY", body: "JPJePlate includes official identity and security features. Unofficial modifications can create registration and verification problems." }
+      { heading: "If it is loose or cracked", body: "Don’t drill, cut or repaint it. Bring the car in so the mounting can be checked." },
+      { heading: "If it is lost or stolen", body: "Act quickly, because someone else could use your number. Ask your installer or JPJ whether your case needs a police report before you order a replacement. Have your car details ready." },
+      { heading: "Avoid unofficial copies", body: "A copy from a plate shop won’t carry the RFID chip or the serial number linked to your car." }
     ]
   },
   {
     slug: "authorised-jpjeplate-installer-malaysia",
-    category: "Installer Guide",
+    category: "Ordering",
     title: "How to choose a JPJePlate installer in Malaysia",
-    description: "Questions to ask before choosing a JPJePlate installer in Malaysia, including pricing, documents, installation location, and support.",
+    description: "Questions to ask before you choose a JPJePlate installer in Malaysia, from price and documents to fitting and support.",
+    summary: "The questions worth asking before you pay.",
+    answer: "Choose an installer who checks your car first, gives one clear total, says where fitting happens and gives you an invoice.",
     datePublished: "2026-05-03",
-    dateModified: "2026-05-03",
+    dateModified: "2026-12-16",
     sections: [
-      { body: "A good installer should be clear about eligibility, price, documents, installation location, invoice, and follow-up support." },
-      { heading: "Questions to ask", body: "Ask what is included in the package, whether the vehicle is eligible, how documents are handled, where installation happens, and how status updates are provided." },
-      { heading: "Keep proof", body: "Keep payment proof, invoice, appointment details, and any messages about installation." }
+      { heading: "Questions to ask", body: "You should get a straight answer to each of these:", bullets: ["What is included in the price?", "Is my car eligible today?", "How will you handle my grant and MyKad?", "Where are the plates fitted, and by whom?", "How will I know when they arrive?"] },
+      { heading: "Warning signs", body: "Be careful if someone offers a JPJePlate for a petrol, diesel or hybrid car, or offers to post you plates to fit yourself." },
+      { heading: "Keep proof", body: "Keep your payment receipt, invoice and messages about the fitting." }
     ]
   }
 ];

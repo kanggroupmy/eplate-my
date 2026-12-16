@@ -1,0 +1,19 @@
+import { site } from "./site";
+
+/* The official plate-only price is mentioned in FAQs only; everywhere else shows the installed price. */
+export const priceQuestion = {
+  question: `Why is it RM${site.pricing.packagePrice} when the official plate is RM${site.pricing.officialPlatePrice}?`,
+  answer: `RM${site.pricing.officialPlatePrice} is the official price for the plate set. Our RM${site.pricing.packagePrice} also covers order handling, fitting at our workshop and support.`
+};
+
+export const homeFaqs = [
+  { question: "Can my car use JPJePlate?", answer: "Yes, if it is a battery-electric or hydrogen car. Petrol, diesel and hybrid cars, including plug-in hybrids, can’t use it yet. Eligible cars registered from 9 September 2024 must have it. Older ones can switch through an authorised installer." },
+  { question: "How do I order?", answer: "Fill in the short order form. It opens WhatsApp with your details ready to send to our team. We check them, tell you what else we need and confirm your order there." },
+  { question: "What documents do I need?", answer: "Your vehicle grant (geran or VOC) and MyKad. We will tell you on WhatsApp how to send them. We submit your order once we have both." },
+  { question: "How long does it take?", answer: "We submit your order within 1 working day of having your payment and documents. Plates usually reach our workshop 3 to 7 working days later, then you choose a fitting time." },
+  { question: "How do I pay?", answer: `You don’t pay on this website. We check your details first, then send payment instructions on WhatsApp. The price is RM${site.pricing.packagePrice} per car, and you get an invoice.` },
+  priceQuestion,
+  { question: "Can I get a square plate?", answer: "No. JPJePlate comes in one long shape, 52 cm by 11 cm, for the front and rear. Long numbers with 9 to 13 characters use smaller lettering on the same plate." },
+  { question: "Can I fit the plates myself?", answer: "No. An authorised installer needs to fit them. Fitting is already included in your price." },
+  { question: "What if there is a problem after fitting?", answer: "WhatsApp us with a photo. We will arrange a follow-up visit or replacement at no extra charge." }
+];

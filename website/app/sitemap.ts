@@ -5,7 +5,7 @@ import { searchOrigin } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   if (process.env.APP_ENV === "sandbox") return [];
-  const updated = new Date("2026-11-19");
+  const updated = new Date("2026-12-16");
   return [
     { url: `${searchOrigin}/`, lastModified: updated, changeFrequency: "weekly", priority: 1 },
     { url: `${searchOrigin}/blog/`, lastModified: updated, changeFrequency: "weekly", priority: 0.8 },

@@ -1,28 +1,31 @@
 import type { Metadata } from "next";
-import { OrderApp } from "./OrderApp";
+import load from "next/dynamic";
+
+const OrderApp = load(() => import("./OrderApp").then((module) => module.OrderApp));
+const WhatsAppOrder = load(() => import("./WhatsAppOrder").then((module) => module.WhatsAppOrder));
 
 export const metadata: Metadata = {
-  title: "Order JPJePlate Online | ePlate.my",
-  description: "Order eligible ZEV/EV JPJePlate online with ePlate.my. Login by email magic link, upload documents, pay through ToyyibPay, and track installation status.",
+  title: "Order your JPJePlate | eplate.my",
+  description: "Order a JPJePlate for your electric car in three short steps. RM150 per car, installed in Johor Bahru.",
   alternates: { canonical: "/order/" },
   robots: { index: false, follow: true }
 };
 
-export default async function OrderPage({ searchParams }: { searchParams: Promise<{ order?: string }> }) {
-  const requested = (await searchParams).order || '';
-  const initialId = /^[a-f0-9-]{36}$/i.test(requested) ? requested : '';
+export const dynamic = "force-dynamic";
+
+/*
+ * Set ONLINE_ORDERS_ENABLED=true to switch new customers to the account-based order system, once database, sign-in email,
+ * payment and notification acceptance is complete (docs/HANDOFF.md). Links to an existing order and sign-in returns always use it.
+ */
+export default async function OrderPage({ searchParams }: { searchParams: Promise<{ order?: string; auth_error?: string; account?: string }> }) {
+  const query = await searchParams;
+  const initialId = /^[a-f0-9-]{36}$/i.test(query.order || "") ? query.order! : "";
+  if (process.env.ONLINE_ORDERS_ENABLED !== "true" && !initialId && !query.auth_error && !query.account) return <WhatsAppOrder />;
   return (
-    <>
-      <header className="hero">
-        <div className="hero-inner">
-          <div className="eyebrow">Customer order</div>
-          <h1>Order JPJePlate online.</h1>
-          <p className="hero-copy">Login with email magic link, confirm ZEV/EV eligibility, upload required documents, pay securely through ToyyibPay, and track your installation status.</p>
-        </div>
-      </header>
-      <main className="section">
-        <OrderApp initialId={initialId} />
-      </main>
-    </>
+    <main className="section">
+      <h1>Order your JPJePlate</h1>
+      <p>Sign in by email, add your car and documents, pay securely and follow your order.</p>
+      <OrderApp initialId={initialId} />
+    </main>
   );
 }
