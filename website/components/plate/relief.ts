@@ -3,6 +3,8 @@
  * All coordinates are millimetres on a 520 x 118 plate. Security marks are placeholders that say SAMPLE: the wording,
  * QR code and serial number are deliberately not the real ones.
  */
+import { ARIAL, arialWidth } from "./arial";
+
 export type PlateKind = "front" | "rear" | "old";
 /* Stroke paths for each character, 75 mm tall. */
 const GL: Record<string, string> = {
@@ -112,26 +114,55 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
   g.lineWidth = 11.6;
   const small = !old && parts.join("").length > 8,
     q0 = small ? 0.64 : 1,
-    x0 = old ? 34 : small ? 74 : 88,
-    x1 = old ? 486 : small ? 490 : 482,
+    x0 = small ? 74 : 88,
+    x1 = small ? 490 : 482,
     L = layout(parts, x0, x1 / 1 + (1 / q0 - 1) * (x1 - x0));
   L.k *= q0;
-  let x = old ? 260 - (L.w * L.k) / 2 : Math.max(x0, (small ? 282 : 287) - (L.w * L.k) / 2);
-  parts.forEach((p, i) => {
-    if (i) x += L.sp * L.k;
-    [...p].forEach((c, j) => {
-      if (j) x += L.adv * L.k;
-      g.save();
-      g.translate(x, 59 - 37.5 * q0);
-      g.scale(L.k, q0);
-      g.beginPath();
-      g.rect(-4, 0, gw(c) + 8, 75);
-      g.clip();
-      g.stroke(new Path2D(GL[c] || GL["0"]));
-      g.restore();
-      x += gw(c) * L.k;
+  let x = Math.max(x0, (small ? 282 : 287) - (L.w * L.k) / 2);
+  /* An ordinary plate follows JPJ: 10 mm between characters, 30 mm between groups and a 10 mm border. */
+  const oldWidth = parts.reduce(
+      (sum, p, i) => sum + (i ? 30 : 0) + [...p].reduce((t, c, j) => t + arialWidth(c) + (j ? 10 : 0), 0),
+      0,
+    ),
+    fit = old ? Math.min(1, 500 / oldWidth) : 1,
+    halfW = old ? (oldWidth / 2 + 10) * fit : 260,
+    halfH = old ? 45 * fit : 59;
+  if (old) {
+    g.save();
+    g.translate(260, 59);
+    g.scale(fit, fit);
+    g.translate(-oldWidth / 2, -35);
+    g.lineWidth = 1.2;
+    parts.forEach((p, i) => {
+      if (i) g.translate(30, 0);
+      [...p].forEach((c, j) => {
+        if (j) g.translate(10, 0);
+        const shape = new Path2D();
+        shape.addPath(new Path2D(ARIAL[c] || ARIAL["0"]), new DOMMatrix([1, 0, 0, 1, -0.6, -0.6]));
+        g.fill(shape);
+        g.globalCompositeOperation = "destination-out";
+        g.stroke(shape);
+        g.globalCompositeOperation = "source-over";
+        g.translate(arialWidth(c), 0);
+      });
     });
-  });
+    g.restore();
+  } else
+    parts.forEach((p, i) => {
+      if (i) x += L.sp * L.k;
+      [...p].forEach((c, j) => {
+        if (j) x += L.adv * L.k;
+        g.save();
+        g.translate(x, 59 - 37.5 * q0);
+        g.scale(L.k, q0);
+        g.beginPath();
+        g.rect(-4, 0, gw(c) + 8, 75);
+        g.clip();
+        g.stroke(new Path2D(GL[c] || GL["0"]));
+        g.restore();
+        x += gw(c) * L.k;
+      });
+    });
   if (!old) {
     g.lineWidth = 10.5;
     let q = 11;
@@ -155,8 +186,27 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
   const a = mk(w, h),
     c = a.getContext("2d", { willReadFrequently: true })!;
   c.scale(S, S);
-  c.fillStyle = old ? "#17191a" : "#e3e9f4";
+  c.fillStyle = old ? "#101112" : "#e3e9f4";
   c.fillRect(0, 0, W, H);
+  if (old) {
+    /* Sun and impact cracks from the top right corner, running behind the letters. */
+    c.save();
+    c.translate(260 + halfW - 520, 59 - halfH);
+    c.lineJoin = "round";
+    for (const [width, colour, shift] of [
+      [1.1, "#000", 0.4],
+      [0.5, "#8d9294", 0],
+    ] as [number, string, number][]) {
+      c.lineWidth = width;
+      c.strokeStyle = colour;
+      c.stroke(
+        new Path2D(
+          `M${474 + shift} 0L470 ${12 + shift}L478 25L467 ${42 + shift}L471 56M478 25L497 ${35 + shift}L520 39M467 42L450 ${50 + shift}`,
+        ),
+      );
+    }
+    c.restore();
+  }
   if (!old) {
     c.fillStyle = "#a3d020";
     c.fillRect(0, 0, 53.5, H);
@@ -279,8 +329,8 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
       const i = y * w + u,
         px = (u + 0.5) / S,
         py = (y + 0.5) / S,
-        qx = Math.abs(px - 260) - (260 - R),
-        qy = Math.abs(py - 59) - (59 - R),
+        qx = Math.abs(px - 260) - (halfW - R),
+        qy = Math.abs(py - 59) - (halfH - R),
         s = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - R;
       sd[i] = s;
       let z = wide[i] * (old ? 2.6 : 1.2);
@@ -350,10 +400,9 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
         const win =
           ss(0.02, 0, Math.abs((((px + py * 0.75) / 520) % 1) - 0.36) - 0.085) * 0.75 +
           ss(0.01, 0, Math.abs((px + py * 0.75) / 520 - 0.505) - 0.014) * 0.6;
-        const fade = 0.9 + 0.1 * Math.sin(px * 0.05 + py * 0.09);
-        r = r * (1 - k) + k * 0.87 * fade;
-        G = G * (1 - k) + k * 0.855 * fade;
-        b = b * (1 - k) + k * 0.79 * fade;
+        r = r * (1 - k) + k * 0.97;
+        G = G * (1 - k) + k * 0.97;
+        b = b * (1 - k) + k * 0.96;
         const v = (amb + (1 - amb) * df) * (1 - 0.7 * sh);
         r *= v;
         G *= v;
@@ -391,35 +440,12 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
           }
         }
       }
-      const gr = 1 + nz1 * (old ? 0.05 : 0.032);
+      const gr = 1 + nz1 * (old ? 0.03 : 0.032);
       D[j] = r * gr * 255;
       D[j + 1] = G * gr * 255;
       D[j + 2] = b * gr * 255;
       D[j + 3] = al * 255;
     }
   O.putImageData(im, 0, 0);
-  if (old) {
-    O.scale(S, S);
-    O.lineJoin = "round";
-    for (const [cw, cs, of] of [
-      [1.1, "rgba(0,0,0,.65)", 0.35],
-      [0.45, "rgba(225,230,230,.8)", 0],
-    ] as [number, string, number][]) {
-      O.lineWidth = cw;
-      O.strokeStyle = cs;
-      O.beginPath();
-      O.moveTo(474, 0);
-      O.lineTo(470 + of, 13 + of);
-      O.lineTo(478 + of, 27);
-      O.lineTo(467 + of, 46 + of);
-      O.lineTo(471 + of, 61);
-      O.moveTo(478 + of, 27);
-      O.lineTo(497, 39 + of);
-      O.lineTo(520, 43);
-      O.moveTo(467 + of, 46 + of);
-      O.lineTo(452, 55);
-      O.stroke();
-    }
-  }
   return o;
 }
