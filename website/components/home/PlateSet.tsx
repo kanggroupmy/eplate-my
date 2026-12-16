@@ -4,23 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Plate } from "@/components/plate/Plate";
 import { StickerText } from "@/components/plate/StickerText";
 import { prettyNumber, usePlateNumber } from "@/components/plate/number";
+import { pin, type Corners } from "@/components/plate/pin";
 
-type Corner = [number, number];
 /* Corners of each blank item in the 2200 x 850 studio photo: top left, top right, bottom right, bottom left. */
-const CORNERS: Record<"front" | "rear" | "sticker", [Corner, Corner, Corner, Corner]> = {
+const CORNERS: Record<"front" | "rear" | "sticker", Corners> = {
   front: [[203.1, 166.83], [1516.92, 84.95], [1569.12, 305.15], [176.02, 397.25]],
   rear: [[305.09, 496.28], [1728.89, 399.6], [1799.69, 660.42], [282.3, 770.32]],
   sticker: [[1662.08, 154.22], [1918.39, 179.79], [1920.58, 273.67], [1657.92, 246.81]]
 };
-/* Perspective transform that stretches a w x h box onto four corners. */
-function pin(w: number, h: number, [a, b, c, d]: [Corner, Corner, Corner, Corner]) {
-  const x1 = b[0] - c[0], x2 = d[0] - c[0], x3 = a[0] - b[0] + c[0] - d[0];
-  const y1 = b[1] - c[1], y2 = d[1] - c[1], y3 = a[1] - b[1] + c[1] - d[1];
-  const det = x1 * y2 - x2 * y1, g = (x3 * y2 - x2 * y3) / det, k = (x1 * y3 - x3 * y1) / det;
-  const m = [(b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w, (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h, 0, 0, 1, 0, a[0], a[1], 0, 1];
-  return `matrix3d(${m.map((n) => n.toFixed(9)).join()})`;
-}
-
 export function PlateSet() {
   const photo = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);

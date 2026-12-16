@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plate } from "@/components/plate/Plate";
 import { isPlausibleNumber, prettyNumber, setPlateNumber, usePlateNumber } from "@/components/plate/number";
+import { CarTurn } from "./CarTurn";
 import { PRICE_MYR } from "@/lib/domain";
 
 export function Hero() {
@@ -16,13 +17,15 @@ export function Hero() {
     "Illustration only. Final plate follows JPJ’s format."
   ].filter(Boolean).join(" ");
   return (
-    <section className="hero">
-      <Image className="bgi" src="/images/plate/hero-ev.jpg" alt="" width={2600} height={2181} priority quality={85} sizes="(max-width: 600px) 292vw, 2600px" />
+    <div className="turn"><section className="hero">
+      <Image className="bgi" src="/images/plate/hero-dusk.jpg" alt="" width={2600} height={2181} priority quality={85} sizes="(max-width: 600px) 292vw, 2600px" />
       <div className="hold"><Plate kind="rear" /></div>
+      <CarTurn />
       <div className="in tx">
         <h1>Your EV’s new plate</h1>
         <p>Order your JPJePlate online and get it fitted in JB. RM{PRICE_MYR}, for battery-electric and hydrogen cars only.</p>
       </div>
+      <div className="in arrival"><h2>One number, three places</h2><p>Front plate, rear plate and windscreen sticker all match.</p></div>
       <div className="try">
         <form onSubmit={(event) => { event.preventDefault(); router.push("/order/"); }}>
           <label htmlFor="plate-number">Type your plate number</label>
@@ -32,6 +35,6 @@ export function Hero() {
         </form>
         <p className="note" role="status">{note}</p>
       </div>
-    </section>
+    </section></div>
   );
 }

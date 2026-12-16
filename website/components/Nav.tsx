@@ -11,7 +11,11 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const [atTop, setAtTop] = useState(true);
   useEffect(() => {
-    const update = () => setAtTop(window.scrollY < 60);
+    /* On the home page the header stays clear until the turning car has scrolled away. */
+    const update = () => {
+      const turn = document.querySelector(".turn");
+      setAtTop(window.scrollY < 60 || Boolean(turn && turn.getBoundingClientRect().bottom > window.innerHeight - 60));
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
