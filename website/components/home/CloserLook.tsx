@@ -108,7 +108,16 @@ export function CloserLook() {
             official JPJePlate website
           </a>
           .
-         Car at the top of this page based on <a target="_blank" rel="noopener" href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed.</p>
+         Car at the top of this page based on{" "}
+          <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/tesla-white-car-2a4ee44439dc4b1b98f452a9ff427116">
+            Tesla White car
+          </a>{" "}
+          by aarajesh,{" "}
+          <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">
+            CC BY 4.0
+          </a>
+          , repainted with badges removed.
+        </p>
       </div>
     </section>
   );

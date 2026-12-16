@@ -17,7 +17,7 @@ export function Hero() {
   ].filter(Boolean).join(" ");
   return (
     <section className="hero">
-      <Image className="bgi" src="/images/plate/hero-dusk.jpg" alt="" width={2800} height={1400} priority quality={85} sizes="(max-width: 600px) 480vw, 2800px" />
+      <Image className="bgi" src="/images/plate/hero-ev.jpg" alt="" width={2600} height={2181} priority quality={85} sizes="(max-width: 600px) 292vw, 2600px" />
       <div className="hold"><Plate kind="rear" /></div>
       <div className="in tx">
         <h1>Your EV’s new plate</h1>

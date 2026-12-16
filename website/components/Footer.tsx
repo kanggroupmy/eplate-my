@@ -9,7 +9,7 @@ export function Footer() {
   return (
     <footer className="sf"><div className="in">
       <div><Link className="logo" href="/" aria-label="eplate.my home"><Wordmark /></Link>
-        <p>An independent service by {site.workshop.name} This is not a JPJ or government website.</p>
+        <p>An independent service by {site.workshop.name} This is not a JPJ or government website, and it is not affiliated with Tesla or any other car maker.</p>
         <p>© 2026 {site.workshop.name}</p></div>
       <div><b>Order</b><Link href="/order/">Order my plate</Link>{links("service")}</div>
       <div><b>Areas we serve</b>{links("area")}</div>

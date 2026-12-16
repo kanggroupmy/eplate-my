@@ -376,9 +376,9 @@ b {
   overflow: hidden;
   background: #05070b;
   color: #fff;
-  /* Plate width. The photo is drawn to scale: 9.4915 plates wide, plate centre at 50% across and 60% down. */
-  --pw: max(min(var(--hh) * 0.26, 50vw), 10.8vw);
-  --py: 61%;
+  /* Plate width. The photo is drawn to scale: 6.2 plates wide, plate centre at 50% across and 61.54% down. */
+  --pw: max(min(var(--hh) * 0.36, 47vw), 16.4vw);
+  --py: 64%;
 }
 .hero::before {
   content: "";
@@ -390,10 +390,10 @@ b {
   position: absolute;
   left: 50%;
   top: var(--py);
-  width: calc(var(--pw) * 9.4915);
+  width: calc(var(--pw) * 6.2);
   height: auto;
   max-width: none;
-  transform: translate(-50%, -60%);
+  transform: translate(-50%, -61.54%);
 }
 .hero .hold {
   position: absolute;
@@ -485,6 +485,9 @@ b {
   }
 }
 @media (max-width: 600px) {
+  .hero {
+    --py: 62%;
+  }
   .hero .tx {
     padding-top: 88px;
     gap: 12px;
