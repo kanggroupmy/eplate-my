@@ -670,9 +670,11 @@ b {
     text-align: center;
   }
 }
-/* The short stop on the front view (CarTurn.tsx). The space of the scroll bar is kept, so nothing shifts. */
+/* The short stop on the front view (CarTurn.tsx). Where the scroll bar takes up space, that space is kept, so nothing shifts. */
 html.pause {
   overflow: hidden;
+}
+html.pause.barred {
   scrollbar-gutter: stable;
 }
 .turn.flat {

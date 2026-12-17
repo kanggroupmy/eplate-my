@@ -148,6 +148,7 @@ export function CarTurn() {
     const pause = () => {
       const began = performance.now(), end = start + room * 1.2;
       let rested = 0;
+      page.classList.toggle("barred", window.innerWidth > page.clientWidth);
       page.classList.add("pause");
       if (window.scrollY > end) window.scrollTo({ top: end, behavior: "instant" });
       guard = window.setInterval(() => {
