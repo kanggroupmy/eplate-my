@@ -1,6 +1,6 @@
 /*
  * Arial Bold shapes for the ordinary plate, outlined from Liberation Sans Bold (metric-compatible, SIL Open Font License).
- * Sized in millimetres to JPJ's specification: 70 high and 40 wide, except I and 1. Each outline is 0.6 mm oversize on
+ * Sized in millimetres to JPJ's specification: 70 high and 40 wide, except I and 1 (see WIDTH for M and W). Each outline is 0.6 mm oversize on
  * every side because the renderer trims that much to bring the strokes to about 10 mm.
  */
 export const ARIAL: Record<string, string> = {
@@ -41,4 +41,8 @@ export const ARIAL: Record<string, string> = {
   "8": "M41.2 50.7Q41.2 60.4 35.9 65.8Q30.5 71.2 20.6 71.2Q10.8 71.2 5.4 65.8Q0 60.5 0 50.8Q0 44.2 3.2 39.7Q6.4 35.1 11.7 34V33.8Q7.1 32.6 4.2 28.3Q1.3 24 1.3 18.3Q1.3 9.8 6.3 4.9Q11.3 0 20.5 0Q29.8 0 34.8 4.8Q39.8 9.6 39.8 18.4Q39.8 24.1 36.9 28.3Q34.1 32.6 29.3 33.7V33.9Q34.9 35 38 39.4Q41.2 43.8 41.2 50.7ZM28 19.2Q28 14.2 26.1 12Q24.2 9.7 20.5 9.7Q13 9.7 13 19.2Q13 29.1 20.5 29.1Q24.3 29.1 26.1 26.8Q28 24.5 28 19.2ZM29.3 49.6Q29.3 38.7 20.4 38.7Q16.2 38.7 14 41.6Q11.8 44.4 11.8 49.8Q11.8 55.9 14 58.7Q16.2 61.5 20.7 61.5Q25.1 61.5 27.2 58.7Q29.3 55.9 29.3 49.6Z",
   "9": "M41.2 34.5Q41.2 52.9 35.5 62.1Q29.8 71.2 19.4 71.2Q11.6 71.2 7.2 67.3Q2.9 63.4 1 54.9L12 53.1Q13.6 60.3 19.5 60.3Q24.4 60.3 27 54.8Q29.7 49.3 29.7 38.3Q28.2 42 24.6 44.1Q21 46.2 16.8 46.2Q9.1 46.2 4.5 40Q0 33.8 0 23.2Q0 12.3 5.3 6.1Q10.7 0 20.4 0Q30.9 0 36.1 8.6Q41.2 17.2 41.2 34.5ZM28.9 24.8Q28.9 18.4 26.5 14.6Q24.1 10.8 20.1 10.8Q16.3 10.8 14.1 14.1Q11.8 17.4 11.8 23.3Q11.8 29 14 32.5Q16.2 35.9 20.2 35.9Q23.9 35.9 26.4 32.9Q28.9 29.9 28.9 24.8Z",
 };
-export const arialWidth = (character: string) => (character === "I" ? 10 : character === "1" ? 22 : 40);
+/* W and M keep Arial's own proportions next to the other characters, as on real plates, instead of being squeezed into 40 mm. */
+const WIDTH: Record<string, number> = { I: 10, 1: 22, M: 56, W: 72 };
+export const arialWidth = (character: string) => WIDTH[character] ?? 40;
+/* W and M are stored 40 wide like the rest, so they are stretched back when drawn. */
+export const arialStretch = (character: string) => (character === "M" || character === "W" ? (WIDTH[character] + 1.2) / 41.2 : 1);

@@ -3,7 +3,7 @@
  * All coordinates are millimetres on a 520 x 118 plate. Security marks are placeholders that say SAMPLE: the wording,
  * QR code and serial number are deliberately not the real ones.
  */
-import { ARIAL, arialWidth } from "./arial";
+import { ARIAL, arialStretch, arialWidth } from "./arial";
 
 export type PlateKind = "front" | "rear" | "old";
 /* Stroke paths for each character, 75 mm tall. */
@@ -119,14 +119,14 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
     L = layout(parts, x0, x1 / 1 + (1 / q0 - 1) * (x1 - x0));
   L.k *= q0;
   let x = Math.max(x0, (small ? 282 : 287) - (L.w * L.k) / 2);
-  /* An ordinary plate follows JPJ: 10 mm between characters, 30 mm between groups and a 10 mm border. */
+  /* An ordinary long plate: always 520 x 112 mm, with JPJ's 10 mm between characters, 30 mm between groups and a border of at least 10 mm. */
   const oldWidth = parts.reduce(
       (sum, p, i) => sum + (i ? 30 : 0) + [...p].reduce((t, c, j) => t + arialWidth(c) + (j ? 10 : 0), 0),
       0,
     ),
     fit = old ? Math.min(1, 500 / oldWidth) : 1,
-    halfW = old ? (oldWidth / 2 + 10) * fit : 260,
-    halfH = old ? 45 * fit : 59;
+    halfW = 260,
+    halfH = old ? 56 : 59;
   if (old) {
     g.save();
     g.translate(260, 59);
@@ -138,7 +138,7 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
       [...p].forEach((c, j) => {
         if (j) g.translate(10, 0);
         const shape = new Path2D();
-        shape.addPath(new Path2D(ARIAL[c] || ARIAL["0"]), new DOMMatrix([1, 0, 0, 1, -0.6, -0.6]));
+        shape.addPath(new Path2D(ARIAL[c] || ARIAL["0"]), new DOMMatrix([arialStretch(c), 0, 0, 1, -0.6, -0.6]));
         g.fill(shape);
         g.globalCompositeOperation = "destination-out";
         g.stroke(shape);

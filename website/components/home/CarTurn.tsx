@@ -29,8 +29,12 @@ const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as c
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ramp = (from: number, to: number, value: number) => clamp((value - from) / (to - from));
 const smooth = (value: number) => value * value * (3 - 2 * value);
-/* Linger a little on the plates at both ends. Frames are evenly spaced along the path, so the side view has no rush. */
-const frameAt = (value: number) => (0.5 * value + 0.5 * smooth(value)) * LAST;
+/*
+ * Scroll position to frame. The plates are the point, so the curve lingers on the rear and the front and sweeps past the side:
+ * the middle 60% of the turn takes only the middle quarter of the scroll.
+ */
+const sweep = (value: number) => value ** 3.4 / (value ** 3.4 + (1 - value) ** 3.4);
+const frameAt = (value: number) => (0.2 * value + 0.8 * sweep(value)) * LAST;
 
 /* First and last frame, then every 64th, 32nd and so on, so the turn is usable early. */
 function loadOrder() {
@@ -38,6 +42,12 @@ function loadOrder() {
   for (let gap = 64; gap >= 1; gap /= 2) for (let i = 0; i <= LAST; i += gap) order.add(i);
   return [...order];
 }
+
+/* Centre and width of the plate nearest the camera in a frame, in fractions of the picture. */
+const plateIn = (step: Step | undefined, name: "rear" | "front") => {
+  const c = step?.[name]?.c;
+  return c && { x: (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4, y: (c[0][1] + c[1][1] + c[2][1] + c[3][1]) / 4, w: Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) };
+};
 
 export function CarTurn() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,9 +67,9 @@ export function CarTurn() {
 
     let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0;
     const ready = new Map<number, ImageBitmap>(), busy = new Set<number>();
-    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, shown = -1, wanted = 0, heading = 1, dirty = true;
+    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, shown = -1, wanted = 0, heading = 1, stride = 1, dirty = true;
     /* Measured once per resize, not on every frame. */
-    let room = 1, start = 0, width = 0, wide = true, lowest = 0;
+    let room = 1, start = 0, width = 0, wide = true, lowest = 0, size = 1, spare = 0;
 
     const closest = <T,>(index: number, has: (i: number) => T) => {
       for (let gap = 0; gap <= LAST; gap++) for (const i of [index - gap, index + gap]) if (i >= 0 && i <= LAST && has(i)) return i;
@@ -67,7 +77,7 @@ export function CarTurn() {
     };
     const decode = () => {
       const list: number[] = [];
-      for (let k = 0; k <= AHEAD; k++) { list.push(wanted + k * heading); if (k && k <= BEHIND) list.push(wanted - k * heading); }
+      for (let k = 0; k <= AHEAD; k++) { list.push(wanted + k * heading * stride); if (k && k <= BEHIND) list.push(wanted - k * heading); }
       if (!files[wanted]) list.unshift(closest(wanted, (i) => files[i]));
       for (const i of list) {
         if (busy.size >= DECODERS) return;
@@ -112,14 +122,36 @@ export function CarTurn() {
       if (Math.abs(current - target) < 0.0004 && Math.abs(speed) < 0.004) { current = target; speed = 0; }
       current = clamp(current);
       const next = Math.round(frameAt(current));
-      if (next !== wanted) { heading = next > wanted ? 1 : -1; wanted = next; }
+      /* In the quick part pictures are skipped, so decode the ones that will be shown. */
+      if (next !== wanted) { heading = next > wanted ? 1 : -1; stride = clamp(Math.abs(next - wanted), 1, 6); wanted = next; } else stride = 1;
       decode();
       const index = closest(wanted, (i) => ready.has(i));
       const turning = current > 0.004 && index >= 0;
       if (index >= 0 && (index !== shown || dirty)) { draw(index); shown = index; dirty = false; }
       const style = scene.style;
+      const drop = Math.min(wide ? 54 : 0, lowest) * smooth(ramp(0.55, 1, current));
+      /*
+       * Between two pictures, nudge and scale the shown one so that its plate travels on without steps. On tall screens the
+       * picture is hardly wider than the screen, so it is also enlarged a little to leave room for that.
+       */
+      if (index >= 0) {
+        const past = clamp(frameAt(current) - index, -0.5, 0.5), name = steps[index].rear ? "rear" : "front", part = Math.abs(past);
+        const here = plateIn(steps[index], name), next = plateIn(steps[index + Math.sign(past)], name), tall = (size * 5.2) / 6.2;
+        const zoom = cut === "t" ? 1 + 0.03 * smooth(ramp(0, 0.1, current)) : 1;
+        let grow = 1, x = 0, y = 0;
+        if (here && next) {
+          grow = 1 + (next.w / here.w - 1) * part;
+          x = (here.x + (next.x - here.x) * part - 1) * size - grow * (here.x - 1) * size;
+          y = (here.y + (next.y - here.y) * part - 1.2308) * tall + drop - grow * ((here.y - 1.2308) * tall + drop);
+        }
+        /* The origin of the scale is not the middle of the screen, because the rig is shifted by half its size. */
+        x = x * zoom + (zoom - 1) * 0.5 * size; y = y * zoom + (zoom - 1) * 0.6154 * tall;
+        const room = spare + ((zoom - 1) * width) / 2, middle = (zoom * grow - 1) * 0.5 * size;
+        rig.current!.style.translate = `${(middle + clamp(x - middle, -room, room)).toFixed(2)}px ${y.toFixed(2)}px`;
+        rig.current!.style.scale = (zoom * grow).toFixed(5);
+      }
       /* The front view sits a little lower on wide screens, to clear the heading, but always stops short of the input box. */
-      style.setProperty("--drop", `${(Math.min(wide ? 54 : 0, lowest) * smooth(ramp(0.55, 1, current))).toFixed(1)}px`);
+      style.setProperty("--drop", `${drop.toFixed(1)}px`);
       style.setProperty("--intro", (1 - ramp(0.01, 0.12, turning ? current : 0)).toFixed(3));
       style.setProperty("--outro", ramp(0.9, 1, turning ? current : 0).toFixed(3));
       scene.classList.toggle("turning", turning);
@@ -180,6 +212,8 @@ export function CarTurn() {
         for (const element of [canvas.current!, still.current!]) for (const [side, value] of Object.entries(area)) element.style.setProperty(side, `${(value * 100).toFixed(3)}%`);
         if (begun) load();
       }
+      size = rig.current!.offsetWidth;
+      spare = Math.max(0, (size * (CUTS[cut].x[1] - CUTS[cut].x[0]) - width) / 2 - 1);
       dirty = true; ask();
     };
     let begun = false;
