@@ -572,8 +572,11 @@ b {
 .hero .try {
   opacity: var(--intro, 1);
 }
-.hero.turning .tx,
-.hero.turning:not(.arrived) .try {
+.rig {
+  pointer-events: none;
+}
+.hero.away .tx,
+.hero.away .try {
   pointer-events: none;
 }
 .hero.arrived .try {
@@ -639,6 +642,18 @@ b {
     font-size: 14px;
     text-align: center;
   }
+}
+.turn.flat {
+  height: auto;
+}
+.turn.flat .hero {
+  position: relative;
+  top: 0;
+}
+.turn.flat .arrival,
+.turn.flat .pointer,
+.turn.flat .closeup {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .turn {
