@@ -23,8 +23,15 @@ const H = Math.round((W * 5.2) / 6.2);
 const CUTS = { w: path.w, t: path.t };
 type Cut = keyof typeof CUTS;
 const AHEAD = 7, BEHIND = 2, KEEP = 14, DECODERS = 3;
-/* Seconds the picture takes to catch up with the scroll position. */
-const GLIDE = 0.16;
+/* Seconds the car takes to catch up with the scroll position, and its top speed in frames a second. */
+const GLIDE = 0.24, TOP = 190;
+/*
+ * Whenever the car moves quickly, or a sharp picture is not decoded in time, it is drawn from small pictures that were decoded
+ * in advance and are blended into each other, so it never waits for a decoder. Above FAST frames a second they take over, below
+ * SLOW the sharp ones return. They are closer together past the side of the car, where one step moves the most.
+ */
+const SIDE = [36, 202], LIGHT = 0.42, FAST = 62, SLOW = 42;
+const lights = Array.from({ length: LAST + 1 }, (_, i) => i).filter((i) => i === LAST || i % (i >= SIDE[0] && i <= SIDE[1] ? 2 : 4) === 0);
 const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as const;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ramp = (from: number, to: number, value: number) => clamp((value - from) / (to - from));
@@ -35,6 +42,13 @@ const smooth = (value: number) => value * value * (3 - 2 * value);
  */
 const sweep = (value: number) => value ** 3.4 / (value ** 3.4 + (1 - value) ** 3.4);
 const frameAt = (value: number) => (0.2 * value + 0.8 * sweep(value)) * LAST;
+
+/* The scroll position that belongs to a frame: frameAt, backwards. */
+const placeOf = (frame: number) => {
+  let low = 0, high = 1;
+  for (let i = 0; i < 22; i++) { const middle = (low + high) / 2; if (frameAt(middle) < frame) low = middle; else high = middle; }
+  return (low + high) / 2;
+};
 
 /* First and last frame, then every 64th, 32nd and so on, so the turn is usable early. */
 function loadOrder() {
@@ -66,8 +80,8 @@ export function CarTurn() {
     if (!scene || !track || !context || connection?.saveData || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0;
-    const ready = new Map<number, ImageBitmap>(), busy = new Set<number>();
-    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, shown = -1, wanted = 0, heading = 1, stride = 1, dirty = true;
+    const ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), light = new Map<number, ImageBitmap>();
+    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, shown = -1, wanted = 0, heading = 1, position = 0, landing = 0, quick = false, soft = false, dirty = true;
     /* Measured once per resize, not on every frame. */
     let room = 1, start = 0, width = 0, wide = true, lowest = 0, size = 1, spare = 0;
 
@@ -75,10 +89,25 @@ export function CarTurn() {
       for (let gap = 0; gap <= LAST; gap++) for (const i of [index - gap, index + gap]) if (i >= 0 && i <= LAST && has(i)) return i;
       return -1;
     };
+    /* The small pictures, made one at a time in the background, every fourth first. */
+    const lighten = async (mine: number) => {
+      const { size: full } = CUTS[cut!];
+      for (const i of [...lights.filter((n) => n % 4 === 0), ...lights]) {
+        const file = files[i];
+        if (!file || light.has(i)) continue;
+        try {
+          const bitmap = await createImageBitmap(file, { resizeWidth: Math.round(full[0] * LIGHT), resizeHeight: Math.round(full[1] * LIGHT), resizeQuality: "medium" });
+          if (stopped || mine !== round) return bitmap.close();
+          light.set(i, bitmap);
+        } catch { return; }
+      }
+    };
     const decode = () => {
       const list: number[] = [];
-      for (let k = 0; k <= AHEAD; k++) { list.push(wanted + k * heading * stride); if (k && k <= BEHIND) list.push(wanted - k * heading); }
-      if (!files[wanted]) list.unshift(closest(wanted, (i) => files[i]));
+      /* On the move, get the pictures ready where the car is about to settle. */
+      if (quick) { if (Math.abs(landing - position) < 70) for (let k = -5; k <= 3; k++) list.push(landing + k * heading); }
+      else for (let k = 0; k <= AHEAD; k++) { list.push(wanted + k * heading); if (k && k <= BEHIND) list.push(wanted - k * heading); }
+      if (!quick && !files[wanted]) list.unshift(closest(wanted, (i) => files[i]));
       for (const i of list) {
         if (busy.size >= DECODERS) return;
         const file = files[i];
@@ -98,36 +127,62 @@ export function CarTurn() {
         }, () => { if (mine === round) files[i] = undefined; }).finally(() => { if (mine === round) { busy.delete(i); decode(); } });
       }
     };
-    const draw = (index: number) => {
-      context.drawImage(ready.get(index)!, 0, 0);
+    /* Pin the live plates and the sticker for a frame, which may lie between two pictures. */
+    const place = (frame: number) => {
+      const low = Math.floor(frame), part = frame - low, one = steps[low], two = steps[Math.min(LAST, low + 1)];
       for (const [name, ref] of [["rear", rear], ["front", front], ["sticker", sticker]] as const) {
-        const element = ref.current, spot = steps[index][name];
+        const element = ref.current, spot = one[name], after = part ? two[name] : spot;
         if (!element) continue;
-        element.style.visibility = spot ? "visible" : "hidden";
-        if (!spot) continue;
-        element.style.transform = pin(BOX[name][0], BOX[name][1], spot.c.map(([x, y]) => [x * W, y * H]) as Corners);
-        element.style.filter = `brightness(${(0.62 + 0.32 * spot.f ** 0.5).toFixed(2)})`;
+        element.style.visibility = spot && after ? "visible" : "hidden";
+        if (!spot || !after) continue;
+        element.style.transform = pin(BOX[name][0], BOX[name][1], spot.c.map(([x, y], i) => [(x + (after.c[i][0] - x) * part) * W, (y + (after.c[i][1] - y) * part) * H]) as Corners);
+        const glow = `brightness(${(0.62 + 0.32 * spot.f ** 0.5).toFixed(2)})`;
+        if (element.style.filter !== glow) element.style.filter = glow;
       }
     };
+    const paint = (bitmap: ImageBitmap, alpha = 1) => {
+      context.globalAlpha = alpha;
+      context.drawImage(bitmap, 0, 0, canvas.current!.width, canvas.current!.height);
+    };
+    /* Two light pictures around a position, blended. False when they are not there yet. */
+    const blend = (frame: number) => {
+      let low = Math.floor(frame), high = Math.ceil(frame);
+      while (low > frame - 5 && !light.has(low)) low--;
+      while (high < frame + 5 && !light.has(high)) high++;
+      const under = light.get(low), over = light.get(high);
+      if (!under || !over) return false;
+      paint(under);
+      if (high > low) paint(over, (frame - low) / (high - low));
+      place(frame);
+      return true;
+    };
+    const draw = (index: number) => { paint((ready.get(index) || light.get(index))!); place(index); };
     const tick = (now: number) => {
       handle = 0;
       if (stopped) return;
-      const target = clamp((window.scrollY - start) / room);
-      /* Critically damped spring: eases into motion and out of it, whatever the steps of the scroll wheel. */
-      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / GLIDE, gap = current - target;
+      const target = clamp((window.scrollY - start) / room), goal = frameAt(target);
+      /* Critically damped spring with a top speed: the car eases into motion and out of it, whatever the steps of the scroll wheel. */
+      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / GLIDE, reach = TOP * GLIDE;
+      const gap = Math.min(reach, Math.max(-reach, position - goal)), aim = position - gap;
       const pull = (speed + omega * gap) * time, decay = Math.exp(-omega * time);
       then = now;
       speed = (speed - omega * pull) * decay;
-      current = target + (gap + pull) * decay;
-      if (Math.abs(current - target) < 0.0004 && Math.abs(speed) < 0.004) { current = target; speed = 0; }
-      current = clamp(current);
-      const next = Math.round(frameAt(current));
-      /* In the quick part pictures are skipped, so decode the ones that will be shown. */
-      if (next !== wanted) { heading = next > wanted ? 1 : -1; stride = clamp(Math.abs(next - wanted), 1, 6); wanted = next; } else stride = 1;
+      position = Math.min(LAST, Math.max(0, aim + (gap + pull) * decay));
+      const settled = Math.abs(position - goal) < 0.02 && Math.abs(speed) < 0.5;
+      if (settled) { position = goal; speed = 0; }
+      current = settled ? target : placeOf(position);
+      quick = Math.abs(speed) > (quick ? SLOW : FAST);
+      const next = Math.round(position);
+      if (next !== wanted) { heading = next > wanted ? 1 : -1; wanted = next; }
+      landing = Math.round(goal);
       decode();
-      const index = closest(wanted, (i) => ready.has(i));
+      const sharp = !quick && ready.has(wanted) && (!soft || Math.abs(speed) < 12 || ready.has(wanted + heading));
+      const blended = !sharp && blend(position);
+      soft = blended;
+      const index = blended ? wanted : closest(wanted, (i) => ready.has(i) || light.has(i));
       const turning = current > 0.004 && index >= 0;
-      if (index >= 0 && (index !== shown || dirty)) { draw(index); shown = index; dirty = false; }
+      if (blended) shown = -1;
+      else if (index >= 0 && (index !== shown || dirty)) { draw(index); shown = index; dirty = false; }
       const style = scene.style;
       const drop = Math.min(wide ? 54 : 0, lowest) * smooth(ramp(0.55, 1, current));
       /*
@@ -135,11 +190,11 @@ export function CarTurn() {
        * picture is hardly wider than the screen, so it is also enlarged a little to leave room for that.
        */
       if (index >= 0) {
-        const past = clamp(frameAt(current) - index, -0.5, 0.5), name = steps[index].rear ? "rear" : "front", part = Math.abs(past);
+        const past = clamp(position - index, -0.5, 0.5), name = steps[index].rear ? "rear" : "front", part = Math.abs(past);
         const here = plateIn(steps[index], name), next = plateIn(steps[index + Math.sign(past)], name), tall = (size * 5.2) / 6.2;
         const zoom = cut === "t" ? 1 + 0.03 * smooth(ramp(0, 0.1, current)) : 1;
         let grow = 1, x = 0, y = 0;
-        if (here && next) {
+        if (here && next && !blended) {
           grow = 1 + (next.w / here.w - 1) * part;
           x = (here.x + (next.x - here.x) * part - 1) * size - grow * (here.x - 1) * size;
           y = (here.y + (next.y - here.y) * part - 1.2308) * tall + drop - grow * ((here.y - 1.2308) * tall + drop);
@@ -165,18 +220,19 @@ export function CarTurn() {
         card.current.style.top = `${top}px`;
         for (const [name, value] of [["x1", x], ["y1", y], ["x2", wide ? left : left + 60], ["y2", wide ? top + 48 : top + 60]] as const) line.current.setAttribute(name, value.toFixed(1));
       }
-      if (current !== target) ask();
+      if (!settled) ask();
     };
     const ask = () => {
       if (handle) return;
-      if (current === clamp((window.scrollY - start) / room)) then = performance.now() - 16;
+      if (!speed) then = performance.now() - 16;
       handle = requestAnimationFrame(tick);
     };
 
     const load = async () => {
       const mine = ++round, folder = cut!, order = loadOrder();
       for (const bitmap of ready.values()) bitmap.close();
-      ready.clear(); busy.clear(); files = []; shown = -1;
+      for (const bitmap of light.values()) bitmap.close();
+      ready.clear(); busy.clear(); light.clear(); files = []; shown = -1;
       const fetchAll = (queue: number[]) => Promise.all(Array.from({ length: 6 }, async () => {
         while (queue.length && !stopped && mine === round) {
           const i = queue.shift()!;
@@ -185,14 +241,16 @@ export function CarTurn() {
             if (!answer.ok) continue;
             const file = await answer.blob();
             if (mine !== round) return;
-            files[i] = file; dirty = true; ask();
+            files[i] = file; ask();
           } catch { /* A missing frame is skipped. */ }
         }
       }));
       /* Every fourth picture is fetched for everyone, the ones in between only once the visitor scrolls. */
       await fetchAll(order.filter((i) => i % 4 === 0 || i === LAST));
+      const first = lighten(mine);
       if (window.scrollY < 1) await new Promise<void>((resolve) => window.addEventListener("scroll", () => resolve(), { once: true, passive: true }));
       await fetchAll(order.filter((i) => i % 4 !== 0 && i !== LAST));
+      first.then(() => { if (!stopped && mine === round) lighten(mine); });
       if (!stopped && mine === round && still.current) still.current.src = `/images/turn/${folder}/end.webp`;
     };
     const resize = () => {
@@ -225,7 +283,7 @@ export function CarTurn() {
     return () => {
       stopped = true;
       cancelAnimationFrame(handle);
-      for (const bitmap of ready.values()) bitmap.close();
+      for (const bitmap of [...ready.values(), ...light.values()]) bitmap.close();
       window.removeEventListener("load", begin);
       window.removeEventListener("scroll", ask);
       window.removeEventListener("resize", resize);
