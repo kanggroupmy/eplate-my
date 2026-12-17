@@ -26,10 +26,10 @@ type Cut = keyof typeof CUTS;
 /* Pictures, half as many as the steps in the data. */
 const SHOTS = LAST / 2;
 const AHEAD = 4, KEEP = 9, DECODERS = 2;
-/* Seconds the car takes to catch up with the scroll position, and its top speed in steps a second. */
-const GLIDE = 0.24, TOP = 190;
+/* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second. */
+const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = 380;
 /* Speeds between which the picture changes from small to sharp, and the seconds the change takes. */
-const FAST = 62, SLOW = 42, FADE = 0.25;
+const FAST = 62, SLOW = 42, FADE = 0.2;
 const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as const;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ramp = (from: number, to: number, value: number) => clamp((value - from) / (to - from));
@@ -69,16 +69,17 @@ export function CarTurn() {
     /* Without the turn there is nothing to scroll through, so the extra height goes too. */
     if (!painter) { track.classList.add("flat"); return; }
 
+    const glide = window.matchMedia("(pointer: coarse)").matches ? GLIDE.finger : GLIDE.wheel;
     let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0, mapped = false;
     const small = new Map<number, WebGLTexture>(), sharp = new Map<number, WebGLTexture>(), decoded = new Map<number, ImageBitmap>(), busy = new Set<number>();
     let stopped = false, handle = 0, then = 0, current = 0, speed = 0, position = 0, landing = 0, quick = false, fine = 0, drawn = "";
     /* Measured once per resize, not on every frame. */
-    let room = 1, start = 0, width = 0, wide = true, lowest = 0;
+    let room = 1, start = 0, width = 0, wide = true, lowest = 0, below = 238;
 
     /* Decode the sharp pictures around the car, or around the place where it is about to settle. */
     const decode = () => {
       const heading = speed < 0 ? -1 : 1, near = quick ? landing / 2 : position / 2;
-      if (quick && Math.abs(landing - position) > 70) return;
+      if (quick && Math.abs(landing - position) > 40) return;
       const first = heading > 0 ? Math.floor(near) : Math.ceil(near);
       const list = [first, first + heading, first - heading];
       for (let k = 2; k <= AHEAD; k++) list.push(first + k * heading);
@@ -137,7 +138,7 @@ export function CarTurn() {
       if (stopped) return;
       const target = clamp((window.scrollY - start) / room), goal = frameAt(target);
       /* Critically damped spring with a top speed: the car eases into motion and out of it, whatever the steps of the scroll wheel. */
-      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / GLIDE, reach = TOP * GLIDE;
+      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / glide, reach = TOP * glide;
       const gap = Math.min(reach, Math.max(-reach, position - goal)), aim = position - gap;
       const pull = (speed + omega * gap) * time, decay = Math.exp(-omega * time);
       then = now;
@@ -165,7 +166,7 @@ export function CarTurn() {
       if (turning && current > 0.85 && sticker.current && card.current && line.current) {
         const from = sticker.current.getBoundingClientRect(), frame = scene.getBoundingClientRect();
         const x = from.left + from.width / 2 - frame.left, y = from.top + from.height / 2 - frame.top;
-        const left = wide ? Math.min(width - 230, x + 190) : width / 2 - 68, top = wide ? y - 34 : 238;
+        const left = wide ? Math.min(width - 230, x + 190) : width / 2 - 68, top = wide ? y - 34 : below;
         card.current.style.left = `${left}px`;
         card.current.style.top = `${top}px`;
         for (const [name, value] of [["x1", x], ["y1", y], ["x2", wide ? left : left + 60], ["y2", wide ? top + 48 : top + 60]] as const) line.current.setAttribute(name, value.toFixed(1));
@@ -209,7 +210,10 @@ export function CarTurn() {
       const box = scene.querySelector<HTMLElement>(".try")!, plate = rig.current!.offsetWidth / 6.2;
       width = scene.clientWidth; wide = width >= 980;
       room = (track.offsetHeight - scene.offsetHeight) * 0.9;
-      start = track.getBoundingClientRect().top + window.scrollY;
+      /* Where the hero is taller than the screen, the turn starts once its lower part is in view. */
+      start = track.getBoundingClientRect().top + window.scrollY + Math.max(0, scene.offsetHeight - window.innerHeight);
+      const words = scene.querySelector<HTMLElement>(".arrival")!;
+      below = words.offsetTop + words.offsetHeight + 12;
       const base = (parseFloat(getComputedStyle(scene).getPropertyValue("--py")) / 100) * scene.clientHeight;
       const end = base + (Math.max(...(steps[LAST].front?.c.map((corner) => corner[1]) || [0.67])) - 0.6154) * plate * 5.2;
       lowest = box.offsetTop - 26 - end;
