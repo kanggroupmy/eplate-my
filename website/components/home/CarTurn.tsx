@@ -28,10 +28,9 @@ const SHOTS = LAST / 2;
 const AHEAD = 4, KEEP = 9, DECODERS = 2;
 /* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second. */
 const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = 380;
-/* The stop on the front view, in milliseconds: how long after the car settles, how much longer for a scroll that is still rolling, and the most in all. */
-const STOP = { rest: 900, roll: 600, most: 2600 };
 /* Speeds between which the picture changes from small to sharp, and the seconds the change takes. */
 const FAST = 62, SLOW = 42, FADE = 0.2;
+const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
 const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as const;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ramp = (from: number, to: number, value: number) => clamp((value - from) / (to - from));
@@ -136,28 +135,65 @@ export function CarTurn() {
       return true;
     };
     /*
-     * Scrolling down by hand stops for a moment when the car has come round, because a strong swipe would otherwise carry
-     * straight past the front view. Links, keys and the scroll bar are never held up.
+     * One flick ends on the front view, however strong it is; the next one carries straight on. So the stop has no set length:
+     * it only outlasts the flick that brought the car round. Links, keys and the scroll bar are never held up.
      */
     const page = document.documentElement;
-    let armed = false, wheeled = 0, touched = 0, guard = 0;
-    const onWheel = () => { wheeled = performance.now(); };
-    const onTouch = () => { touched = performance.now(); };
-    const byOther = () => { wheeled = touched = 0; };
-    const resume = () => { window.clearInterval(guard); guard = 0; page.classList.remove("pause"); };
+    let armed = false, paused = false, finger = false, wheeled = 0, touched = 0, guard = 0;
+    /* A trackpad keeps sending ever smaller steps after the fingers have left it. Steps that grow again are a new flick. */
+    let trail: [number, number][] = [], quiet = 0, rising = 0, least = 0, began = 0, peak = 0, low = 0, last = 0, same = 0, stuckAt = -1, carry = false, released = 0, lapsed = false;
+    const resume = () => { window.clearInterval(guard); paused = false; page.classList.remove("pause"); };
     const pause = () => {
-      const began = performance.now(), end = start + room * 1.2;
-      let rested = 0;
+      const end = start + room * 1.1, byTouch = touched > wheeled;
+      began = performance.now(); paused = true; peak = low = 0; same = quiet = rising = 0; least = Infinity;
       page.classList.toggle("barred", window.innerWidth > page.clientWidth);
       page.classList.add("pause");
-      if (window.scrollY > end) window.scrollTo({ top: end, behavior: "instant" });
+      /* Setting the position also ends a swipe that is still rolling. */
+      window.scrollTo({ top: Math.min(window.scrollY, end), behavior: "instant" });
       guard = window.setInterval(() => {
-        const now = performance.now();
-        if (!rested && scene.classList.contains("rest")) rested = now;
-        const over = rested && now - rested - STOP.rest;
-        if (now - began > STOP.most || (rested && over > 0 && (now - wheeled > 90 || over > STOP.roll))) resume();
-      }, 40);
+        const held = performance.now() - began;
+        /* Counted in rounds, not in time, so that a busy moment is not taken for the end of the flick. */
+        quiet++;
+        if (!byTouch && quiet > 9) lapsed = true;
+        if (byTouch ? !finger && held > 120 : quiet > 9 || (same > 3 && held > 600) || held > 7000) resume();
+      }, 20);
     };
+    const onWheel = (event: WheelEvent) => {
+      const now = performance.now(), fresh = now - wheeled > 150, step = Math.abs(event.deltaY);
+      wheeled = now;
+      same = step === last ? same + 1 : 0;
+      last = step;
+      quiet = 0;
+      /* Speed over the last moment rather than single steps, which vary with how busy the page is. */
+      const before = trail.length ? event.timeStamp - trail[trail.length - 1][0] : 0;
+      trail = [...trail.filter(([time]) => event.timeStamp - time < 140), [event.timeStamp, step]];
+      const pace = (trail.reduce((sum, [, size]) => sum + size, 0) * 16) / Math.max(140, before);
+      /* On a busy device the steps of one flick can arrive late. If it was only that, stop again. */
+      if (lapsed && !paused) {
+        lapsed = false;
+        if (before < 150 && event.deltaY > 0 && step <= least * 1.25 + 2 && now - began < 7000 && window.scrollY < start + room * 1.25) pause();
+      }
+      if (paused) {
+        peak = Math.max(peak, pace);
+        low = pace > peak * 0.6 ? peak : Math.min(low, pace);
+        least = Math.min(least, step);
+        /* Bigger steps as well as a faster pace: steps that merely arrive in a bunch are not a new flick. */
+        rising = pace > low * 1.45 + 4 && step > least * 1.25 + 2 ? rising + 1 : 0;
+        /* Up again, a new flick, or the last whisper of the old one. */
+        if (event.deltaY < 0 || (low < peak * 0.6 && (rising > 1 || pace < 2))) { resume(); stuckAt = window.scrollY; released = now; }
+        return;
+      }
+      /* A browser may ignore the rest of a flick that began during the stop. Then it is carried on from here. */
+      if (fresh) { stuckAt = -1; carry = false; }
+      else if (stuckAt >= 0 && now - released > 50) { carry = window.scrollY === stuckAt; stuckAt = -1; }
+      if (carry) window.scrollBy({ top: event.deltaY * (event.deltaMode === 1 ? 16 : 1), behavior: "instant" });
+    };
+    const onTouch = (event: TouchEvent) => {
+      finger = event.touches.length > 0;
+      touched = performance.now();
+      if (event.type === "touchstart" && paused) resume();
+    };
+    const byOther = () => { wheeled = touched = 0; if (paused) resume(); };
     const tick = (now: number) => {
       handle = 0;
       if (stopped) return;
@@ -265,7 +301,7 @@ export function CarTurn() {
     if (document.readyState === "complete") begin(); else window.addEventListener("load", begin, { once: true });
     window.addEventListener("scroll", ask, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchmove", onTouch, { passive: true });
+    for (const name of TOUCHES) window.addEventListener(name, onTouch, { passive: true });
     window.addEventListener("click", byOther);
     window.addEventListener("keydown", byOther);
     window.addEventListener("resize", resize);
@@ -284,7 +320,7 @@ export function CarTurn() {
       resume();
       window.removeEventListener("scroll", ask);
       window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchmove", onTouch);
+      for (const name of TOUCHES) window.removeEventListener(name, onTouch);
       window.removeEventListener("click", byOther);
       window.removeEventListener("keydown", byOther);
       window.removeEventListener("resize", resize);
