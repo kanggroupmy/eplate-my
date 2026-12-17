@@ -519,13 +519,17 @@ b {
   transform: translate(-50%, calc(-61.54% + var(--drop, 0px)));
   visibility: hidden;
 }
-.rig > canvas {
+.rig > canvas,
+.rig > img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  -webkit-mask-image: linear-gradient(#000 82%, transparent);
-  mask-image: linear-gradient(#000 82%, transparent);
+  max-width: none;
+}
+.rig > img {
+  opacity: 0;
+}
+.hero.rest .rig > img[src] {
+  opacity: 1;
+  transition: opacity 0.25s;
 }
 .spots {
   position: absolute;
