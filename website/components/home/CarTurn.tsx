@@ -28,6 +28,8 @@ const SHOTS = LAST / 2;
 const AHEAD = 4, KEEP = 9, DECODERS = 2;
 /* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second. */
 const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = 380;
+/* The stop on the front view, in milliseconds: how long after the car settles, how much longer for a scroll that is still rolling, and the most in all. */
+const STOP = { rest: 900, roll: 600, most: 2600 };
 /* Speeds between which the picture changes from small to sharp, and the seconds the change takes. */
 const FAST = 62, SLOW = 42, FADE = 0.2;
 const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as const;
@@ -133,6 +135,28 @@ export function CarTurn() {
       if (state !== drawn) { painter.paint(pair, t, [one, two], high, fine); place(position); drawn = state; }
       return true;
     };
+    /*
+     * Scrolling down by hand stops for a moment when the car has come round, because a strong swipe would otherwise carry
+     * straight past the front view. Links, keys and the scroll bar are never held up.
+     */
+    const page = document.documentElement;
+    let armed = false, wheeled = 0, touched = 0, guard = 0;
+    const onWheel = () => { wheeled = performance.now(); };
+    const onTouch = () => { touched = performance.now(); };
+    const byOther = () => { wheeled = touched = 0; };
+    const resume = () => { window.clearInterval(guard); guard = 0; page.classList.remove("pause"); };
+    const pause = () => {
+      const began = performance.now(), end = start + room * 1.2;
+      let rested = 0;
+      page.classList.add("pause");
+      if (window.scrollY > end) window.scrollTo({ top: end, behavior: "instant" });
+      guard = window.setInterval(() => {
+        const now = performance.now();
+        if (!rested && scene.classList.contains("rest")) rested = now;
+        const over = rested && now - rested - STOP.rest;
+        if (now - began > STOP.most || (rested && over > 0 && (now - wheeled > 90 || over > STOP.roll))) resume();
+      }, 40);
+    };
     const tick = (now: number) => {
       handle = 0;
       if (stopped) return;
@@ -170,6 +194,11 @@ export function CarTurn() {
         card.current.style.left = `${left}px`;
         card.current.style.top = `${top}px`;
         for (const [name, value] of [["x1", x], ["y1", y], ["x2", wide ? left : left + 60], ["y2", wide ? top + 48 : top + 60]] as const) line.current.setAttribute(name, value.toFixed(1));
+      }
+      if (target < 0.6) armed = true;
+      else if (target === 1 && armed) {
+        armed = false;
+        if (turning && (now - wheeled < 400 || now - touched < 2500)) pause();
       }
       if (!settled || decoded.size || (fine > 0 && fine < 1)) ask();
     };
@@ -209,7 +238,7 @@ export function CarTurn() {
     const resize = () => {
       const box = scene.querySelector<HTMLElement>(".try")!, plate = rig.current!.offsetWidth / 6.2;
       width = scene.clientWidth; wide = width >= 980;
-      room = (track.offsetHeight - scene.offsetHeight) * 0.9;
+      room = (track.offsetHeight - scene.offsetHeight) * 0.8;
       /* Where the hero is taller than the screen, the turn starts once its lower part is in view. */
       start = track.getBoundingClientRect().top + window.scrollY + Math.max(0, scene.offsetHeight - window.innerHeight);
       const words = scene.querySelector<HTMLElement>(".arrival")!;
@@ -234,6 +263,10 @@ export function CarTurn() {
     resize();
     if (document.readyState === "complete") begin(); else window.addEventListener("load", begin, { once: true });
     window.addEventListener("scroll", ask, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    window.addEventListener("click", byOther);
+    window.addEventListener("keydown", byOther);
     window.addEventListener("resize", resize);
     const again = () => { drawn = ""; ask(); };
     /* If the graphics chip drops the drawing, the still picture underneath shows instead. */
@@ -247,7 +280,12 @@ export function CarTurn() {
       for (const texture of [...small.values(), ...sharp.values()]) painter.drop(texture);
       for (const bitmap of decoded.values()) bitmap.close();
       window.removeEventListener("load", begin);
+      resume();
       window.removeEventListener("scroll", ask);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchmove", onTouch);
+      window.removeEventListener("click", byOther);
+      window.removeEventListener("keydown", byOther);
       window.removeEventListener("resize", resize);
     };
   }, [rear, front, sticker]);

@@ -502,7 +502,8 @@ b {
 }
 /* scroll-driven turn of the hero car */
 .turn {
-  --room: 130svh;
+  /* The last fifth is a still stretch on the front view, so that a fast scroll lands in it. */
+  --room: 145svh;
   height: calc(clamp(var(--low, 680px), 100svh, 1040px) + var(--room));
 }
 .turn .hero {
@@ -637,7 +638,7 @@ b {
 /* On phones one good swipe takes the car all the way round. */
 @media (max-width: 979px) {
   .turn {
-    --room: max(95svh, 560px);
+    --room: max(106svh, 625px);
   }
 }
 /* Small phones: the number box stays on the first screen. */
@@ -668,6 +669,11 @@ b {
     font-size: 14px;
     text-align: center;
   }
+}
+/* The short stop on the front view (CarTurn.tsx). The space of the scroll bar is kept, so nothing shifts. */
+html.pause {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 .turn.flat {
   height: auto;
