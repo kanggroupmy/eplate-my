@@ -1,8 +1,11 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, PRICE_MYR, RECHECK_FEE_MYR, STATUS_LABELS, TIME_ZONE, TRANSITIONS, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { setPlateNumber } from "@/components/plate/number";
+import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, RECHECK_FEE_MYR, STATUS_LABELS, TIME_ZONE, TRANSITIONS, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
 import { site } from "@/data/site";
 import { malaysiaDate } from "@/lib/fitting";
+import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
+import { OrderShell, Summary } from "./OrderShell";
 import { Facts, longDate, readableId, VehicleOrderForm } from "./VehicleOrderForm";
 
 type Order = {
@@ -50,6 +53,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [another, setAnother] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -58,11 +62,13 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
         selected ? request<Detail>(`/api/operations/?id=${selected}`) : null
       ]);
       setList(orders); setDetail(order);
+      if (order) setPlateNumber(order.order.vehicle_registration);
+      else if (mode === "customer" && orders.role === "customer" && orders.orders[0] && !another) setSelected(orders.orders[0].id);
     } catch (error) {
       if (error instanceof SignedOut) setSignedOut(true);
       else { setMessage(error instanceof Error ? error.message : "Unable to load orders."); setList((current) => current || { role: "customer", orders: [], count: 0 }); }
     }
-  }, [search, status, page, selected]);
+  }, [search, status, page, selected, mode, another]);
   useEffect(() => { void load(); }, [load]);
 
   async function run(work: () => Promise<unknown>, done = "Saved.") {
@@ -72,8 +78,8 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     finally { setBusy(false); }
   }
 
-  if (signedOut) return <SignInPanel />;
-  if (!list) return <p role="status">{message || "Loading…"}</p>;
+  if (signedOut) return mode === "customer" ? <Start returning={Boolean(initialId)} /> : <div className="panel"><h2>Sign in with your email</h2><EmailForm /></div>;
+  if (!list || (selected && !detail && mode === "customer" && !message)) return mode === "customer" ? <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell> : <p role="status">Loading…</p>;
   const { role } = list, staff = role === "admin" || role === "operator";
   if ((mode === "admin" && !staff) || (mode === "installer" && role === "customer")) return <p className="notice">Your account does not have access to this page.</p>;
 
@@ -94,13 +100,69 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     await pay(saved.id);
   }, editing?.status === "details_needed" && !editing.recheck_fee_sen ? "Thank you. We will check your details again." : "Opening ToyyibPay…");
 
-  return <div>
-    <p><button className="btn-light" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>
-    <p role="status" aria-live="polite" className={message ? "notice" : undefined}>{message}</p>
+  const signOut = <p><button className="btn-light" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>;
+  const notice = <p role="status" aria-live="polite" className={message ? "notice" : undefined}>{message}</p>;
+  const payment = order && role !== "installer" && (order.payments?.length || staff) ? <section className="panel">
+      <h3>Payment</h3>
+      {order.payments?.map((payment) => <p key={payment.id}>{payment.kind === "recheck" ? "Recheck fee " : ""}{formatMYR(payment.amount)} · {payment.status === "verified" ? "Paid" : "Not paid yet"}</p>)}
+      {order.invoices?.map((invoice) => <p key={invoice.id}><a href={`/api/operations/invoice/?id=${invoice.id}`}>Download receipt</a></p>)}
+      {staff && order.payments?.some((payment) => payment.status !== "verified") ? <button className="btn-light" disabled={busy} onClick={() => void run(() => request("/api/payments/reconcile/", { orderId: order.id }), "Checked with ToyyibPay.")}>Check with ToyyibPay</button> : null}
+      {staff && order.recheck_fee_sen ? <p>Recheck fee of {formatMYR(order.recheck_fee_sen / 100)} is due. To waive it, move the order on yourself.</p> : null}
+      {role === "admin" && (order.status === "payment_pending" || order.recheck_fee_sen) ? <details><summary>Paid, but not showing here?</summary><form onSubmit={(event) => { const { billCode } = fields(event); void run(() => request("/api/payments/reconcile/", { orderId: order.id, billCode })); }}><label className="field">Bill code from ToyyibPay<input name="billCode" required pattern="[a-zA-Z0-9]{4,64}" /></label><button disabled={busy}>Check this bill</button></form></details> : null}
+    </section> : null;
+  const fitting = order && ["arrived_workshop", "appointment_scheduled"].includes(order.status) ? <section className="panel">
+      <h3>Fitting</h3>
+      {booked ? <p><b>{when(booked.scheduled_at)}</b></p> : null}
+      <p>{site.workshop.name}<br />{site.workshop.address}</p>
+      {role === "installer" ? null : detail?.slots?.length ? <form onSubmit={(event) => { const data = fields(event); void run(() => act("book", order.id, data), "Fitting booked. We have emailed you the time."); }}>
+        <label className="field">{booked ? "Change to" : "Choose a time"}<select name="slot_id" required>{byDay(detail.slots).map(([day, times]) => <optgroup key={day} label={day}>{times.map((slot) => <option key={slot.id} value={slot.id}>{shortWhen(slot.starts_at)}</option>)}</optgroup>)}</select></label>
+        <button className="btn" disabled={busy}>{booked ? "Change time" : "Book this time"}</button>
+      </form> : <p>No {booked ? "other " : ""}times are open right now.</p>}
+      {role !== "customer" && order.status === "appointment_scheduled" ? <form onSubmit={(event) => { const data = fields(event); void run(async () => { await act("fitted", order.id, { ...data, matched: data.matched === "on" }); if (role === "installer") setSelected(""); }, "Marked as fitted."); }}>
+        <label><input type="checkbox" name="matched" required /> I matched the customer and car to this order.</label>
+        <label className="field">Note (the customer can see this)<textarea name="note" maxLength={2000} /></label>
+        <button className="btn" disabled={busy}>Mark as fitted</button>
+      </form> : null}
+    </section> : null;
 
-    {customer && !list.count ? null : <section className="panel">
-      <h2>{customer ? "Your orders" : "Find orders"}</h2>
-      {customer ? null : <label className="field">{role === "installer" ? "Exact plate number or full order number" : "Plate, name, email, phone or order number"}<input value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label>}
+  if (customer) {
+    const others = <>
+      {list.count ? <section className="panel" style={{ marginTop: 40 }}><h3>Your orders</h3>
+        <div className="grid">{list.orders.map((item) => <button className="btn-light" key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setSelected(item.id); setMessage(""); }}>{item.vehicle_registration} · {STATUS_LABELS[item.status]}</button>)}</div>
+        {selected ? <button className="btn-light" onClick={() => { setAnother(true); setSelected(""); setMessage(""); setPlateNumber(""); }}>Order for another car</button> : null}
+      </section> : null}
+      <p style={{ marginTop: 28 }}><button className="lk" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>
+    </>;
+    if (!order || editing) {
+      const fixing = editing?.status === "details_needed", fee = editing?.recheck_fee_sen ? formatMYR(editing.recheck_fee_sen / 100) : "";
+      return <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
+        button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : `Pay by online banking${duitnowQr ? " or DuitNow QR" : ""}`}
+        intro={fixing ? <div className="stop"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. Our {fee} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
+        after={<>{notice}{editing && canTransition(editing.status, "cancelled", role) ? <p style={{ marginTop: 22 }}><button className="lk" disabled={busy} onClick={() => void run(() => act("transition", editing.id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button></p> : null}{others}</>} />;
+    }
+    const position = ORDER_STATUSES.indexOf(order.status);
+    return <OrderShell title={STATUS_LABELS[order.status]}>
+      {notice}
+      {fitting}
+      <ol className="tl">
+        {order.order_status_events?.map((event) => <li className="on" key={event.id}><b>{STATUS_LABELS[event.status]}</b>{event.note ? <>{event.note}<br /></> : null}{when(event.created_at)}</li>)}
+        {order.status === "cancelled" ? null : MILESTONES.filter(([status]) => ORDER_STATUSES.indexOf(status) > position).map(([status, hint]) => <li key={status}><b>{STATUS_LABELS[status]}</b>{hint}</li>)}
+      </ol>
+      {detail?.notes?.map((note) => <p className="stop" key={note.id}>{note.note}<br /><small>{when(note.created_at)}</small></p>)}
+      <Summary rows={[["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["Order number", order.id]]} />
+      {payment}
+      {order.status === "installed" ? <button className="btn alt" disabled={busy} onClick={() => void run(async () => setSelected((await act<{ id: string }>("replacement", order.id)).id))}>Order replacement plates</button> : null}
+      {others}
+    </OrderShell>;
+  }
+
+  const work = <div>
+    {signOut}
+    {notice}
+
+    <section className="panel">
+      <h2>Find orders</h2>
+      <label className="field">{role === "installer" ? "Exact plate number or full order number" : "Plate, name, email, phone or order number"}<input value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} /></label>
       {staff ? <>
         <label className="field">Status<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}><option value="">All</option>{ORDER_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]} ({list.counts?.[value] || 0})</option>)}</select></label>
         <p><a className="btn-light" href={`/api/operations/export/?q=${encodeURIComponent(search)}&status=${status}`}>Download as CSV</a></p>
@@ -108,17 +170,9 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
       <div className="grid">{list.orders.map((item) => <button className="btn-light" key={item.id} aria-pressed={item.id === selected} onClick={() => { setSelected(item.id); setMessage(""); }}>{item.vehicle_registration} · {STATUS_LABELS[item.status]}</button>)}</div>
       {list.orders.length ? null : <p>{role === "installer" && search.length < 3 ? "Type the plate number to find the order." : "No matching orders."}</p>}
       {list.count > 25 ? <p><button disabled={!page} onClick={() => setPage(page - 1)}>Previous</button> <button disabled={(page + 1) * 25 >= list.count} onClick={() => setPage(page + 1)}>Next</button></p> : null}
-      {customer && selected ? <p><button className="btn-light" onClick={() => { setSelected(""); setMessage(""); }}>Order for another car</button></p> : null}
-    </section>}
+    </section>
 
-    {customer && (!selected || editing) ? <section className="panel">
-      <h2>{!editing ? "New order" : editing.status === "details_needed" ? "Fix your details" : "Finish your order"}</h2>
-      {editing?.status === "details_needed" ? <><p className="notice">{reason}</p>{editing.recheck_fee_sen ? <p>JPJ’s check failed because of these details. Our {formatMYR(editing.recheck_fee_sen / 100)} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</> : <p>{formatMYR(PRICE_MYR)} per car, installed. Pay by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>}
-      <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} button={editing?.recheck_fee_sen ? `Pay ${formatMYR(editing.recheck_fee_sen / 100)} and send` : editing?.status === "details_needed" ? "Send corrected details" : "Continue to payment"} save={submit} />
-      {editing && canTransition(editing.status, "cancelled", role) ? <button className="btn-light" disabled={busy} onClick={() => void run(() => act("transition", editing.id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button> : null}
-    </section> : null}
-
-    {order && !editing ? <section className="panel">
+    {order ? <section className="panel">
       <h2>{order.vehicle_registration} · {STATUS_LABELS[order.status]}</h2>
       {staff ? <div className="compare"><Geran order={order} /><Facts rows={[["Plate number", order.vehicle_registration], ["Brand", order.vehicle_brand], ["Registration date", longDate(order.registration_date)], ["Owner", order.owner_name], ["IC or SSM number", order.owner_id_number ? readableId(order.owner_id_number) : "Deleted"], ["Mobile", order.owner_phone], ["Email", order.email]]} /></div> : <p>{order.vehicle_brand}<br />{order.owner_name}</p>}
       <p className="small">Order number {order.id}</p>
@@ -139,35 +193,12 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
       </form></details> : null}
     </section> : null}
 
-    {order && role !== "installer" && (order.payments?.length || staff) ? <section className="panel">
-      <h3>Payment</h3>
-      {order.payments?.map((payment) => <p key={payment.id}>{payment.kind === "recheck" ? "Recheck fee " : ""}{formatMYR(payment.amount)} · {payment.status === "verified" ? "Paid" : "Not paid yet"}</p>)}
-      {order.invoices?.map((invoice) => <p key={invoice.id}><a href={`/api/operations/invoice/?id=${invoice.id}`}>Download receipt</a></p>)}
-      {staff && order.payments?.some((payment) => payment.status !== "verified") ? <button className="btn-light" disabled={busy} onClick={() => void run(() => request("/api/payments/reconcile/", { orderId: order.id }), "Checked with ToyyibPay.")}>Check with ToyyibPay</button> : null}
-      {staff && order.recheck_fee_sen ? <p>Recheck fee of {formatMYR(order.recheck_fee_sen / 100)} is due. To waive it, move the order on yourself.</p> : null}
-      {role === "admin" && (order.status === "payment_pending" || order.recheck_fee_sen) ? <details><summary>Paid, but not showing here?</summary><form onSubmit={(event) => { const { billCode } = fields(event); void run(() => request("/api/payments/reconcile/", { orderId: order.id, billCode })); }}><label className="field">Bill code from ToyyibPay<input name="billCode" required pattern="[a-zA-Z0-9]{4,64}" /></label><button disabled={busy}>Check this bill</button></form></details> : null}
-    </section> : null}
-
-    {order && ["arrived_workshop", "appointment_scheduled"].includes(order.status) ? <section className="panel">
-      <h3>Fitting</h3>
-      {booked ? <p><b>{when(booked.scheduled_at)}</b></p> : null}
-      <p>{site.workshop.name}<br />{site.workshop.address}</p>
-      {role === "installer" ? null : detail?.slots?.length ? <form onSubmit={(event) => { const data = fields(event); void run(() => act("book", order.id, data), "Fitting booked. We have emailed you the time."); }}>
-        <label className="field">{booked ? "Change to" : "Choose a time"}<select name="slot_id" required>{byDay(detail.slots).map(([day, times]) => <optgroup key={day} label={day}>{times.map((slot) => <option key={slot.id} value={slot.id}>{shortWhen(slot.starts_at)}</option>)}</optgroup>)}</select></label>
-        <button className="btn" disabled={busy}>{booked ? "Change time" : "Book this time"}</button>
-      </form> : <p>No {booked ? "other " : ""}times are open right now.</p>}
-      {role !== "customer" && order.status === "appointment_scheduled" ? <form onSubmit={(event) => { const data = fields(event); void run(async () => { await act("fitted", order.id, { ...data, matched: data.matched === "on" }); if (role === "installer") setSelected(""); }, "Marked as fitted."); }}>
-        <label><input type="checkbox" name="matched" required /> I matched the customer and car to this order.</label>
-        <label className="field">Note (the customer can see this)<textarea name="note" maxLength={2000} /></label>
-        <button className="btn" disabled={busy}>Mark as fitted</button>
-      </form> : null}
-    </section> : null}
-
+    {payment}
+    {fitting}
     {order?.order_status_events?.length ? <section className="panel">
       <h3>Progress</h3>
       {order.order_status_events.map((event) => <p key={event.id}>{STATUS_LABELS[event.status]}{event.note ? `: ${event.note}` : ""}<br /><small>{when(event.created_at)}</small></p>)}
       {detail?.notes?.map((note) => <p key={note.id}>{note.note}<br /><small>{when(note.created_at)}</small></p>)}
-      {role === "customer" && order.status === "installed" ? <button className="btn-light" disabled={busy} onClick={() => void run(async () => setSelected((await act<{ id: string }>("replacement", order.id)).id))}>Order replacement plates</button> : null}
     </section> : null}
 
     {order && staff ? <section className="panel">
@@ -183,6 +214,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
 
     {staff ? <SlotPanel slots={list.slots} busy={busy} run={run} /> : null}
   </div>;
+  return mode === "customer" ? <main className="section"><h1>Orders</h1>{work}</main> : work;
 }
 
 function Geran({ order }: { order: Order }) {
@@ -192,14 +224,36 @@ function Geran({ order }: { order: Order }) {
   return <div>{order.geran_type === "application/pdf" ? null : <img className="geran" src={url} alt="Geran" />}<p><a href={url} target="_blank" rel="noreferrer">Open the geran {order.geran_type === "application/pdf" ? "PDF" : "full size"}</a></p></div>;
 }
 
-function SignInPanel() {
-  const [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
-  return <div className="panel"><h2>Sign in with your email</h2><p>We will send you a link. No password needed.</p>
-    <form onSubmit={(event) => { const { email } = fields(event); setBusy(true); setMessage(""); void request<{ message: string }>("/api/auth/login/", { email }).then((body) => setMessage(body.message)).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Please try again.")).finally(() => setBusy(false)); }}>
-      <label className="field">Email address<input name="email" type="email" autoComplete="email" required /></label>
-      <button className="btn" disabled={busy}>Send my link</button>
-    </form>
-    <p role="status">{message}</p></div>;
+/** What still lies ahead, in the customer's words. */
+const MILESTONES: [CanonicalOrderStatus, string][] = [
+  ["admin_review", "We compare your details with your geran."],
+  ["submitted_to_jpjeplate", "Within 1 working day of your payment and correct details."],
+  ["arrived_workshop", "Usually 3 to 7 working days later. We email you to choose a time."],
+  ["appointment_scheduled", "At our workshop in Permas Jaya."],
+  ["installed", "Drive home with your new plates."]
+];
+
+/** Before signing in: check the car can use JPJePlate, then ask for an email. Returning customers go straight to the email. */
+function Start({ returning }: { returning: boolean }) {
+  const [screen, setScreen] = useState<"type" | "stop" | "email" | "back">(returning ? "back" : "type"), [type, setType] = useState("");
+  if (screen === "stop") return <OrderShell title={NOT_YET}><NotYet back={() => { setType(""); setScreen("type"); }} /></OrderShell>;
+  if (screen === "type") return <OrderShell title="Your car type" progress={{ step: 1, total: 6 }}>
+    <CarType value={type} choose={(chosen) => { setType(chosen); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
+    <p style={{ marginTop: 28 }}>Already ordered? <button className="lk" onClick={() => setScreen("back")}>See my order</button></p>
+  </OrderShell>;
+  return <OrderShell title={screen === "back" ? "See your order" : "Your email"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
+    <EmailForm back={<button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
+  </OrderShell>;
+}
+
+function EmailForm({ back }: { back?: ReactNode }) {
+  const [message, setMessage] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState("");
+  if (sent) return <div className="stop"><p><b>Check your email</b></p><p>{message}</p><button className="btn alt" type="button" onClick={() => { setSent(""); setMessage(""); }}>Use another email</button></div>;
+  return <form onSubmit={(event) => { const { email } = fields(event); setBusy(true); setMessage(""); void request<{ message: string }>("/api/auth/login/", { email }).then((body) => { setMessage(body.message); setSent(String(email)); }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Please try again.")).finally(() => setBusy(false)); }}>
+    <div className="f"><label className="l" htmlFor="order-email">Email address</label><input id="order-email" name="email" type="email" autoComplete="email" required aria-describedby="order-email-note" /><p className="h" id="order-email-note">We send you a link to sign in, and updates about your order. No password needed.</p></div>
+    <div className="row">{back}<button className="btn" disabled={busy}>Send my link</button></div>
+    <p className="err" role="alert">{message}</p>
+  </form>;
 }
 
 type Slot = { id: string; starts_at: string };

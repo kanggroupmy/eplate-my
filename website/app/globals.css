@@ -1442,6 +1442,32 @@ legend {
   flex: none;
   accent-color: var(--ink);
 }
+.step .geran {
+  max-height: 48vh;
+}
+.upload {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  padding: 18px 22px;
+  border: 2px dashed #b9c0c4;
+  border-radius: 20px;
+  font: 500 18px var(--disp);
+  text-align: center;
+  cursor: pointer;
+}
+.upload:hover,
+.upload:focus-within {
+  border-color: var(--ink);
+}
+.upload input {
+  position: absolute;
+  opacity: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
 .stop {
   background: var(--soft);
   border-radius: 26px;
