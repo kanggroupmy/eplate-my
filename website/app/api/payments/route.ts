@@ -1,7 +1,7 @@
 import { boundedBody } from '@/lib/security';
 import { authorizeOrder, OperationError, operationFailure, requireOperations, requireUuid } from '@/lib/operations';
-import { auditOnly, reservePayment, storeBill } from '@/lib/orders';
-import { createBill, paymentConfig } from '@/lib/providers/toyyibpay';
+import { auditOnly, releasePayment, reservePayment, storeBill } from '@/lib/orders';
+import { BillRefused, createBill, paymentConfig } from '@/lib/providers/toyyibpay';
 import { sql } from '@/lib/db';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -26,7 +26,11 @@ export async function POST(request: Request) {
     if (!created) throw new OperationError('Payment setup is being checked. Please contact support before retrying.', 409);
     let bill: Awaited<ReturnType<typeof createBill>>;
     try { bill = await createBill(config, { id, isFee: payment.kind === 'recheck', amount_sen: Number(payment.amount_sen), owner_name: order.owner_name, email: String(contacts[0].email), phone: order.owner_phone }); }
-    catch {
+    catch (error) {
+      if (error instanceof BillRefused) {
+        await releasePayment(db, id, error.message);
+        throw new OperationError('We could not start your payment, and no money was taken. Your order is saved. Please WhatsApp us and we will fix it.', 503);
+      }
       await db.batch([auditOnly(id, null, 'payment_bill_creation_uncertain')]);
       throw new OperationError('Payment setup requires a support check. Please do not retry payment yet.', 503);
     }

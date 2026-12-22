@@ -252,6 +252,14 @@ export const reservePayment = (db: Db, id: string, actor: Actor) => change(db, i
   return { created: true, payment: reserved };
 });
 
+/** Lets the customer try again after the provider clearly refused to make a bill. */
+export const releasePayment = (db: Db, id: string, reason: string) => change(db, id, { id: null, role: 'provider' }, draft => {
+  const payment = draft.snapshot.recheck || draft.snapshot.payment;
+  if (!payment || payment.bill_code || payment.status !== 'pending') throw new OrderError('This payment already has a bill.');
+  draft.add('DELETE FROM payments WHERE id=?', payment.id);
+  draft.audit('payment_bill_refused', { reason });
+});
+
 export const storeBill = (db: Db, id: string, actorId: string | null, bill: string, environment: string) => change(db, id, { id: actorId, role: 'provider' }, draft => {
   const payment = draft.snapshot.recheck || draft.snapshot.payment;
   if (!/^[A-Za-z0-9]{4,64}$/.test(bill) || !payment || payment.bill_code || payment.status !== 'pending') throw new OrderError('This payment already has a bill.');

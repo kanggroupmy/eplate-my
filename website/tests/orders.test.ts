@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
 import { malaysiaDate, usualTimes } from '../lib/fitting.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
@@ -87,6 +87,15 @@ test('a payment counts once, for the exact bill and amount', async () => {
   assert.deepEqual(results.map(result => result.duplicate).sort(), [false, true]);
   await assert.rejects(confirmPayment(db, id, 'bill1', 'ref-2', 16800), /second payment/);
   assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid']);
+});
+test('a refused bill can be tried again, a real bill cannot be dropped', async () => {
+  const db = setup(), { id } = await saveDraft(db, customer, null, details);
+  await transition(db, id, customer, 'payment_pending');
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  await releasePayment(db, id, 'KEY-DID-NOT-EXIST');
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  await storeBill(db, id, null, 'bill1', 'live');
+  await assert.rejects(releasePayment(db, id, 'late'));
 });
 test('a payment after cancelling is recorded but does not reopen the order', async () => {
   const db = setup(), { id } = await saveDraft(db, customer, null, details);
