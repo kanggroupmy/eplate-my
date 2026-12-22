@@ -175,6 +175,7 @@ function OrderView({ detail, order, role, busy, run }: { detail: Detail; order: 
     {staff ? <><Fact tick={checking} label="Registration date" value={longDate(order.registration_date)} copy={order.registration_date?.split("-").reverse().join("/")} /></> : null}
     <Fact tick={checking} label="Owner’s name" value={order.owner_name} />
     {staff ? <><Fact tick={checking} label="IC or SSM number" value={readableId(order.owner_id_number)} copy={order.owner_id_number} />
+      {order.customer_name ? <div className="fact"><p><small>Customer</small>{order.customer_name}</p></div> : null}
       <div className="fact"><p><small>Mobile</small>{phoneLink(order.owner_phone)}</p></div>
       <div className="fact"><p><small>Email</small><a href={`mailto:${order.email}`}>{order.email}</a></p></div></> : null}
   </>;

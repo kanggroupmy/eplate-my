@@ -1,13 +1,16 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Plate } from "@/components/plate/Plate";
 import { site, whatsappLink } from "@/data/site";
 
 export type Progress = { step: number; total: number };
 
+/** Who is signed in, shown above every order screen. */
+export const Hello = createContext<string | null | undefined>(null);
+
 /** The frame of every order screen: progress and one short task on the left, the visitor's plate and the price beside it. */
 export function OrderShell({ title, progress, children }: { title: string; progress?: Progress; children: ReactNode }) {
-  const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
+  const heading = useRef<HTMLHeadingElement>(null), first = useRef(true), name = useContext(Hello);
   /* A new screen starts at the top and is read out, except the one the page opened with. */
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -17,6 +20,7 @@ export function OrderShell({ title, progress, children }: { title: string; progr
   return (
     <main className="in flow">
       <div className="step">
+        {name ? <p className="hello">Hey, {name}</p> : null}
         {progress ? <><p style={{ margin: 0, fontWeight: 600 }}>Step {progress.step} of {progress.total}</p><div className="prog" role="progressbar" aria-label="Order progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.step}><i style={{ width: `${(progress.step / progress.total) * 100}%` }} /></div></> : null}
         <h1 ref={heading} tabIndex={-1} style={{ fontSize: "clamp(32px, 4.4vw, 48px)", marginBottom: 24 }}>{title}</h1>
         {children}

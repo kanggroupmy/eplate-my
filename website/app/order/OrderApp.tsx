@@ -1,13 +1,13 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { setPlateNumber } from "@/components/plate/number";
 import { site } from "@/data/site";
 import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, STATUS_LABELS, type CanonicalOrderStatus } from "@/lib/domain";
 import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
 import { client, orderNumber, shortDate, timeOf, dayOf, useTask, when, type Detail, type List, type Order } from "./client";
-import { EmailForm } from "./EmailForm";
+import { EmailForm, NameField } from "./EmailForm";
 import { FittingPicker } from "./FittingPicker";
-import { OrderShell, Summary } from "./OrderShell";
+import { Hello, OrderShell, Summary } from "./OrderShell";
 import { readableId, VehicleOrderForm } from "./VehicleOrderForm";
 
 const { request, act, sendGeran, signOut } = client("customer");
@@ -34,7 +34,13 @@ function Track({ order }: { order: Order }) {
   })}</ol>;
 }
 
-export function OrderApp({ initialId = "", duitnowQr = false }: { initialId?: string; duitnowQr?: boolean }) {
+export function OrderApp(props: { initialId?: string; duitnowQr?: boolean }) {
+  const [name, setName] = useState<string | null>();
+  return <Hello.Provider value={name}><Orders {...props} name={name} setName={setName} /></Hello.Provider>;
+}
+
+function Orders({ name, setName, initialId = "", duitnowQr = false }: { initialId?: string; duitnowQr?: boolean; name?: string | null; setName: (name?: string | null) => void }) {
+  const [naming, setNaming] = useState(false);
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [selected, setSelected] = useState(initialId);
@@ -46,12 +52,12 @@ export function OrderApp({ initialId = "", duitnowQr = false }: { initialId?: st
     const opening = selected ? request<Detail>(`/api/operations/?id=${selected}`) : null;
     opening?.catch(() => setDetail(null)); // reported below, after the list
     const orders = await request<List>("/api/operations/");
-    setList(orders);
+    setList(orders); setName(orders.name);
     const order = await opening;
     setDetail(order);
     if (order) setPlateNumber(order.order.vehicle_registration);
     else if (orders.orders[0] && !another) setSelected(orders.orders[0].id);
-  }, [selected, another]);
+  }, [selected, another, setName]);
   const { busy, message, failed, signedOut, fail, clear, run } = useTask(fetchAll);
   const load = useCallback(() => fetchAll().catch(fail),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `fail` only sets state
@@ -93,10 +99,17 @@ export function OrderApp({ initialId = "", duitnowQr = false }: { initialId?: st
 
   const notice = <p role="status" aria-live="polite" className={message ? `notice${failed ? " failed" : ""}` : undefined}>{message}</p>;
   const cancel = (id: string) => <p style={{ marginTop: 24 }}><button className="lk" type="button" disabled={busy} onClick={() => void run(() => act("transition", id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button></p>;
+  const rename = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = { name: new FormData(event.currentTarget).get("name") };
+    void run(async () => { await act("name", null, data); setNaming(false); }, "Name saved.");
+  };
   const others = <nav className="mine" aria-label="Your orders">
     {list.count > 1 || (list.count && !selected) ? <><h2>Your orders</h2>{list.orders.map((item) => <button key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setChanging(false); setSelected(item.id); clear(); }}><b>{item.vehicle_registration}</b><span>{STATUS_LABELS[item.status]}</span></button>)}</> : null}
     <p>{selected ? <button className="lk" onClick={() => { setAnother(true); setSelected(""); clear(); setPlateNumber(""); }}>Order for another car</button> : null}
+      <button className="lk" onClick={() => setNaming(!naming)} aria-expanded={naming}>{name ? "Change your name" : "Add your name"}</button>
       <button className="lk" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button></p>
+    {naming ? <form className="stop" onSubmit={rename}><NameField value={name || ""} /><button className="btn" disabled={busy}>Save name</button></form> : null}
   </nav>;
 
   if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell title={confirming ? "Confirming your payment" : "Ready to pay"}>
@@ -147,7 +160,7 @@ function Start({ returning }: { returning: boolean }) {
     <CarType value={type} choose={(chosen) => { setType(chosen); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
     <p style={{ marginTop: 28 }}>Already ordered? <button className="lk" onClick={() => setScreen("back")}>See my order</button></p>
   </OrderShell>;
-  return <OrderShell title={screen === "back" ? "See your order" : "Your email"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
-    <EmailForm back={<button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
+  return <OrderShell title={screen === "back" ? "See your order" : "About you"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
+    <EmailForm askName={screen === "email"} back={<button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
   </OrderShell>;
 }

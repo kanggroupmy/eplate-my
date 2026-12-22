@@ -14,11 +14,17 @@ const token = () => randomBytes(32).toString('base64url');
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
 const isToken = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
 /** `role` is what this session may do now: staff stay customers until they enter their password. `staffRole` is what they could be. */
-export type User = { id: string; email: string; role: AppRole; staffRole: Exclude<AppRole, 'customer'> | null; hasPassword: boolean };
+export type User = { id: string; email: string; name: string | null; role: AppRole; staffRole: Exclude<AppRole, 'customer'> | null; hasPassword: boolean };
 
-export async function createSignInToken(db: Db, email: string): Promise<string> {
+/** Letters and what names use, such as Siti, Mr. Tan or Kumar a/l Raj. Null for anything else, including links. */
+export function cleanName(value: unknown): string | null {
+  const name = typeof value === 'string' ? value.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+  return name.length <= 40 && /^\p{L}[\p{L}\p{M} '’.@/-]*$/u.test(name) && !/\.\S/.test(name) ? name : null;
+}
+
+export async function createSignInToken(db: Db, email: string, name: string | null = null): Promise<string> {
   const link = token();
-  await db.batch([sql('INSERT INTO login_tokens(token_hash,email,expires_at) VALUES(?,?,?)', hash(link), email, later(LINK_MINUTES * 60))]);
+  await db.batch([sql('INSERT INTO login_tokens(token_hash,email,expires_at,name) VALUES(?,?,?,?)', hash(link), email, later(LINK_MINUTES * 60), name)]);
   return link;
 }
 
@@ -26,11 +32,11 @@ export async function createSignInToken(db: Db, email: string): Promise<string> 
 export async function signIn(db: Db, link: unknown): Promise<string | null> {
   if (!isToken(link)) return null;
   const now = nowIso();
-  const [used] = await db.batch([sql('UPDATE login_tokens SET used_at=? WHERE token_hash=? AND used_at IS NULL AND expires_at>? RETURNING email', now, hash(link), now)]);
+  const [used] = await db.batch([sql('UPDATE login_tokens SET used_at=? WHERE token_hash=? AND used_at IS NULL AND expires_at>? RETURNING email,name', now, hash(link), now)]);
   if (!used[0]) return null;
   const session = token();
   await db.batch([
-    sql('INSERT INTO users(id,email,created_at) VALUES(?,?,?) ON CONFLICT(email) DO NOTHING', newId(), used[0].email, now),
+    sql('INSERT INTO users(id,email,created_at,name) VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=coalesce(name,excluded.name)', newId(), used[0].email, now, used[0].name),
     sql('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) SELECT ?,id,?,? FROM users WHERE email=?', hash(session), later(SESSION_DAYS * 86400), now, used[0].email)
   ]);
   return session;
@@ -38,10 +44,10 @@ export async function signIn(db: Db, link: unknown): Promise<string | null> {
 
 export async function sessionUser(db: Db, session: unknown): Promise<User | null> {
   if (!isToken(session)) return null;
-  const [rows] = await db.batch([sql("SELECT u.id,u.email,s.role AS staff_role,s.password_hash IS NOT NULL AS has_password,s.password_hash IS NOT NULL AND coalesce(x.staff_until,'')>? AS unlocked FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", nowIso(), hash(session), nowIso())]);
+  const [rows] = await db.batch([sql("SELECT u.id,u.email,u.name,s.role AS staff_role,s.password_hash IS NOT NULL AS has_password,s.password_hash IS NOT NULL AND coalesce(x.staff_until,'')>? AS unlocked FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", nowIso(), hash(session), nowIso())]);
   if (!rows[0]) return null;
-  const { id, email, staff_role: staffRole, has_password: hasPassword, unlocked } = rows[0] as { id: string; email: string; staff_role: User['staffRole']; has_password: number; unlocked: number };
-  return { id, email, role: staffRole && unlocked ? staffRole : 'customer', staffRole, hasPassword: Boolean(hasPassword) };
+  const { id, email, name, staff_role: staffRole, has_password: hasPassword, unlocked } = rows[0] as { id: string; email: string; name: string | null; staff_role: User['staffRole']; has_password: number; unlocked: number };
+  return { id, email, name, role: staffRole && unlocked ? staffRole : 'customer', staffRole, hasPassword: Boolean(hasPassword) };
 }
 
 const derive = promisify<string, Buffer, number, { N: number; r: number; p: number; maxmem: number }, Buffer>(scrypt);
@@ -80,6 +86,8 @@ export async function choosePassword(db: Db, user: User, session: string, passwo
   await db.batch([sql('UPDATE sessions SET staff_until=NULL WHERE user_id=?', user.id), unlock(session)]);
   return true;
 }
+
+export const saveName = (db: Db, userId: string, name: string) => db.batch([sql('UPDATE users SET name=? WHERE id=?', name, userId)]);
 
 export async function signOut(db: Db, session: unknown): Promise<void> {
   if (isToken(session)) await db.batch([sql('DELETE FROM sessions WHERE token_hash=?', hash(session))]);
