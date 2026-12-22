@@ -32,6 +32,75 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "how-jpjeplate-is-made",
+    category: "Basics",
+    title: "How JPJePlates are made, from blank plate to your car",
+    description: "How a JPJePlate is made: the base plate and RFID from Germany, embossing in Malaysia, then checks and delivery. See which steps are public and which are not.",
+    summary: "Which steps happen in Germany, and which in Malaysia.",
+    answer: "The base plates are made in Germany, and the front one has an RFID chip inside. Your number is then embossed onto it in Malaysia by Handal Ceria, the company appointed to supply JPJePlate. Production takes 2 working days before the plates are sent out.",
+    datePublished: "2026-12-23",
+    dateModified: "2026-12-23",
+    plate: true,
+    citation: "https://paultan.org/2024/10/24/jpjeplate-to-have-small-font-version-for-9-13-chars-future-special-number-plates-will-not-exceed-13-chars/",
+    citationLabel: "Paul Tan’s photos of the JPJePlate media briefing, October 2024",
+    secondaryCitation: "https://jpjeplate.jpj.gov.my/faqs/",
+    secondaryCitationLabel: "JPJePlate official questions and answers",
+    moreSources: [
+      { url: "https://paultan.org/2024/09/09/jpjeplate-for-evs-launched-euro-style-embossed-design-with-malaysia-flag-embedded-rfid-rm98/", label: "Paul Tan on the JPJePlate launch" },
+      { url: "https://paultan.org/2024/09/10/jpjeplate-rfid-compared-to-tng/", label: "Paul Tan on the RFID chip" }
+    ],
+    sections: [
+      { heading: "Where is a JPJePlate made?", body: "In two countries. This is how the work was split in the slides shown at a media briefing in October 2024. We found nothing newer, so some details may have changed.", table: { head: ["Germany", "Malaysia"], rows: [["Base plate", "Embossing your number"], ["RFID chip put into the plate", "Quality control"], ["The machinery", "Ordering system and delivery"]] } },
+      { heading: "1. The base plate", body: "It starts as an aluminium plate, 52 cm wide and 11 cm tall. News reports say the technology comes from Tönnjes, a German number plate company." },
+      { heading: "2. The RFID chip", body: "The chip goes inside the front plate. It has no battery, and the aluminium around it works as a large antenna so it can be read more easily. The rear plate has no chip. The windscreen sticker carries a second one.", link: { href: "/blog/how-unique-tid-secures-jpjeplate-rfid/", label: "How the RFID chip identifies your car" } },
+      { heading: "3. Your number", body: "Plates are made to order, so your number is added after your installer places the order. It is embossed, which means the characters are raised from the metal instead of glued on. Numbers of up to 8 characters use the normal lettering. Those with 9 to 13 use a smaller version." },
+      { heading: "4. The security features", body: "A finished set also has these. The order in which they are added has not been published.", bullets: ["A holographic stripe.", "Anti-counterfeiting foil.", "A laser-engraved serial number.", "A QR code with the registration and serial numbers."], link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "What each feature is for" } },
+      { heading: "5. Delivery and fitting", body: "The official website gives 2 working days for production. Standard delivery then takes 1 to 2 working days in Peninsular Malaysia, or 3 to 5 in Sabah and Sarawak. The plates go to your installer, who fits them to the car.", link: { href: "/blog/jpjeplate-delivery-installation-timeline/", label: "How long it takes with us" } },
+      { heading: "What has not been made public", body: "We found no official step-by-step description of the factory work. The briefing did not say who supplies each material, or how the chip is linked to your car’s record." },
+      { heading: "Who makes them?", body: "Handal Ceria Sdn. Bhd. makes the plates in Malaysia and handles the orders.", link: { href: "/blog/handal-ceria-jpjeplate/", label: "About Handal Ceria" } }
+    ],
+    faqs: [
+      { question: "Is JPJePlate made in Malaysia or Germany?", answer: "Both. The base plate comes from Germany, and your number is embossed in Malaysia." },
+      { question: "Can a normal number plate shop make a JPJePlate?", answer: "No. Handal Ceria is the only company appointed to supply them. A plate made elsewhere is not a JPJePlate." },
+      { question: "Does the rear plate have an RFID chip?", answer: "No. The chips are in the front plate and the windscreen sticker." }
+    ]
+  },
+  {
+    slug: "handal-ceria-jpjeplate",
+    category: "Basics",
+    title: "Handal Ceria: the company that supplies JPJePlate",
+    description: "Handal Ceria Sdn. Bhd. is the company appointed to supply JPJePlate in Malaysia. See what it does, how orders reach it and who to contact for help.",
+    summary: "What the company does, and who to contact.",
+    answer: "Handal Ceria Sdn. Bhd. is the Malaysian company appointed to supply JPJePlate and handle its orders. It makes the plates and sends them to authorised installers. Car owners order through an installer, not from the company.",
+    datePublished: "2026-12-23",
+    dateModified: "2026-12-23",
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
+    secondaryCitation: "https://jpjeplate.jpj.gov.my/terma-penggunaan/",
+    secondaryCitationLabel: "JPJePlate website terms",
+    moreSources: [
+      { url: "https://jpjeplate.jpj.gov.my/polisi-privasi/", label: "JPJePlate website privacy policy" },
+      { url: "https://paultan.org/2024/09/09/jpjeplate-for-evs-launched-euro-style-embossed-design-with-malaysia-flag-embedded-rfid-rm98/", label: "Paul Tan on the JPJePlate launch" },
+      { url: "https://paultan.org/2024/10/24/jpjeplate-to-have-small-font-version-for-9-13-chars-future-special-number-plates-will-not-exceed-13-chars/", label: "Paul Tan on the Cyberjaya production visit" },
+      { url: "https://soyacincau.com/2026/07/03/malaysia-taxi-jpjeplate-standard-design/", label: "SoyaCincau on the taxi plate" }
+    ],
+    sections: [
+      { heading: "Handal Ceria at a glance", body: "These details come from the official JPJePlate website and news reports.", table: { head: ["Company", "Handal Ceria Sdn. Bhd."], rows: [["Registration number", "200401035161 (673670-K)"], ["Business address", "Tebrau IV industrial area, Johor Bahru"], ["Plate production", "Cyberjaya, as reported in October 2024"], ["Technology", "Tönnjes, Germany"]] } },
+      { heading: "What does Handal Ceria do?", body: "It looks after JPJePlate from order to delivery:", bullets: ["Runs the official JPJePlate website, where installers place orders.", "Makes the plates with each car’s number.", "Sends them to installers across Malaysia."], link: { href: "/blog/how-jpjeplate-is-made/", label: "How the plates are made" } },
+      { heading: "Is Handal Ceria part of JPJ?", body: "No. It is a private company. JPJ is the government department that sets the number plate rules, and Handal Ceria is its appointed supplier." },
+      { heading: "Why is there only one supplier?", body: "The official website says JPJePlate began as a pilot project for new electric and hydrogen cars, and one company was chosen to keep it controlled and organised. It also says more suppliers will be considered later." },
+      { heading: "Does it make the taxi plates too?", body: "Yes. SoyaCincau reported in July 2026 that Handal Ceria also makes the JPJePlate with red letters for the new taxis.", link: { href: "/blog/taxi-jpjeplate-get-number-plate/", label: "About the taxi plate" } },
+      { heading: "Can you buy a plate from Handal Ceria directly?", body: "No. The official website says car owners must go through an authorised installer, who places the order and fits the plates. For a new car, that is often your dealer.", link: { href: "/blog/authorised-jpjeplate-installer-malaysia/", label: "How to choose an installer" } },
+      { heading: "How does a shop become an authorised installer?", body: "Registered vehicle dealers, car makers and accessories shops can apply on the official website. They then attend training and pass a quiz." },
+      { heading: "Who should you contact?", body: "It depends on what you need.", bullets: ["Your order or fitting: the installer you ordered from.", "Questions about JPJePlate itself: supportjpjeplate@jpj.gov.my, the official support email."], link: { href: site.workshop.jpjListUrl, label: "See the official list of authorised installers" } },
+      { heading: "Is eplate.my part of Handal Ceria?", body: "No. eplate.my is run by One Auto Motoring Sdn. Bhd., an authorised installer in Permas Jaya, Johor Bahru. We are a separate company, and this guide was not written or approved by Handal Ceria or JPJ." }
+    ],
+    faqs: [
+      { question: "Who makes JPJePlate in Malaysia?", answer: "Handal Ceria Sdn. Bhd., the company appointed to supply it." },
+      { question: "Can I collect my plates from Handal Ceria?", answer: "Self-collection is offered to installers, not car owners. Your installer receives the plates and fits them." }
+    ]
+  },
+  {
     slug: "ev-number-plate-malaysia",
     category: "Rules",
     title: "EV number plate in Malaysia: rules, price and how to get one",
