@@ -1,4 +1,4 @@
-import { canTransition, EDITABLE, PRICE_MYR, RECHECK_FEE_MYR, type AppRole, type CanonicalOrderStatus } from './domain.ts';
+import { canTransition, EDITABLE, isItem, ITEMS, RECHECK_FEE_MYR, type AppRole, type Item, type CanonicalOrderStatus } from './domain.ts';
 import { checkIdNumber, checkPlate } from './details.ts';
 import { malaysiaDate, openUsualTimes } from './fitting.ts';
 import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
@@ -11,11 +11,10 @@ import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 export class OrderError extends Error {}
 export type Actor = { id: string | null; role: AppRole | 'provider' };
 type Status = CanonicalOrderStatus;
-export type Order = { id: string; user_id: string; status: Status; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
+export type Order = { id: string; user_id: string; status: Status; item: Item; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
 /** `payment` is for the order itself. `recheck` is a recheck fee that has been started but not paid. */
 type Snapshot = { order: Order; payment: Row | null; recheck: Row | null; payments: Row[]; appointment: Row | null };
 
-const PRICE_SEN = PRICE_MYR * 100;
 const NEEDS_PAYMENT: Status[] = ['admin_review', 'details_needed', 'submitted_to_jpjeplate', 'in_production', 'arrived_workshop', 'appointment_scheduled', 'installed'];
 const isStaff = (actor: Actor) => actor.role === 'admin' || actor.role === 'operator';
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
@@ -131,6 +130,12 @@ export function readDetails(input: Record<string, unknown>): Details {
   return details;
 }
 
+function readItem(value: unknown): Item {
+  if (!isItem(value)) throw new OrderError('Choose what you need.');
+  return value;
+}
+const priceSen = (item: Item) => ITEMS[item].price * 100;
+
 /** Kept with every save, as proof of what the customer agreed to. */
 const AGREED = { agreed_recheck_fee_sen: RECHECK_FEE_MYR * 100, agreed_no_change_of_mind: true };
 export async function saveDraft(db: Db, actor: Actor, id: string | null, input: Record<string, unknown>): Promise<{ id: string }> {
@@ -139,16 +144,22 @@ export async function saveDraft(db: Db, actor: Actor, id: string | null, input: 
   if (id) return change(db, id, actor, draft => {
     if (!EDITABLE.includes(draft.status)) forbid();
     draft.add('UPDATE orders SET vehicle_registration=?,vehicle_brand=?,registration_date=?,owner_name=?,owner_phone=?,owner_id_number=? WHERE id=?', plate, brand, registered, owner, phone, idNumber, id);
+    // Once they have gone to pay, the bill is made and what they are buying is fixed.
+    if (draft.status === 'draft') {
+      const item = readItem(input.item ?? draft.snapshot.order.item);
+      draft.add('UPDATE orders SET item=?,price_sen=? WHERE id=?', item, priceSen(item), id);
+    }
     draft.audit('details_saved', AGREED);
     return { id };
   });
+  const item = readItem(input.item ?? 'set');
   const same = () => db.batch([sql("SELECT id FROM orders WHERE user_id=? AND vehicle_registration=? AND status='draft' LIMIT 1", actor.id, plate)]).then(([rows]) => rows[0] as { id: string } | undefined);
   const existing = await same();
   if (existing) return saveDraft(db, actor, existing.id, input);
   const order = newId(), at = nowIso();
   try {
     await db.batch([
-      sql("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,price_sen,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,1,?,?)", order, actor.id, plate, brand, registered, owner, phone, idNumber, PRICE_SEN, at, at),
+      sql("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,item,price_sen,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,1,?,?)", order, actor.id, plate, brand, registered, owner, phone, idNumber, item, priceSen(item), at, at),
       sql("INSERT INTO audit_events(id,order_id,seq,actor_id,action,details,created_at) VALUES(?,?,1,?,'details_saved',?,?)", newId(), order, actor.id, JSON.stringify(AGREED), at)
     ]);
     return { id: order };
@@ -200,15 +211,22 @@ const invoice = (draft: Change) => {
 };
 export const issueInvoice = (db: Db, id: string, actor: Actor) => change(db, id, actor, draft => { if (!isStaff(actor)) forbid(); invoice(draft); draft.audit('invoice'); });
 
-export async function requestReplacement(db: Db, id: string, actor: Actor): Promise<{ id: string }> {
+export async function requestReplacement(db: Db, id: string, actor: Actor, wanted: unknown): Promise<{ id: string }> {
+  const item = readItem(wanted);
   return change(db, id, actor, async draft => {
     const { order } = draft.snapshot;
     if (actor.role === 'installer' || draft.status !== 'installed') forbid();
-    const [open] = await db.batch([sql("SELECT id FROM orders WHERE replacement_for=? AND status NOT IN ('installed','cancelled') LIMIT 1", id)]);
-    if (open[0]) return open[0] as { id: string };
+    const [open] = await db.batch([sql("SELECT id,status FROM orders WHERE replacement_for=? AND status NOT IN ('installed','cancelled') LIMIT 1", id)]);
+    if (open[0]) {
+      if (open[0].status === 'draft') {
+        draft.add("UPDATE orders SET item=?,price_sen=? WHERE id=? AND status='draft'", item, priceSen(item), String(open[0].id));
+        draft.audit('replacement', { order_id: open[0].id, item });
+      }
+      return { id: String(open[0].id) };
+    }
     const replacement = newId(), at = nowIso();
-    draft.add("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,price_sen,replacement_for,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,1,?,?)", replacement, order.user_id, order.vehicle_registration, order.vehicle_brand, order.registration_date, order.owner_name, order.owner_phone, order.owner_id_number, PRICE_SEN, id, at, at);
-    draft.audit('replacement', { order_id: replacement });
+    draft.add("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,item,price_sen,replacement_for,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,?,1,?,?)", replacement, order.user_id, order.vehicle_registration, order.vehicle_brand, order.registration_date, order.owner_name, order.owner_phone, order.owner_id_number, item, priceSen(item), id, at, at);
+    draft.audit('replacement', { order_id: replacement, item });
     return { id: replacement };
   });
 }
@@ -286,7 +304,7 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
 const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
-const LIST = "o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
+const LIST = "o.id,o.status,o.item,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
 
@@ -325,7 +343,7 @@ export async function listOrders(db: Db, actor: Actor, filter: { search: string;
 export async function findForInstaller(db: Db, search: string) {
   const plate = search.toUpperCase().replace(/\s/g, '');
   if (plate.length < 3) return [];
-  const [rows] = await db.batch([sql("SELECT id,owner_name,vehicle_registration,status,created_at FROM orders WHERE status IN ('arrived_workshop','appointment_scheduled') AND (replace(vehicle_registration,' ','')=? OR id=?) LIMIT 10", plate, search.toLowerCase())]);
+  const [rows] = await db.batch([sql("SELECT id,item,owner_name,vehicle_registration,status,created_at FROM orders WHERE status IN ('arrived_workshop','appointment_scheduled') AND (replace(vehicle_registration,' ','')=? OR id=?) LIMIT 10", plate, search.toLowerCase())]);
   return rows;
 }
 
@@ -337,7 +355,7 @@ export async function getOrder(db: Db, id: string): Promise<Order | null> {
 const flag = (row: Row) => ({ ...row, active: row.active === 1 });
 export async function orderForInstaller(db: Db, order: Order) {
   const [appointments] = await db.batch([sql('SELECT id,scheduled_at,active FROM appointments WHERE order_id=? AND active=1', order.id)]);
-  return { order: { id: order.id, owner_name: order.owner_name, vehicle_registration: order.vehicle_registration, vehicle_brand: order.vehicle_brand, status: order.status, appointments: appointments.map(flag) } };
+  return { order: { id: order.id, item: order.item, owner_name: order.owner_name, vehicle_registration: order.vehicle_registration, vehicle_brand: order.vehicle_brand, status: order.status, appointments: appointments.map(flag) } };
 }
 
 export async function orderDetail(db: Db, id: string, staff: boolean) {

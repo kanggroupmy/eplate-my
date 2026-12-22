@@ -58,7 +58,7 @@ async function act({ db, actor }: OperationsContext, action: string, id: string 
     case "note": return addNote(db, id, actor, text(data.note), data.customer_visible === true);
     case "book": return bookFitting(db, id, actor, requireUuid(data.slot_id));
     case "invoice": return issueInvoice(db, id, actor);
-    case "replacement": return requestReplacement(db, id, actor);
+    case "replacement": return requestReplacement(db, id, actor, data.item);
     default: throw new OperationError("Unknown action.");
   }
 }

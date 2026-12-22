@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { setPlateNumber } from "@/components/plate/number";
 import { site } from "@/data/site";
-import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, STATUS_LABELS, type CanonicalOrderStatus } from "@/lib/domain";
+import { canTransition, EDITABLE, formatMYR, itemTitle, itemWords, ORDER_STATUSES, STATUS_LABELS, type CanonicalOrderStatus, type Item } from "@/lib/domain";
 import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
 import { client, orderNumber, shortDate, timeOf, dayOf, useTask, when, type Detail, type List, type Order } from "./client";
 import { EmailForm, NameField } from "./EmailForm";
+import { ItemPicker, rememberedItem, rememberItem } from "./ItemPicker";
 import { FittingPicker } from "./FittingPicker";
 import { Hello, OrderShell, Summary } from "./OrderShell";
 import { readableId, VehicleOrderForm } from "./VehicleOrderForm";
@@ -14,20 +15,26 @@ const { request, act, sendGeran, signOut } = client("customer");
 const pay = async (orderId: string) => { window.location.assign((await request<{ checkoutUrl: string }>("/api/payments/", { orderId })).checkoutUrl); };
 
 /** What each stage means for the customer: a title, then what happens next. */
-const STAGES: Partial<Record<CanonicalOrderStatus, [string, string]>> = {
-  admin_review: ["Paid. We’re checking your details", "You don’t need to do anything. We compare your details with your geran, then order your plates within 1 working day."],
-  submitted_to_jpjeplate: ["Your plates are ordered", "They usually reach our workshop in 3 to 7 working days. We’ll email you to choose a fitting time."],
-  in_production: ["Your plates are being made", "They usually reach our workshop 3 to 7 working days after we order. We’ll email you to choose a fitting time."],
-  arrived_workshop: ["Choose your fitting time", "Your plates are at our workshop, ready for your car."],
+function stage({ status, item }: Order): [string, string] {
+  const { noun, are, they, reach } = itemWords(item);
+  /* How long replacements take is not known yet, so only new sets give a time. */
+  const soon = (days: string) => item === "set" ? `They usually reach our workshop ${days}. We’ll email you to choose a fitting time.` : `We’ll email you to choose a fitting time when ${they} ${reach} our workshop.`;
+  const stages: Partial<Record<CanonicalOrderStatus, [string, string]>> = {
+  admin_review: ["Paid. We’re checking your details", `You don’t need to do anything. We compare your details with your geran, then order your ${noun} within 1 working day.`],
+  submitted_to_jpjeplate: [`Your ${noun} ${are} ordered`, soon("in 3 to 7 working days")],
+  in_production: [`Your ${noun} ${are} being made`, soon("3 to 7 working days after we order")],
+  arrived_workshop: ["Choose your fitting time", `Your ${noun} ${are} at our workshop, ready for your car.`],
   appointment_scheduled: ["Your fitting is booked", ""],
-  installed: ["Your plates are fitted", "Thank you for ordering with us. Your receipt is below."],
+  installed: [`Your ${noun} ${are} fitted`, "Thank you for ordering with us. Your receipt is below."],
   cancelled: ["Order cancelled", ""]
-};
+  };
+  return stages[status] || [STATUS_LABELS[status], ""];
+}
 /** The five things that happen to every order, and the status that means each is done. */
-const TRACK: [CanonicalOrderStatus, string][] = [["admin_review", "Paid"], ["submitted_to_jpjeplate", "Details checked, plates ordered"], ["arrived_workshop", "Plates at our workshop"], ["appointment_scheduled", "Fitting time booked"], ["installed", "Plates fitted"]];
+const track = (noun: string): [CanonicalOrderStatus, string][] => [["admin_review", "Paid"], ["submitted_to_jpjeplate", `Details checked, ${noun} ordered`], ["arrived_workshop", `${noun[0].toUpperCase()}${noun.slice(1)} at our workshop`], ["appointment_scheduled", "Fitting time booked"], ["installed", `${noun[0].toUpperCase()}${noun.slice(1)} fitted`]];
 
 function Track({ order }: { order: Order }) {
-  const reached = ORDER_STATUSES.indexOf(order.status), next = TRACK.findIndex(([status]) => ORDER_STATUSES.indexOf(status) > reached);
+  const TRACK = track(itemWords(order.item).noun), reached = ORDER_STATUSES.indexOf(order.status), next = TRACK.findIndex(([status]) => ORDER_STATUSES.indexOf(status) > reached);
   return <ol className="tl" aria-label="Progress">{TRACK.map(([status, label], index) => {
     const done = next < 0 || index < next, at = order.order_status_events?.filter((event) => event.status === status).at(-1)?.created_at;
     return <li className={done ? "on" : index === next ? "now" : undefined} key={status} aria-current={index === next ? "step" : undefined}><b>{label}</b>{done ? at && shortDate(at) : index === next ? "Next" : ""}</li>;
@@ -44,7 +51,10 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [selected, setSelected] = useState(initialId);
-  const [another, setAnother] = useState(false);
+  /* What a new order starts with: "" asks which part to replace. */
+  const [choice, setChoice] = useState<Item | "">(() => initialId || typeof window === "undefined" ? "set" : rememberedItem() || "set");
+  const [another, setAnother] = useState(choice !== "set");
+  const start = (item: Item | "") => { rememberItem(""); setChoice(item); setAnother(true); setSelected(""); clear(); setPlateNumber(""); };
   const [changing, setChanging] = useState(false);
   const [returned, setReturned] = useState("");
 
@@ -90,7 +100,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const submit = (data: Record<string, unknown>, geran: Blob | null) => void run(async () => {
     const saved = await act<{ id: string }>("draft", editing?.id || null, data);
     if (geran) await sendGeran(saved.id, geran);
-    setSelected(saved.id);
+    setSelected(saved.id); rememberItem("");
     if (editing?.recheck_fee_sen) return pay(saved.id);
     if (editing?.status === "details_needed") return act("transition", saved.id, { status: "admin_review" });
     if (editing?.status !== "payment_pending") await act("transition", saved.id, { status: "payment_pending" });
@@ -105,20 +115,21 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     void run(async () => { await act("name", null, data); setNaming(false); }, "Name saved.");
   };
   const others = <nav className="mine" aria-label="Your orders">
-    {list.count > 1 || (list.count && !selected) ? <><h2>Your orders</h2>{list.orders.map((item) => <button key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setChanging(false); setSelected(item.id); clear(); }}><b>{item.vehicle_registration}</b><span>{STATUS_LABELS[item.status]}</span></button>)}</> : null}
-    <p>{selected ? <button className="lk" onClick={() => { setAnother(true); setSelected(""); clear(); setPlateNumber(""); }}>Order for another car</button> : null}
+    {list.count > 1 || (list.count && !selected) ? <><h2>Your orders</h2>{list.orders.map((item) => <button key={item.id} aria-pressed={item.id === selected} onClick={() => { rememberItem(""); setAnother(false); setChanging(false); setSelected(item.id); clear(); }}><b>{item.vehicle_registration}</b><span>{item.item === "set" ? "" : `${itemTitle(item.item)}. `}{STATUS_LABELS[item.status]}</span></button>)}</> : null}
+    <p>{selected ? <button className="lk" onClick={() => start("set")}>Order for another car</button> : null}
+      {order?.status === "installed" || (!order && choice !== "set") ? null : <button className="lk" onClick={() => start("")}>Replace a plate or sticker</button>}
       <button className="lk" onClick={() => setNaming(!naming)} aria-expanded={naming}>{name ? "Change your name" : "Add your name"}</button>
       <button className="lk" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button></p>
     {naming ? <form className="stop" onSubmit={rename}><NameField value={name || ""} /><button className="btn" disabled={busy}>Save name</button></form> : null}
   </nav>;
 
-  if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell title={confirming ? "Confirming your payment" : "Ready to pay"}>
+  if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell item={order.item} price={order.package_price} title={confirming ? "Confirming your payment" : "Ready to pay"}>
     {notice}
     {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
-    <Summary rows={[["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["To pay", `RM${site.pricing.packagePrice}`]]} />
+    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["To pay", `RM${order.package_price}`]]} />
     {confirming ? null : <>
       <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>
-      <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{site.pricing.packagePrice}</button></div>
+      <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
       {cancel(order.id)}
     </>}
     {others}
@@ -126,15 +137,15 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
 
   if (!order || editing) {
     const fixing = editing?.status === "details_needed", fee = editing?.recheck_fee_sen ? formatMYR(editing.recheck_fee_sen / 100) : "";
-    return <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
-      button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : `Pay RM${site.pricing.packagePrice}`}
+    return <VehicleOrderForm key={editing?.id || `new ${choice}`} order={editing} choice={!editing ? choice : editing.status === "draft" ? editing.item : undefined} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
+      button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : undefined}
       intro={fixing ? <div className="notice failed"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. Our {fee} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
       after={<>{notice}{editing && canTransition(editing.status, "cancelled", "customer") ? cancel(editing.id) : null}{others}</>} />;
   }
 
-  const [title, next] = STAGES[order.status] || [STATUS_LABELS[order.status], ""];
+  const [title, next] = stage(order);
   const book = (slot: { id: string }) => void run(() => act("book", order.id, { slot_id: slot.id }), "Fitting booked. We have emailed you the time.");
-  return <OrderShell title={title}>
+  return <OrderShell title={title} item={order.item} price={order.package_price}>
     {notice}
     {next ? <p className="lead" style={{ margin: "0 0 26px" }}>{next}</p> : null}
     {order.status === "appointment_scheduled" && booked ? <div className="booked"><p>{dayOf(booked.scheduled_at)}</p><b>{timeOf(booked.scheduled_at)}</b><p>{site.workshop.name}<br />{site.workshop.address}</p><a className="btn wh" target="_blank" rel="noopener" href={site.workshop.mapUrl}>Open in Maps</a></div> : null}
@@ -142,25 +153,30 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     {order.status === "appointment_scheduled" ? <details className="fold"><summary>Change the time</summary><div><FittingPicker slots={detail?.slots || []} busy={busy} verb="Change to" book={book} /></div></details> : null}
     {order.status === "cancelled" ? null : <Track order={order} />}
     {detail?.notes?.map((note) => <p className="stop" key={note.id}><b>Message from the workshop</b><br />{note.note}<br /><small className="mute">{when(note.created_at)}</small></p>)}
-    <Summary rows={[["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["Order number", orderNumber(order.id)],
+    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["Order number", orderNumber(order.id)],
       ...(order.payments || []).map((payment) => [payment.kind === "recheck" ? "Recheck fee" : "Price", `${formatMYR(payment.amount)} · ${payment.status === "verified" ? "Paid" : "Not paid"}`])]} />
     <div className="row">
       {order.invoices?.map((invoice) => <a className="btn alt" key={invoice.id} href={`/api/operations/invoice/?id=${invoice.id}`}>Download receipt</a>)}
-      {order.status === "installed" ? <button className="btn alt" disabled={busy} onClick={() => void run(async () => setSelected((await act<{ id: string }>("replacement", order.id)).id))}>Order replacement plates</button> : null}
     </div>
+    {order.status === "installed" ? <details className="fold"><summary>Replace a plate or sticker</summary><div><ItemPicker busy={busy} choose={(item) => void run(async () => setSelected((await act<{ id: string }>("replacement", order.id, { item })).id), "Add your geran to continue.")} /></div></details> : null}
     {others}
   </OrderShell>;
 }
 
 /** Before signing in: check the car can use JPJePlate, then ask for an email. Returning customers go straight to the email. */
 function Start({ returning }: { returning: boolean }) {
-  const [screen, setScreen] = useState<"type" | "stop" | "email" | "back">(returning ? "back" : "type"), [type, setType] = useState("");
+  const [screen, setScreen] = useState<"type" | "stop" | "item" | "email" | "back">(returning ? "back" : "type"), [type, setType] = useState(""), [item, setItem] = useState<Item | "">("");
+  const choose = (chosen: Item | "") => { setItem(chosen); rememberItem(chosen); };
   if (screen === "stop") return <OrderShell title={NOT_YET}><NotYet back={() => { setType(""); setScreen("type"); }} /></OrderShell>;
   if (screen === "type") return <OrderShell title="Your car type" progress={{ step: 1, total: 6 }}>
-    <CarType value={type} choose={(chosen) => { setType(chosen); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
-    <p style={{ marginTop: 28 }}>Already ordered? <button className="lk" onClick={() => setScreen("back")}>See my order</button></p>
+    <CarType value={type} choose={(chosen) => { setType(chosen); choose(""); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
+    <p style={{ marginTop: 28 }}>Already have JPJePlate? <button className="lk" onClick={() => setScreen("item")}>Replace a plate or sticker</button></p>
+    <p>Already ordered? <button className="lk" onClick={() => setScreen("back")}>See my order</button></p>
   </OrderShell>;
-  return <OrderShell title={screen === "back" ? "See your order" : "About you"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
-    <EmailForm askName={screen === "email"} back={<button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
+  if (screen === "item") return <OrderShell title="What do you need to replace?" progress={{ step: 1, total: 6 }} item={item || "set"}>
+    <ItemPicker value={item} choose={(chosen) => { choose(chosen); setScreen("email"); }} back={<button className="btn alt" type="button" onClick={() => { choose(""); setScreen("type"); }}>Back</button>} />
+  </OrderShell>;
+  return <OrderShell item={item || "set"} title={screen === "back" ? "See your order" : "About you"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
+    <EmailForm askName={screen === "email"} back={<button className="btn alt" type="button" onClick={() => setScreen(item ? "item" : "type")}>Back</button>} />
   </OrderShell>;
 }

@@ -8,6 +8,24 @@ export const PLATE_MYR = 98;
 /** Our own fee, not a JPJ charge: covers the RM5 check and our time when a check fails because of the customer's details.
  * Customers agree to it before paying. Orders placed before a change agreed to the old amount. */
 export const RECHECK_FEE_MYR = 10;
+/** What an order can be for. Replacement prices include fitting. `noun` finishes "Your … are ready". */
+export const ITEMS = {
+  set: { name: 'JPJePlate set', price: PRICE_MYR, noun: 'plates' },
+  rear: { name: 'rear plate', price: 88, noun: 'plate' },
+  front: { name: 'front plate', price: 128, noun: 'plate' },
+  both: { name: 'front and rear plates', price: 178, noun: 'plates' },
+  rfid: { name: 'RFID sticker', price: 78, noun: 'sticker' },
+  rfid_rear: { name: 'RFID sticker and rear plate', price: 128, noun: 'plate and sticker' },
+  rfid_front: { name: 'RFID sticker and front plate', price: 168, noun: 'plate and sticker' }
+} as const;
+export type Item = keyof typeof ITEMS;
+export const isItem = (value: unknown): value is Item => typeof value === 'string' && Object.hasOwn(ITEMS, value);
+export const itemTitle = (item: Item) => `${item === 'set' ? 'New' : 'Replacement'} ${ITEMS[item].name}`;
+/** One plate or sticker "is", everything else "are". */
+export const itemWords = (item: Item) => {
+  const { noun } = ITEMS[item], one = noun === 'plate' || noun === 'sticker';
+  return { noun, are: one ? 'is' : 'are', have: one ? 'has' : 'have', they: one ? 'it' : 'they', them: one ? 'it' : 'them', reach: one ? 'reaches' : 'reach' };
+};
 export const CURRENCY = 'MYR';
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Not finished',payment_pending:'Waiting for payment',admin_review:'Paid, being checked',details_needed:'Details need fixing',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'Plates being made',arrived_workshop:'Ready to book fitting',appointment_scheduled:'Fitting booked',installed:'Fitted',cancelled:'Cancelled'};

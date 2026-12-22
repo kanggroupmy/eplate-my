@@ -1,3 +1,4 @@
+import { ITEMS } from "@/lib/domain";
 import { priceQuestion } from "./faq";
 import { site } from "./site";
 
@@ -219,10 +220,11 @@ export const blogPosts: BlogPost[] = [
     summary: "What to do first, and what not to try yourself.",
     answer: "Take photos, keep your vehicle grant nearby and contact the installer who fitted your plates.",
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
       { heading: "If it is loose or cracked", body: "Don’t drill, cut or repaint it. Bring the car in so the mounting can be checked." },
       { heading: "If it is lost or stolen", body: "Act quickly, because someone else could use your number. Ask your installer or JPJ whether your case needs a police report before you order a replacement. Have your car details ready." },
+      { heading: "What a replacement costs", body: "Order the part you need on this website. Fitting at our workshop in Permas Jaya is included.", bullets: [`Rear plate: RM${ITEMS.rear.price}.`, `Front plate: RM${ITEMS.front.price}.`, `Front and rear plates: RM${ITEMS.both.price}.`, `RFID sticker: RM${ITEMS.rfid.price}.`, `RFID sticker and rear plate: RM${ITEMS.rfid_rear.price}.`, `RFID sticker and front plate: RM${ITEMS.rfid_front.price}.`] },
       { heading: "Avoid unofficial copies", body: "A copy from a plate shop won’t carry the RFID chip or the serial number linked to your car." }
     ]
   },
