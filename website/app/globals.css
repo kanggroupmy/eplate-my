@@ -1615,6 +1615,15 @@ input[type="radio"] {
 .act {
   margin-top: 28px;
 }
+.hello {
+  margin: 0 0 18px;
+  font: 500 22px/1.2 var(--disp);
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.stop > .f input {
+  background-color: #fff !important;
+}
 /* choosing a fitting time: a day, then a time */
 .when fieldset {
   border: 0;

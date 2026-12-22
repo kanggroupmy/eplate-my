@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
-import { choosePassword, createSignInToken, enterPassword, passwordProblem, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
+import { choosePassword, cleanName, createSignInToken, enterPassword, passwordProblem, saveName, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
 import { claimMessages, finishMessage, MAX_ATTEMPTS, retryDelay } from '../lib/outbox.ts';
 
 test('a sign-in link works once, then the session identifies the user until sign-out', async () => {
@@ -83,4 +83,17 @@ test('each email is claimed by one sender, retried, then given up', async () => 
   assert.equal(db.raw.prepare('SELECT status FROM notification_outbox').get()?.status, 'failed');
   const total = Array.from({ length: MAX_ATTEMPTS }, (_, index) => retryDelay(index + 1)).reduce((sum, delay) => sum + delay);
   assert.ok(total < 24 * 3600, 'all attempts fit inside Resend’s 24-hour memory');
+});
+test('the name typed at sign-up is saved once the link is opened, and never replaced by a stranger', async () => {
+  const db = testDb(), open = async (name: string | null) => (await sessionUser(db, await signIn(db, await createSignInToken(db, 'a@example.test', name))))!;
+  await createSignInToken(db, 'a@example.test', 'Unopened');
+  assert.equal(db.raw.prepare('SELECT count(*) AS n FROM users').get()?.n, 0);
+  assert.equal((await open(null)).name, null);
+  assert.equal((await open('Siti')).name, 'Siti');
+  const user = await open('Someone Else');
+  assert.equal(user.name, 'Siti');
+  await saveName(db, user.id, 'Kak Siti');
+  assert.equal((await open(null)).name, 'Kak Siti');
+  for (const name of ['Siti', ' Mr.  Tan ', 'Kumar a/l Raj', '陈伟', 'Nur-Ain', "D'Cruz"]) assert.ok(cleanName(name), name);
+  for (const name of ['', ' ', 'evil.com', '<b>', '012345', 'x'.repeat(41), null, 'https://a']) assert.equal(cleanName(name), null, String(name));
 });

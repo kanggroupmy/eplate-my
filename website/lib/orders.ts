@@ -286,7 +286,7 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
 const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
-const LIST = "o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
+const LIST = "o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
 

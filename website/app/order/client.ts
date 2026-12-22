@@ -5,7 +5,7 @@ import { TIME_ZONE, type AppRole, type CanonicalOrderStatus } from "@/lib/domain
 export type Slot = { id: string; starts_at: string };
 export type Order = {
   id: string; status: CanonicalOrderStatus; vehicle_registration: string; vehicle_brand: string; owner_name: string; created_at: string; updated_at?: string; fitting_at?: string | null;
-  owner_phone: string; email?: string; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null;
+  owner_phone: string; email?: string; customer_name?: string | null; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null;
   payments?: { id: string; kind: string; amount: number; status: string }[];
   invoices?: { id: string; invoice_number: string }[];
   appointments?: { id: string; scheduled_at: string; active: boolean }[];
@@ -17,7 +17,7 @@ export type Detail = {
   audit?: { id: string; action: string; created_at: string }[];
   notifications?: { id: string; event: string; status: string; attempts: number; last_error?: string }[];
 };
-export type List = { role: AppRole; orders: Order[]; count: number; counts?: Record<string, number>; slots?: Slot[]; open?: Order[]; fittings?: Order[]; month?: { orders: number; amount: number } };
+export type List = { role: AppRole; name?: string | null; orders: Order[]; count: number; counts?: Record<string, number>; slots?: Slot[]; open?: Order[]; fittings?: Order[]; month?: { orders: number; amount: number } };
 
 const show = (options: Intl.DateTimeFormatOptions) => (value: string) => new Date(value).toLocaleString("en-MY", { timeZone: TIME_ZONE, ...options });
 export const when = show({ weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });

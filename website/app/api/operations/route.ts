@@ -1,3 +1,4 @@
+import { cleanName, saveName } from "@/lib/accounts";
 import { normalizeMalaysianPhone } from "@/lib/format";
 import { requireOperations, authorizeOrder, isStaff, operationFailure, OperationError, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
 import { addNote, addSlot, bookFitting, closeDay, closeSlot, findForInstaller, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
       return json({ role, orders, count: orders.length });
     }
     const page = Math.max(0, Math.min(10000, Math.floor(Number(url.searchParams.get("page")) || 0)));
-    return json({ role, page, ...await listOrders(db, actor, { search, status, limit: PAGE, offset: page * PAGE }) });
+    return json({ role, page, name: context.user.name, ...await listOrders(db, actor, { search, status, limit: PAGE, offset: page * PAGE }) });
   } catch (error) { return operationFailure(error); }
 }
 
@@ -38,6 +39,12 @@ async function act({ db, actor }: OperationsContext, action: string, id: string 
     let phone: string;
     try { phone = normalizeMalaysianPhone(data.owner_phone); } catch { throw new OperationError("Enter a valid Malaysian mobile number."); }
     return saveDraft(db, actor, id, { ...data, owner_phone: phone });
+  }
+  if (action === "name") {
+    const name = cleanName(data.name);
+    if (!name) throw new OperationError("Use letters only, up to 40 characters.");
+    await saveName(db, actor.id, name);
+    return { name };
   }
   if (action === "close_day") return closeDay(db, actor, text(data.date));
   if (action === "slot") return data.slot_id ? closeSlot(db, actor, requireUuid(data.slot_id)) : addSlot(db, actor, text(data.starts_at), Number(data.capacity));

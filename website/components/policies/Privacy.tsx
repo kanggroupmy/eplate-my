@@ -12,6 +12,7 @@ export function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>Your email address.</li>
+        <li>What you ask us to call you, so we can greet you by name.</li>
         <li>The car owner’s name, mobile number, and IC or company (SSM) number.</li>
         <li>The car’s plate number, brand and registration date.</li>
         <li>A photo or PDF of the vehicle grant (geran), to check your details before we order.</li>
