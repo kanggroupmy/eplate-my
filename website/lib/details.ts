@@ -11,11 +11,15 @@ export function checkPlate(value: string): string {
   return '';
 }
 
+/** Twelve digits starting with a year and type, or the older digits and a letter. */
+const isSsm = (id: string) => /^(\d{5,7}|\d{9}|[A-Z]{2}\d{7})[A-Z]$/.test(id) || /^(19|20)\d{2}0[1-6]\d{6}$/.test(id);
+export const checkSsm = (value: string) => !cleanId(value) ? 'Enter your SSM number.' : isSsm(cleanId(value)) ? '' : 'Check the SSM number. It looks like 202001012345 or 123456-X.';
+
 /** MyKad: 12 digits starting with a birth date. SSM: 12 digits starting with a year and type, or the older digits and a letter. */
 export function checkIdNumber(value: string): string {
   const id = cleanId(value);
   if (!id) return 'Enter the IC or SSM number.';
-  if (/^(\d{5,7}|\d{9}|[A-Z]{2}\d{7})[A-Z]$/.test(id) || /^(19|20)\d{2}0[1-6]\d{6}$/.test(id)) return '';
+  if (isSsm(id)) return '';
   if (/^\d+$/.test(id) && id.length !== 12) return `An IC has 12 digits. You typed ${id.length}.`;
   if (!/^\d{12}$/.test(id)) return 'Check the IC or SSM number. An IC has 12 digits and no letters.';
   // Leap years repeat every four years, so either century gives the same answer for real birthdays.

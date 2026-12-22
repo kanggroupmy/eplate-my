@@ -9,10 +9,12 @@ import { Go, Loading } from "@/app/order/OrderShell";
 import { longDate } from "@/app/order/VehicleOrderForm";
 import { canTransition, formatMYR, itemTitle, itemWords, ORDER_STATUSES, RECHECK_FEE_MYR, STATUS_LABELS, statusLabel, type CanonicalOrderStatus } from "@/lib/domain";
 import { malaysiaDate } from "@/lib/fitting";
+import type { Application } from "@/lib/partners";
+import { Partners } from "./Partners";
 
 const { request, act, signOut } = client("staff");
 const fields = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
-const TABS = [["", "To do"], ["fittings", "Fittings"], ["orders", "All orders"], ["settings", "Settings"]] as const;
+const TABS = [["", "To do"], ["fittings", "Fittings"], ["orders", "All orders"], ["partners", "Partners"], ["settings", "Settings"]] as const;
 const go = (query: string) => window.history.pushState(null, "", query || window.location.pathname);
 const open = (order: Order) => go(`?order=${order.id}`);
 const Pill = ({ order }: { order: Order }) => <span className={`pill ${order.status}`}>{statusLabel(order)}</span>;
@@ -32,13 +34,17 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
   const selected = query.get("order") || "", tab = query.get("tab") || "";
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [partners, setPartners] = useState<Application[] | null>(null);
   const [page, setPage] = useState(0), [search, setSearch] = useState(""), [status, setStatus] = useState("");
 
   const fetchAll = useCallback(async () => {
     const filter = `q=${encodeURIComponent(search)}&status=${status}`;
     const opening = selected ? request<Detail>(`/api/operations/?id=${selected}`) : null;
     opening?.catch(() => setDetail(null)); // reported below, after the list
-    setList(await request<List>(`/api/operations/?${filter}&page=${page}`));
+    const next = await request<List>(`/api/operations/?${filter}&page=${page}`);
+    setList(next);
+    // Partner applications must never keep the orders from showing.
+    if (next.role === "admin") void request<{ applications: Application[] }>("/api/operations/partners/").then((body) => setPartners(body.applications), () => setPartners(null));
     setDetail(await opening);
   }, [search, status, page, selected]);
   const { busy, message, failed, signedOut, fail, clear, run } = useTask(fetchAll);
@@ -73,9 +79,10 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
   const due = fittings.filter((item) => malaysiaDate(Date.parse(item.fitting_at!)) <= today && item.status === "appointment_scheduled");
   const only = (...statuses: CanonicalOrderStatus[]) => waiting.filter((item) => statuses.includes(item.status));
   const check = only("admin_review"), plates = only("submitted_to_jpjeplate", "in_production"), gerans = waiting.filter((item) => item.geran_due), customers = only("details_needed", "arrived_workshop").filter((item) => !item.geran_due);
+  const waitingIn: Record<string, number | undefined> = { "": check.length + due.length, partners: partners?.filter((item) => !item.contacted_at).length };
   return <>
     <div className="top"><h1>{title}</h1>{list.month ? <p className="mute">This month: <b>{list.month.orders} paid {list.month.orders === 1 ? "order" : "orders"}</b>, {formatMYR(list.month.amount)}</p> : null}</div>
-    <nav className="tabs" aria-label="Staff pages">{TABS.map(([key, label]) => <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => go(key ? `?tab=${key}` : "")}>{label}{key === "" && check.length + due.length ? <i>{check.length + due.length}</i> : null}</button>)}</nav>
+    <nav className="tabs" aria-label="Staff pages">{TABS.filter(([key]) => key !== "partners" || role === "admin").map(([key, label]) => <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => go(key ? `?tab=${key}` : "")}>{label}{waitingIn[key] ? <i>{waitingIn[key]}</i> : null}</button>)}</nav>
     {notice}
 
     {tab === "" ? <>
@@ -96,6 +103,8 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
         <tbody>{list.orders.map((item) => <tr key={item.id} onClick={() => open(item)}><td><button className="lk" onClick={(event) => { event.stopPropagation(); open(item); }}>{item.vehicle_registration}</button></td><td>{item.item === "set" ? "New set" : itemTitle(item.item)}</td><td>{item.owner_name}</td><td>{item.vehicle_brand}</td><td><Pill order={item} /></td><td>{item.fitting_at ? shortWhen(item.fitting_at) : ""}</td><td>{shortDate(item.created_at)}</td></tr>)}</tbody></table> : <p className="empty">No matching orders.</p>}
       {list.count > 25 ? <div className="row pages"><button className="btn alt" disabled={!page} onClick={() => setPage(page - 1)}>Newer</button><span>{page * 25 + 1} to {Math.min(list.count, page * 25 + 25)} of {list.count}</span><button className="btn alt" disabled={(page + 1) * 25 >= list.count} onClick={() => setPage(page + 1)}>Older</button></div> : null}
     </> : null}
+
+    {tab === "partners" && role === "admin" ? <Partners list={partners} busy={busy} run={run} /> : null}
 
     {tab === "settings" ? <>
       <AddTime busy={busy} run={run} />

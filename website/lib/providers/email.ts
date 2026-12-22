@@ -71,6 +71,12 @@ export function orderLinkEmail(link: string, plate: string, minutes: number): Em
   return { subject: `Your order link for ${plate}`, text: [lines[0], link, lines[1]].join('\n\n'), html: layout('Open your order', [lines[0]], 'Open my order', link, lines[1]) };
 }
 
+/** Tells the workshop to look. Like the order alerts, it holds no names or contacts. */
+export function partnerEmail(link: string, area: string): EmailContent {
+  const lines = [`A workshop in ${area} has applied to be a partner.`], footer = 'Sent to the workshop by eplate.my.';
+  return { subject: `New partner application (${area})`, text: [lines[0], `See the application: ${link}`, footer].join('\n\n'), html: layout('New partner application', lines, 'See the application', link, footer) };
+}
+
 /** Sends through Resend. `id` is the outbox UUID, reused on every retry so that Resend drops duplicates for 24 hours. */
 export async function sendEmail(input: { id: string; to: string; content: EmailContent }, env: Env = process.env): Promise<string> {
   if (env.EMAIL_PROVIDER_MODE === 'fake') {
