@@ -1,5 +1,5 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ChangePassword, StaffPassword } from "@/app/order/StaffPassword";
 import { client, dayOf, orderNumber, shortDate, shortWhen, timeOf, useTask, when, type Detail, type List, type Order, type Run, type Slot } from "@/app/order/client";
@@ -19,7 +19,7 @@ const phoneLink = (phone: string) => <a href={`tel:+${phone}`}>{phone.replace(/^
 
 /** The order screens for staff and installers. The address holds the open tab or order, so the Back button works. */
 export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
-  const query = useSearchParams(), router = useRouter();
+  const query = useSearchParams();
   const selected = query.get("order") || "", tab = query.get("tab") || "";
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -27,11 +27,13 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
 
   const fetchAll = useCallback(async () => {
     const filter = `q=${encodeURIComponent(search)}&status=${status}`;
-    const [orders, order] = await Promise.all([request<List>(`/api/operations/?${filter}&page=${page}`), selected ? request<Detail>(`/api/operations/?id=${selected}`).catch((error: unknown) => { setDetail(null); throw error; }) : null]);
-    setList(orders); setDetail(order);
+    const opening = selected ? request<Detail>(`/api/operations/?id=${selected}`) : null;
+    opening?.catch(() => setDetail(null)); // reported below, after the list
+    setList(await request<List>(`/api/operations/?${filter}&page=${page}`));
+    setDetail(await opening);
   }, [search, status, page, selected]);
   const { busy, message, failed, signedOut, fail, clear, run } = useTask(fetchAll);
-  const load = useCallback(() => fetchAll().catch((error: unknown) => { fail(error); setList((current) => current || { role: "customer", orders: [], count: 0 }); }),
+  const load = useCallback(() => fetchAll().catch(fail),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `fail` only sets state
     [fetchAll]);
   /* Wait for a pause in typing before searching. */
@@ -42,7 +44,7 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
   const leave = () => void run(() => signOut("/admin/"), "Signed out.");
   const title = mode === "installer" ? "Installation" : "Orders";
   if (signedOut) return <div className="gate step"><h1>{title}</h1><EmailForm staff /></div>;
-  if (!list) return <p role="status">Loading…</p>;
+  if (!list) return failed ? <div className="gate"><h1>{title}</h1><p className="notice failed" role="alert">{message}</p><button className="btn" onClick={() => { clear(); void load(); }}>Try again</button></div> : <p role="status">Loading…</p>;
   const { role } = list, staff = role === "admin" || role === "operator";
   if (role === "customer") return <div className="gate"><h1>{title}</h1><StaffPassword signOut={leave} done={() => { clear(); void load(); }} /></div>;
   if (mode === "admin" && !staff) return <p className="notice">Your account does not have access to this page.</p>;
@@ -50,7 +52,7 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
   const notice = <p role="status" aria-live="polite" className={message ? `notice toast${failed ? " failed" : ""}` : undefined}>{message}</p>;
   const order = selected && detail?.order.id === selected ? detail.order : undefined;
   if (selected) return <>
-    <p><button className="lk" onClick={() => list ? go("") : router.push("/admin/")}>← All work</button></p>
+    <p><button className="lk" onClick={() => go("")}>← All work</button></p>
     {notice}
     {order && detail ? <OrderView key={`${order.id} ${order.status}`} detail={detail} order={order} role={role} busy={busy} run={run} /> : message ? null : <p role="status">Loading…</p>}
   </>;
