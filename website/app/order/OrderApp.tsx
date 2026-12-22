@@ -43,13 +43,17 @@ export function OrderApp({ initialId = "", returning = false, duitnowQr = false 
   const [returned, setReturned] = useState("");
 
   const fetchAll = useCallback(async () => {
-    const [orders, order] = await Promise.all([request<List>("/api/operations/"), selected ? request<Detail>(`/api/operations/?id=${selected}`) : null]);
-    setList(orders); setDetail(order);
+    const opening = selected ? request<Detail>(`/api/operations/?id=${selected}`) : null;
+    opening?.catch(() => setDetail(null)); // reported below, after the list
+    const orders = await request<List>("/api/operations/");
+    setList(orders);
+    const order = await opening;
+    setDetail(order);
     if (order) setPlateNumber(order.order.vehicle_registration);
     else if (orders.orders[0] && !another) setSelected(orders.orders[0].id);
   }, [selected, another]);
   const { busy, message, failed, signedOut, fail, clear, run } = useTask(fetchAll);
-  const load = useCallback(() => fetchAll().catch((error: unknown) => { fail(error); setList((current) => current || { role: "customer", orders: [], count: 0 }); }),
+  const load = useCallback(() => fetchAll().catch(fail),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `fail` only sets state
     [fetchAll]);
   useEffect(() => { void load(); }, [load]);
@@ -62,8 +66,19 @@ export function OrderApp({ initialId = "", returning = false, duitnowQr = false 
     return () => window.clearInterval(timer);
   }, [confirming, load]);
 
+<<<<<<< HEAD
   if (signedOut) return <Start returning={returning} />;
   if (!list || (selected && !detail && !message)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
+=======
+  if (signedOut) return <Start returning={Boolean(initialId)} />;
+  /* Never show an empty form when we could not load: they would fill it in for nothing. */
+  if (failed && (!list || (selected && !detail))) return <OrderShell title={list ? "We can’t open this order" : "Something went wrong"}>
+    <p className="notice failed" role="alert">{message}</p>
+    <p>{list ? "It may belong to another email address. Sign out, then use the email you ordered with." : `Nothing is lost. Try again in a minute, or call us on ${site.phoneDisplay}.`}</p>
+    <div className="row act"><button className="btn" disabled={busy} onClick={() => { clear(); if (list) setSelected(""); else void load(); }}>{list ? "See my orders" : "Try again"}</button>{list ? <button className="btn alt" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button> : null}</div>
+  </OrderShell>;
+  if (!list || (selected && !detail)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
+>>>>>>> claude/email-updates-and-policies
 
   const order = detail?.order;
   const editing = order && EDITABLE.includes(order.status) ? order : undefined;
