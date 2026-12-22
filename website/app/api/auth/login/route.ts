@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cleanName, createSignInToken, LINK_MINUTES, withinLimit } from '@/lib/accounts';
 import { getDb } from '@/lib/dataApi';
+import { cleanEmail, isEmail } from '@/lib/email-address';
 import { newId } from '@/lib/db';
 import { sendEmail, signInEmail } from '@/lib/providers/email';
 import { fingerprint, requireOrigin, siteOrigin, logEvent, boundedBody } from '@/lib/security';
@@ -10,8 +11,8 @@ export async function POST(request: Request) {
     requireOrigin(request);
     const data: unknown = JSON.parse(new TextDecoder().decode(await boundedBody(request, 2048)));
     const staff = !!data && typeof data === 'object' && 'staff' in data && data.staff === true;
-    const email = data && typeof data === 'object' && 'email' in data && typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
-    if (email.length > 254 || !/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email)) return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
+    const email = cleanEmail(data && typeof data === 'object' && 'email' in data ? data.email : '');
+    if (!isEmail(email)) return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
     // Kept only if the account has no name yet. A name we can't use never stops the sign-in.
     const name = data && typeof data === 'object' && 'name' in data ? cleanName(data.name) : null;
     const db = getDb();

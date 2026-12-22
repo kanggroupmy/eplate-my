@@ -14,7 +14,8 @@ const token = () => randomBytes(32).toString('base64url');
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
 const isToken = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
 /** `role` is what this session may do now: staff stay customers until they enter their password. `staffRole` is what they could be. */
-export type User = { id: string; email: string; name: string | null; role: AppRole; staffRole: Exclude<AppRole, 'customer'> | null; hasPassword: boolean };
+/** `guest` means they typed the email but never proved it is theirs: they may reach only orders of their own `id`. */
+export type User = { id: string; guest: boolean; email: string; name: string | null; role: AppRole; staffRole: Exclude<AppRole, 'customer'> | null; hasPassword: boolean };
 
 /** Letters and what names use, such as Siti, Mr. Tan or Kumar a/l Raj. Null for anything else, including links. */
 export function cleanName(value: unknown): string | null {
@@ -42,12 +43,28 @@ export async function signIn(db: Db, link: unknown): Promise<string | null> {
   return session;
 }
 
+/** Starts a session for someone ordering without an emailed link. It never touches the real account for that address. */
+export async function startGuest(db: Db, email: string, name: string | null): Promise<string> {
+  const session = token(), id = newId(), now = nowIso();
+  await db.batch([
+    sql('INSERT INTO users(id,email,created_at,name,guest_email) VALUES(?,?,?,?,?)', id, `guest:${id}`, now, name, email),
+    sql('INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)', hash(session), id, later(SESSION_DAYS * 86400), now)
+  ]);
+  return session;
+}
+export const saveGuestEmail = (db: Db, userId: string, email: string) => db.batch([sql('UPDATE users SET guest_email=? WHERE id=? AND guest_email IS NOT NULL', email, userId)]);
+/** When a guest opens a link sent to the address they typed, in the same browser, their orders move into the real account. */
+export async function keepGuestOrders(db: Db, before: unknown, after: string): Promise<void> {
+  const [guest, user] = [await sessionUser(db, before), await sessionUser(db, after)];
+  if (guest?.guest && user && !user.guest && guest.email === user.email) await db.batch([sql('UPDATE orders SET user_id=? WHERE user_id=?', user.id, guest.id), sql('DELETE FROM sessions WHERE user_id=?', guest.id)]);
+}
+
 export async function sessionUser(db: Db, session: unknown): Promise<User | null> {
   if (!isToken(session)) return null;
-  const [rows] = await db.batch([sql("SELECT u.id,u.email,u.name,s.role AS staff_role,s.password_hash IS NOT NULL AS has_password,s.password_hash IS NOT NULL AND coalesce(x.staff_until,'')>? AS unlocked FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", nowIso(), hash(session), nowIso())]);
+  const [rows] = await db.batch([sql("SELECT u.id,coalesce(u.guest_email,u.email) AS email,u.guest_email IS NOT NULL AS guest,u.name,s.role AS staff_role,s.password_hash IS NOT NULL AS has_password,s.password_hash IS NOT NULL AND coalesce(x.staff_until,'')>? AS unlocked FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", nowIso(), hash(session), nowIso())]);
   if (!rows[0]) return null;
-  const { id, email, name, staff_role: staffRole, has_password: hasPassword, unlocked } = rows[0] as { id: string; email: string; name: string | null; staff_role: User['staffRole']; has_password: number; unlocked: number };
-  return { id, email, name, role: staffRole && unlocked ? staffRole : 'customer', staffRole, hasPassword: Boolean(hasPassword) };
+  const { id, email, guest, name, staff_role: staffRole, has_password: hasPassword, unlocked } = rows[0] as { id: string; email: string; guest: number; name: string | null; staff_role: User['staffRole']; has_password: number; unlocked: number };
+  return { id, email, guest: Boolean(guest), name, role: staffRole && unlocked ? staffRole : 'customer', staffRole, hasPassword: Boolean(hasPassword) };
 }
 
 const derive = promisify<string, Buffer, number, { N: number; r: number; p: number; maxmem: number }, Buffer>(scrypt);
@@ -111,13 +128,13 @@ export type PlateLink = { email: string; order: string; link: string };
  */
 export async function linksForPlate(db: Db, plate: string, key: (value: string) => string): Promise<PlateLink[]> {
   for (const [limit, seconds] of PLATE_LIMITS) if (!await withinLimit(db, key(`plate:${seconds}:${plate}`), limit, seconds)) return [];
-  const [rows] = await db.batch([sql("SELECT o.id,o.user_id,u.email,EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid FROM orders o JOIN users u ON u.id=o.user_id WHERE replace(o.vehicle_registration,' ','')=? ORDER BY o.created_at DESC LIMIT 100", plate)]);
-  const paid = new Set(rows.filter(row => row.paid).map(row => row.user_id));
-  const newest = rows.filter((row, index) => rows.findIndex(other => other.user_id === row.user_id) === index);
-  const accounts = [...newest.filter(row => paid.has(row.user_id)), ...newest.filter(row => !paid.has(row.user_id))].slice(0, ACCOUNTS_PER_PLATE);
+  const [rows] = await db.batch([sql("SELECT o.id,coalesce(u.guest_email,u.email) AS email,EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid FROM orders o JOIN users u ON u.id=o.user_id WHERE replace(o.vehicle_registration,' ','')=? ORDER BY o.created_at DESC LIMIT 100", plate)]);
+  const paid = new Set(rows.filter(row => row.paid).map(row => row.email));
+  const newest = rows.filter((row, index) => rows.findIndex(other => other.email === row.email) === index);
+  const accounts = [...newest.filter(row => paid.has(row.email)), ...newest.filter(row => !paid.has(row.email))].slice(0, ACCOUNTS_PER_PLATE);
   const links: PlateLink[] = [];
-  for (const { id, user_id, email } of accounts) {
-    if (!await withinLimit(db, key(`plate-account:${user_id}`), ACCOUNT_DAILY, 86400) || !await withinLimit(db, key('plate-site'), SITE_DAILY, 86400)) continue;
+  for (const { id, email } of accounts) {
+    if (!await withinLimit(db, key(`plate-account:${email}`), ACCOUNT_DAILY, 86400) || !await withinLimit(db, key('plate-site'), SITE_DAILY, 86400)) continue;
     links.push({ email: String(email), order: String(id), link: await createSignInToken(db, String(email)) });
   }
   return links;

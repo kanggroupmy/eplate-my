@@ -5,9 +5,10 @@ import { site } from "@/data/site";
 import { canTransition, EDITABLE, formatMYR, itemTitle, itemWords, ORDER_STATUSES, STATUS_LABELS, type CanonicalOrderStatus, type Item } from "@/lib/domain";
 import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
 import { client, orderNumber, shortDate, timeOf, dayOf, useTask, when, type Detail, type List, type Order } from "./client";
+import { Contact } from "./Contact";
 import { EmailForm, NameField } from "./EmailForm";
 import { PlateCheck } from "./PlateCheck";
-import { ItemPicker, rememberedItem, rememberItem } from "./ItemPicker";
+import { ItemPicker } from "./ItemPicker";
 import { FittingPicker } from "./FittingPicker";
 import { Hello, OrderShell, Summary } from "./OrderShell";
 import { readableId, VehicleOrderForm } from "./VehicleOrderForm";
@@ -53,9 +54,9 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const [detail, setDetail] = useState<Detail | null>(null);
   const [selected, setSelected] = useState(initialId);
   /* What a new order starts with: "" asks which part to replace. */
-  const [choice, setChoice] = useState<Item | "">(() => initialId || typeof window === "undefined" ? "set" : rememberedItem() || "set");
-  const [another, setAnother] = useState(choice !== "set");
-  const start = (item: Item | "") => { rememberItem(""); setChoice(item); setAnother(true); setSelected(""); clear(); setPlateNumber(""); };
+  const [choice, setChoice] = useState<Item | "">("set");
+  const [another, setAnother] = useState(false), [visit, setVisit] = useState(0);
+  const start = (item: Item | "") => { setChoice(item); setAnother(true); setSelected(""); clear(); setPlateNumber(""); };
   const [changing, setChanging] = useState(false);
   const [returned, setReturned] = useState("");
 
@@ -69,11 +70,11 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     if (order) setPlateNumber(order.order.vehicle_registration);
     else if (orders.orders[0] && !another) setSelected(orders.orders[0].id);
   }, [selected, another, setName]);
-  const { busy, message, failed, signedOut, fail, clear, run } = useTask(fetchAll);
+  const { busy, message, failed, signedOut, fail, clear, resume, run } = useTask(fetchAll);
   const load = useCallback(() => fetchAll().catch(fail),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `fail` only sets state
     [fetchAll]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, visit]);
   useEffect(() => { setReturned(new URLSearchParams(window.location.search).get("status_id") || ""); }, []);
   /* ToyyibPay tells our server about a payment moments after it sends the customer back, so keep looking for a while. */
   const confirming = returned === "1" && detail?.order.id === initialId && detail.order.status === "payment_pending";
@@ -83,7 +84,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     return () => window.clearInterval(timer);
   }, [confirming, load]);
 
-  if (signedOut) return <Start returning={returning} />;
+  if (signedOut) return <Start returning={returning} begin={(item) => { setChoice(item || "set"); setAnother(true); setSelected(""); setList(null); setVisit(visit + 1); resume(); }} />;
   /* Never show an empty form when we could not load: they would fill it in for nothing. */
   if (failed && (!list || (selected && !detail))) return <OrderShell title={list ? "We can’t open this order" : "Something went wrong"}>
     <p className="notice failed" role="alert">{message}</p>
@@ -101,7 +102,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const submit = (data: Record<string, unknown>, geran: Blob | null) => void run(async () => {
     const saved = await act<{ id: string }>("draft", editing?.id || null, data);
     if (geran) await sendGeran(saved.id, geran);
-    setSelected(saved.id); rememberItem("");
+    setSelected(saved.id);
     if (editing?.recheck_fee_sen) return pay(saved.id);
     if (editing?.status === "details_needed") return act("transition", saved.id, { status: "admin_review" });
     if (editing?.status !== "payment_pending") await act("transition", saved.id, { status: "payment_pending" });
@@ -115,8 +116,9 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     const data = { name: new FormData(event.currentTarget).get("name") };
     void run(async () => { await act("name", null, data); setNaming(false); }, "Name saved.");
   };
+  const contact = list.email ? <Contact email={list.email} busy={busy} save={list.guest ? (email) => run(() => act("email", null, { email }), "Email saved.") : undefined} /> : null;
   const others = <nav className="mine" aria-label="Your orders">
-    {list.count > 1 || (list.count && !selected) ? <><h2>Your orders</h2>{list.orders.map((item) => <button key={item.id} aria-pressed={item.id === selected} onClick={() => { rememberItem(""); setAnother(false); setChanging(false); setSelected(item.id); clear(); }}><b>{item.vehicle_registration}</b><span>{item.item === "set" ? "" : `${itemTitle(item.item)}. `}{STATUS_LABELS[item.status]}</span></button>)}</> : null}
+    {list.count > 1 || (list.count && !selected) ? <><h2>Your orders</h2>{list.orders.map((item) => <button key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setChanging(false); setSelected(item.id); clear(); }}><b>{item.vehicle_registration}</b><span>{item.item === "set" ? "" : `${itemTitle(item.item)}. `}{STATUS_LABELS[item.status]}</span></button>)}</> : null}
     <p>{selected ? <button className="lk" onClick={() => start("set")}>Order for another car</button> : null}
       {order?.status === "installed" || (!order && choice !== "set") ? null : <button className="lk" onClick={() => start("")}>Replace a plate or sticker</button>}
       <button className="lk" onClick={() => setNaming(!naming)} aria-expanded={naming}>{name ? "Change your name" : "Add your name"}</button>
@@ -127,7 +129,8 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell item={order.item} price={order.package_price} title={confirming ? "Confirming your payment" : "Ready to pay"}>
     {notice}
     {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
-    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["To pay", `RM${order.package_price}`]]} />
+    {contact}
+    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", order.hidden ? "Hidden. Only the device that ordered shows it." : readableId(order.owner_id_number)], ["To pay", `RM${order.package_price}`]]} />
     {confirming ? null : <>
       <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}. If it is down for maintenance, your order stays saved. Come back here and pay later.</p>
       <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
@@ -138,7 +141,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
 
   if (!order || editing) {
     const fixing = editing?.status === "details_needed", fee = editing?.recheck_fee_sen ? formatMYR(editing.recheck_fee_sen / 100) : "";
-    return <VehicleOrderForm key={editing?.id || `new ${choice}`} order={editing} choice={!editing ? choice : editing.status === "draft" ? editing.item : undefined} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
+    return <VehicleOrderForm key={editing?.id || `new ${choice}`} order={editing} contact={contact} choice={!editing ? choice : editing.status === "draft" ? editing.item : undefined} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
       button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : undefined}
       intro={fixing ? <div className="notice failed"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. Our {fee} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
       after={<>{notice}{editing && canTransition(editing.status, "cancelled", "customer") ? cancel(editing.id) : null}{others}</>} />;
@@ -156,6 +159,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     {detail?.notes?.map((note) => <p className="stop" key={note.id}><b>Message from the workshop</b><br />{note.note}<br /><small className="mute">{when(note.created_at)}</small></p>)}
     <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["Order number", orderNumber(order.id)],
       ...(order.payments || []).map((payment) => [payment.kind === "recheck" ? "Recheck fee" : "Price", `${formatMYR(payment.amount)} · ${payment.status === "verified" ? "Paid" : "Not paid"}`])]} />
+    {list.guest && !["installed", "cancelled"].includes(order.status) ? contact : null}
     <div className="row">
       {order.invoices?.map((invoice) => <a className="btn alt" key={invoice.id} href={`/api/operations/invoice/?id=${invoice.id}`}>Download receipt</a>)}
     </div>
@@ -164,18 +168,17 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   </OrderShell>;
 }
 
-/** Before signing in: check the car can use JPJePlate, then ask for an email. Returning customers type their plate or email. */
-function Start({ returning }: { returning: boolean }) {
+/** Before signing in: check the car can use JPJePlate, then ask where to send updates. Returning customers type their plate or email. */
+function Start({ returning, begin }: { returning: boolean; begin: (item: Item | "") => void }) {
   const [screen, setScreen] = useState<"type" | "stop" | "item" | "email" | "back" | "address">(returning ? "back" : "type"), [type, setType] = useState(""), [item, setItem] = useState<Item | "">("");
-  const choose = (chosen: Item | "") => { setItem(chosen); rememberItem(chosen); };
   if (screen === "stop") return <OrderShell title={NOT_YET}><NotYet back={() => { setType(""); setScreen("type"); }} /></OrderShell>;
   if (screen === "type") return <OrderShell title="Your car type" progress={{ step: 1, total: 6 }}>
     <p className="stop already">Already ordered? <button className="lk" onClick={() => setScreen("back")}>Check my order</button></p>
-    <CarType value={type} choose={(chosen) => { setType(chosen); choose(""); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
+    <CarType value={type} choose={(chosen) => { setType(chosen); setItem(""); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
     <p style={{ marginTop: 28 }}>Already have JPJePlate? <button className="lk" onClick={() => setScreen("item")}>Replace a plate or sticker</button></p>
   </OrderShell>;
   if (screen === "item") return <OrderShell title="What do you need to replace?" progress={{ step: 1, total: 6 }} item={item || "set"}>
-    <ItemPicker value={item} choose={(chosen) => { choose(chosen); setScreen("email"); }} back={<button className="btn alt" type="button" onClick={() => { choose(""); setScreen("type"); }}>Back</button>} />
+    <ItemPicker value={item} choose={(chosen) => { setItem(chosen); setScreen("email"); }} back={<button className="btn alt" type="button" onClick={() => { setItem(""); setScreen("type"); }}>Back</button>} />
   </OrderShell>;
   if (screen === "back" || screen === "address") return <OrderShell title="Check your order">
     {screen === "back" ? <PlateCheck email={() => setScreen("address")} back={returning ? null : <button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
@@ -183,6 +186,6 @@ function Start({ returning }: { returning: boolean }) {
     {returning ? <p>Haven’t ordered yet? <button className="lk" onClick={() => setScreen("type")}>Order my plate</button></p> : null}
   </OrderShell>;
   return <OrderShell item={item || "set"} title="About you" progress={{ step: 2, total: 6 }}>
-    <EmailForm askName back={<button className="btn alt" type="button" onClick={() => setScreen(item ? "item" : "type")}>Back</button>} />
+    <EmailForm begin={() => begin(item)} back={<button className="btn alt" type="button" onClick={() => setScreen(item ? "item" : "type")}>Back</button>} />
   </OrderShell>;
 }

@@ -129,7 +129,7 @@ export const blogPosts: BlogPost[] = [
     dateModified: "2026-12-22",
     sections: [
       { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
-      { heading: "How to order", body: "Sign in with your email, fill in your car details, upload your vehicle grant and pay online. We check everything against your grant before we submit your order." },
+      { heading: "How to order", body: "Enter your email, upload your vehicle grant, fill in your car details and pay online. We check everything against your grant before we submit your order." },
       { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your vehicle grant (geran or VOC).", "The owner’s IC or company (SSM) number."] },
       { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]

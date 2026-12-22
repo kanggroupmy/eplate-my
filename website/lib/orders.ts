@@ -9,15 +9,21 @@ import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
  * the whole write is undone and the change starts again from fresh data.
  */
 export class OrderError extends Error {}
-export type Actor = { id: string | null; role: AppRole | 'provider' };
+/** `email` is set only when they proved it is theirs, with an emailed link. */
+export type Actor = { id: string | null; role: AppRole | 'provider'; email?: string };
 type Status = CanonicalOrderStatus;
-export type Order = { id: string; user_id: string; status: Status; item: Item; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
+export type Order = { id: string; user_id: string; guest_email: string | null; status: Status; item: Item; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
 /** `payment` is for the order itself. `recheck` is a recheck fee that has been started but not paid. */
 type Snapshot = { order: Order; payment: Row | null; recheck: Row | null; payments: Row[]; appointment: Row | null };
 
 const NEEDS_PAYMENT: Status[] = ['admin_review', 'details_needed', 'submitted_to_jpjeplate', 'in_production', 'arrived_workshop', 'appointment_scheduled', 'installed'];
 const isStaff = (actor: Actor) => actor.role === 'admin' || actor.role === 'operator';
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+/** Their own order, or one placed by a guest who typed the address they have proved is theirs. */
+export const owns = (actor: Actor, order: Order) => order.user_id === actor.id || Boolean(actor.email && order.guest_email === actor.email);
+/** The guest may have mistyped the address, so whoever has it can follow the order but not see the IC number, phone number or geran. */
+export const hidesPapers = (actor: Actor, order: Order) => actor.role === 'customer' && order.user_id !== actor.id;
+const ONE = 'SELECT o.*,u.guest_email FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?';
 const forbid = (): never => { throw new OrderError('This action is not available for this order.'); };
 
 class Change {
@@ -69,7 +75,7 @@ class Change {
 
 async function snapshot(db: Db, id: string): Promise<Snapshot> {
   const [orders, payments, appointments] = await db.batch([
-    sql('SELECT * FROM orders WHERE id=?', id),
+    sql(ONE, id),
     sql('SELECT * FROM payments WHERE order_id=?', id),
     sql('SELECT * FROM appointments WHERE order_id=? AND active=1', id)
   ]);
@@ -80,7 +86,7 @@ async function snapshot(db: Db, id: string): Promise<Snapshot> {
 async function change<T>(db: Db, id: string, actor: Actor, build: (change: Change) => T | Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     const draft = new Change(await snapshot(db, id), actor);
-    if (actor.role === 'customer' && draft.snapshot.order.user_id !== actor.id) forbid();
+    if (actor.role === 'customer' && !owns(actor, draft.snapshot.order)) forbid();
     const result = await build(draft);
     const statements = draft.finish();
     try { if (statements.length) await db.batch(statements); return result; }
@@ -225,7 +231,7 @@ export async function requestReplacement(db: Db, id: string, actor: Actor, wante
       return { id: String(open[0].id) };
     }
     const replacement = newId(), at = nowIso();
-    draft.add("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,item,price_sen,replacement_for,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,?,1,?,?)", replacement, order.user_id, order.vehicle_registration, order.vehicle_brand, order.registration_date, order.owner_name, order.owner_phone, order.owner_id_number, item, priceSen(item), id, at, at);
+    draft.add("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,item,price_sen,replacement_for,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,?,1,?,?)", replacement, actor.role === 'customer' ? actor.id : order.user_id, order.vehicle_registration, order.vehicle_brand, order.registration_date, order.owner_name, order.owner_phone, hidesPapers(actor, order) ? '' : order.owner_id_number, item, priceSen(item), id, at, at);
     draft.audit('replacement', { order_id: replacement, item });
     return { id: replacement };
   });
@@ -304,17 +310,17 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
 const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
-const LIST = "o.id,o.status,o.item,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
+const LIST = "o.id,o.status,o.item,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,coalesce(u.guest_email,u.email) AS email,u.guest_email IS NULL AS email_checked,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
 
 export async function listOrders(db: Db, actor: Actor, filter: { search: string; status: string; limit: number; offset: number }) {
   if (!isStaff(actor) && actor.role !== 'customer') forbid();
   const where: string[] = [], params: (string | number)[] = [];
-  if (actor.role === 'customer') { where.push('o.user_id=?'); params.push(actor.id || ''); }
+  if (actor.role === 'customer') { where.push('(o.user_id=? OR u.guest_email=?)'); params.push(actor.id || '', actor.email || ''); }
   if (filter.status) { where.push('o.status=?'); params.push(filter.status); }
   if (filter.search) {
-    where.push("(o.id LIKE ? ESCAPE '\\' OR o.owner_name LIKE ? ESCAPE '\\' OR replace(o.vehicle_registration,' ','') LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR o.owner_phone LIKE ? ESCAPE '\\')");
+    where.push("(o.id LIKE ? ESCAPE '\\' OR o.owner_name LIKE ? ESCAPE '\\' OR replace(o.vehicle_registration,' ','') LIKE ? ESCAPE '\\' OR coalesce(u.guest_email,u.email) LIKE ? ESCAPE '\\' OR o.owner_phone LIKE ? ESCAPE '\\')");
     const exact = filter.search.replace(/[\\%_]/g, '\\$&'), digits = filter.search.replace(/\D/g, '').replace(/^0/, '');
     // Pages show the first 8 characters of an order number. Phones are stored as 60123456789 but typed as 012-345 6789.
     params.push(filter.search.length >= 8 ? `${exact.toLowerCase()}%` : '', `%${exact}%`, `%${exact.replace(/ /g, '')}%`, `%${exact}%`, digits.length >= 4 ? `%${digits}%` : '');
@@ -334,7 +340,7 @@ export async function listOrders(db: Db, actor: Actor, filter: { search: string;
     staff ? sql("SELECT count(CASE WHEN kind='order' THEN 1 END) AS orders,coalesce(sum(amount_sen),0) AS sen FROM payments WHERE status='verified' AND verified_at>=?", month.toISOString()) : NOTHING
   ]);
   return {
-    orders: rows.map(present), count: Number(total[0].n), counts: Object.fromEntries(counts.map(row => [String(row.status), Number(row.n)])),
+    orders: rows.map(present).map((order): ReturnType<typeof present> => staff ? order : { ...order, owner_phone: '' }), count: Number(total[0].n), counts: Object.fromEntries(counts.map(row => [String(row.status), Number(row.n)])),
     ...(staff ? { slots, open: open.map(present), fittings: fittings.map(present), month: { orders: Number(sales[0].orders), amount: Number(sales[0].sen) / 100 } } : {})
   };
 }
@@ -348,7 +354,7 @@ export async function findForInstaller(db: Db, search: string) {
 }
 
 export async function getOrder(db: Db, id: string): Promise<Order | null> {
-  const [rows] = await db.batch([sql('SELECT * FROM orders WHERE id=?', id)]);
+  const [rows] = await db.batch([sql(ONE, id)]);
   return rows[0] as Order | undefined || null;
 }
 
@@ -358,7 +364,7 @@ export async function orderForInstaller(db: Db, order: Order) {
   return { order: { id: order.id, item: order.item, owner_name: order.owner_name, vehicle_registration: order.vehicle_registration, vehicle_brand: order.vehicle_brand, status: order.status, appointments: appointments.map(flag) } };
 }
 
-export async function orderDetail(db: Db, id: string, staff: boolean) {
+export async function orderDetail(db: Db, id: string, staff: boolean, hidden = false) {
   const [, orders, payments, appointments, invoices, events, slots, notes, audit, notifications] = await db.batch([
     openUsualTimes(),
     sql(`SELECT ${LIST},o.owner_id_number,o.geran_type,o.geran_deleted_at,o.recheck_fee_sen FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
@@ -372,5 +378,5 @@ export async function orderDetail(db: Db, id: string, staff: boolean) {
     staff ? sql('SELECT id,event,status,attempts,last_error,created_at FROM notification_outbox WHERE order_id=? ORDER BY created_at DESC LIMIT 50', id) : NOTHING
   ]);
   if (!orders[0]) return null;
-  return { order: { ...present(orders[0]), payments: payments.map(ringgit), appointments: appointments.map(flag), invoices: invoices.map(ringgit), order_status_events: events }, slots, notes, ...(staff ? { audit, notifications } : {}) };
+  return { order: { ...present(orders[0]), ...(hidden ? { owner_id_number: '', owner_phone: '', hidden } : {}), payments: payments.map(ringgit), appointments: appointments.map(flag), invoices: invoices.map(ringgit), order_status_events: events }, slots, notes, ...(staff ? { audit, notifications } : {}) };
 }

@@ -9,7 +9,7 @@ import { logEvent, siteOrigin } from './security';
 import { emailContent, isStaffEvent, NotificationSendError, sendEmail } from './providers/email';
 
 async function deliver(db: Db, row: Claimed): Promise<string> {
-  const [orders] = await db.batch([sql('SELECT o.vehicle_registration,o.item,u.email,a.scheduled_at FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN appointments a ON a.order_id=o.id AND a.active=1 WHERE o.id=?', row.order_id)]);
+  const [orders] = await db.batch([sql('SELECT o.vehicle_registration,o.item,coalesce(u.guest_email,u.email) AS email,a.scheduled_at FROM orders o JOIN users u ON u.id=o.user_id LEFT JOIN appointments a ON a.order_id=o.id AND a.active=1 WHERE o.id=?', row.order_id)]);
   const order = orders[0];
   if (!order) throw new NotificationSendError('ORDER_UNAVAILABLE', false);
   const to = isStaffEvent(row.event) ? process.env.STAFF_ALERT_EMAIL : String(order.email);

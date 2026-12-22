@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { site } from "@/data/site";
-import { isItem, ITEMS, type Item } from "@/lib/domain";
+import { ITEMS, type Item } from "@/lib/domain";
 
 const REPLACEMENTS = (Object.keys(ITEMS) as Item[]).filter((item) => item !== "set");
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -18,16 +18,4 @@ export function ItemPicker({ value = "", all, busy, choose, back }: { value?: It
     <p className="small mute">Fitting is included. Need both plates and the sticker? Call us on {site.phoneDisplay}.</p>
     <div className="row act">{back}<button className="btn" disabled={busy}>Continue</button></div>
   </form>;
-}
-
-/* The sign-in link opens in a new tab, so what they chose before it is kept on this device for a day. */
-const KEY = "eplate-item", DAY = 86400000;
-export function rememberItem(item: Item | "") {
-  try { if (item) localStorage.setItem(KEY, `${item} ${Date.now()}`); else localStorage.removeItem(KEY); } catch { /* storage is off: they choose again */ }
-}
-export function rememberedItem(): Item | "" {
-  try {
-    const [item, at] = (localStorage.getItem(KEY) || "").split(" ");
-    return isItem(item) && Date.now() - Number(at) < DAY ? item : "";
-  } catch { return ""; }
 }

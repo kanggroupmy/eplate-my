@@ -1,7 +1,9 @@
-import { cleanName, saveName } from "@/lib/accounts";
+import { cleanEmail, isEmail } from "@/lib/email-address";
+import { canReceiveEmail } from "@/lib/email-domain";
+import { cleanName, saveGuestEmail, saveName } from "@/lib/accounts";
 import { normalizeMalaysianPhone } from "@/lib/format";
-import { requireOperations, authorizeOrder, isStaff, operationFailure, OperationError, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, findForInstaller, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
+import { requireOperations, authorizeOrder, isStaff, limitDaily, operationFailure, OperationError, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, findForInstaller, hidesPapers, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
 import { ORDER_STATUSES, type CanonicalOrderStatus } from "@/lib/domain";
 import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
 import { boundedBody } from "@/lib/security";
@@ -19,7 +21,7 @@ export async function GET(request: Request) {
     const id = url.searchParams.get("id");
     if (id) {
       const order = await authorizeOrder(context, id, true);
-      return json({ role, ...(role === "installer" ? await orderForInstaller(db, order) : await orderDetail(db, id, isStaff(context))) });
+      return json({ role, ...(role === "installer" ? await orderForInstaller(db, order) : await orderDetail(db, id, isStaff(context), hidesPapers(actor, order))) });
     }
     const { search, status } = orderFilters(url);
     if (role === "installer") {
@@ -27,24 +29,35 @@ export async function GET(request: Request) {
       return json({ role, orders, count: orders.length });
     }
     const page = Math.max(0, Math.min(10000, Math.floor(Number(url.searchParams.get("page")) || 0)));
-    return json({ role, page, name: context.user.name, ...await listOrders(db, actor, { search, status, limit: PAGE, offset: page * PAGE }) });
+    return json({ role, page, name: context.user.name, email: context.user.email, guest: context.user.guest, ...await listOrders(db, actor, { search, status, limit: PAGE, offset: page * PAGE }) });
   } catch (error) { return operationFailure(error); }
 }
 
 const text = (value: unknown) => typeof value === "string" ? value : "";
-async function act({ db, actor }: OperationsContext, action: string, id: string | null, data: Record<string, unknown>): Promise<unknown> {
+async function act(context: OperationsContext, action: string, id: string | null, data: Record<string, unknown>): Promise<unknown> {
+  const { db, actor, user } = context;
   if (action === "draft") {
     if (!VEHICLE_BRANDS.some(brand => brand === data.vehicle_brand) || data.workshop_key !== FITMENT_KEY)
       throw new OperationError("Choose the car brand and fitting place.");
     let phone: string;
     try { phone = normalizeMalaysianPhone(data.owner_phone); } catch { throw new OperationError("Enter a valid Malaysian mobile number."); }
+    if (!id) await limitDaily(context, "order", 10, 30);
     return saveDraft(db, actor, id, { ...data, owner_phone: phone });
   }
   if (action === "name") {
     const name = cleanName(data.name);
     if (!name) throw new OperationError("Use letters only, up to 40 characters.");
-    await saveName(db, actor.id, name);
+    await saveName(db, user.id, name);
     return { name };
+  }
+  if (action === "email") {
+    const email = cleanEmail(data.email);
+    // A checked address is how that customer signs in, so only a guest can change theirs here.
+    if (!user.guest || !isEmail(email)) throw new OperationError("Enter a valid email.");
+    await limitDaily(context, "email", 5, 30);
+    if (!await canReceiveEmail(email)) throw new OperationError("We can’t send email there. Check the part after @.");
+    await saveGuestEmail(db, actor.id!, email);
+    return { email };
   }
   if (action === "close_day") return closeDay(db, actor, text(data.date));
   if (action === "slot") return data.slot_id ? closeSlot(db, actor, requireUuid(data.slot_id)) : addSlot(db, actor, text(data.starts_at), Number(data.capacity));

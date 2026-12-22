@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, hidesPapers, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { keepGuestOrders, sessionUser, signIn, createSignInToken, startGuest, linksForPlate } from '../lib/accounts.ts';
 import { malaysiaDate, usualTimes } from '../lib/fitting.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
@@ -239,4 +240,39 @@ test('replacement parts are charged at their own price, which is fixed once the 
   await assert.rejects(confirmPayment(db, id, 'bill88', 'ref', 16800), /match/);
   await confirmPayment(db, id, 'bill88', 'ref', 8800);
   assert.equal((await listOrders(db, customer, { search: '', status: '', limit: 9, offset: 0 })).orders.find((order) => order.id === id)?.item, 'rear');
+});
+test('typing an email opens nothing that belongs to it, and only a proven address reaches a guest order', async () => {
+  const db = setup(), enter = async (session: string) => { const user = (await sessionUser(db, session))!; return { user, actor: { id: user.id, role: 'customer', email: user.guest ? undefined : user.email } as Actor }; };
+  const mine = (actor: Actor) => listOrders(db, actor, { search: '', status: '', limit: 9, offset: 0 }).then(({ orders }) => orders.map(({ id }) => id));
+  const { id: theirs } = await saveDraft(db, customer, null, details);
+  const device = await startGuest(db, 'c1@example.test', 'Siti'), { user, actor: guest } = await enter(device);
+  assert.deepEqual([user.guest, user.role, user.staffRole, user.name], [true, 'customer', null, 'Siti']);
+  assert.deepEqual(await mine(guest), []);
+  await assert.rejects(saveDetails(db, guest, theirs, details), /not available/);
+  await assert.rejects(transition(db, theirs, guest, 'cancelled'), /not available/);
+  const { id } = await saveDraft(db, guest, null, { ...details, vehicle_registration: 'JWX 88' });
+  assert.deepEqual(await mine(guest), [id]);
+  // Two guests who type the same address stay apart.
+  const other = (await enter(await startGuest(db, 'c1@example.test', null))).actor;
+  assert.deepEqual(await mine(other), []);
+  await assert.rejects(transition(db, id, other, 'cancelled'), /not available/);
+  await assert.rejects(transition(db, id, { ...stranger, email: 'c2@example.test' }, 'cancelled'), /not available/);
+  // The person who proves the address can follow it, without the papers.
+  const { user: real, actor: proven } = await enter((await signIn(db, await createSignInToken(db, 'c1@example.test')))!);
+  assert.equal(real.id, 'c1');
+  assert.deepEqual((await mine(proven)).sort(), [theirs, id].sort());
+  const order = (await getOrder(db, id))!;
+  assert.deepEqual([hidesPapers(proven, order), hidesPapers(guest, order), hidesPapers(admin, order)], [true, false, false]);
+  const { order: seen } = (await orderDetail(db, id, false, true))! as { order: Record<string, unknown> };
+  assert.deepEqual([seen.owner_id_number, seen.owner_phone, seen.hidden, seen.email], ['', '', true, 'c1@example.test']);
+  assert.deepEqual((await linksForPlate(db, 'JWX88', (value) => value)).map(({ email }) => email), ['c1@example.test']);
+  // The same browser opening its own link keeps everything in one account.
+  const session = (await signIn(db, await createSignInToken(db, 'c1@example.test')))!;
+  await keepGuestOrders(db, device, session);
+  assert.equal((await getOrder(db, id))!.user_id, 'c1');
+  assert.equal(await sessionUser(db, device), null);
+  // Opening someone else's link in the browser moves nothing.
+  const guest2 = await startGuest(db, 'wrong@example.test', null), { id: kept } = await saveDraft(db, (await enter(guest2)).actor, null, { ...details, vehicle_registration: 'JZZ 1' });
+  await keepGuestOrders(db, guest2, session);
+  assert.notEqual((await getOrder(db, kept))!.user_id, 'c1');
 });

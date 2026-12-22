@@ -58,7 +58,9 @@ async function releaseOldDetails(env: Env) {
     env.DB.prepare("UPDATE orders SET geran_key = NULL, geran_type = NULL, geran_deleted_at = ? WHERE geran_key IS NOT NULL AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
       .bind(new Date(now).toISOString(), daysAgo(30)),
     env.DB.prepare("UPDATE orders SET owner_id_number = '' WHERE owner_id_number <> '' AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
-      .bind(daysAgo(90))
+      .bind(daysAgo(90)),
+    // Guests who typed an email but never saved an order.
+    env.DB.prepare("DELETE FROM users WHERE guest_email IS NOT NULL AND id NOT IN (SELECT user_id FROM orders) AND id NOT IN (SELECT user_id FROM sessions) AND id NOT IN (SELECT actor_id FROM audit_events WHERE actor_id IS NOT NULL)")
   ]);
 }
 /* Deletes every file that no order points to: replaced, let go, or left by a failed upload. New files get a day's grace. */

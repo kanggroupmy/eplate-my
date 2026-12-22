@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { signIn } from '@/lib/accounts';
+import { keepGuestOrders, signIn } from '@/lib/accounts';
 import { getDb } from '@/lib/dataApi';
-import { writeSession } from '@/lib/session';
+import { readSession, writeSession } from '@/lib/session';
 import { boundedBody, logEvent, requireOrigin } from '@/lib/security';
 export async function POST(request: Request) {
   try {
@@ -11,6 +11,7 @@ export async function POST(request: Request) {
     if (!db) throw new Error('Unavailable');
     const session = await signIn(db, data && typeof data === 'object' && 'token' in data ? data.token : null);
     if (!session) return NextResponse.json({ error: 'This link has expired or was already used. Please ask for a new one.' }, { status: 401 });
+    await keepGuestOrders(db, await readSession(), session);
     await writeSession(session);
     return NextResponse.json({ signedIn: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {

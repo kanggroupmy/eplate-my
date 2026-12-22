@@ -11,7 +11,7 @@ import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
 import { ItemPicker } from "./ItemPicker";
 import { OrderShell, Summary } from "./OrderShell";
 
-export type OrderDetails = { id: string; vehicle_registration: string; vehicle_brand: string; registration_date?: string; owner_name: string; owner_phone: string; owner_id_number?: string; geran_type?: string | null; item: Item; package_price: number };
+export type OrderDetails = { id: string; vehicle_registration: string; vehicle_brand: string; registration_date?: string; owner_name: string; owner_phone: string; owner_id_number?: string; geran_type?: string | null; hidden?: boolean; item: Item; package_price: number };
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 export const longDate = (value?: string) => value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-MY", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "";
 /** 901010-10-1010 is easier to compare with a card than twelve digits in a row. */
@@ -61,7 +61,7 @@ const KEEP_FILE = "Show the whole page, flat and in good light, so every word ca
 /* The same details the JPJePlate dealer portal asks for, so staff can compare them with the geran and copy them across.
  * `choice` is set while what they are buying can still change: the item to start with, or "" to ask first.
  * `before` is how many steps came earlier, `intro` shows above the first step and `after` below every step. */
-export function VehicleOrderForm({ order, choice, busy, button, save, before = 0, intro, after, last }: { order?: OrderDetails; choice?: Item | ""; busy: boolean; button?: string; save: (data: Record<string, unknown>, geran: Blob | null) => void; before?: number; intro?: ReactNode; after?: ReactNode; last?: string }) {
+export function VehicleOrderForm({ order, choice, contact, busy, button, save, before = 0, intro, after, last }: { order?: OrderDetails; choice?: Item | ""; contact?: ReactNode; busy: boolean; button?: string; save: (data: Record<string, unknown>, geran: Blob | null) => void; before?: number; intro?: ReactNode; after?: ReactNode; last?: string }) {
   const typed = usePlateNumber();
   const [step, setStep] = useState(0), [picked, setPicked] = useState(choice), [picking, setPicking] = useState<"" | "replace" | "all">(choice === "" ? "replace" : "");
   const item = picked || order?.item || "set", price = picked === undefined && order ? order.package_price : ITEMS[item].price;
@@ -111,7 +111,7 @@ export function VehicleOrderForm({ order, choice, busy, button, save, before = 0
   };
   const again = { onPaste: (event: React.ClipboardEvent) => event.preventDefault(), maxLength: 20 };
   const plate = { className: "num", autoCapitalize: "characters", spellCheck: false, maxLength: 20 };
-  const picture = preview || (!geran && order?.geran_type && order.geran_type !== "application/pdf" ? `/api/operations/geran/?id=${order.id}` : "");
+  const picture = preview || (!geran && order?.geran_type && !order.hidden && order.geran_type !== "application/pdf" ? `/api/operations/geran/?id=${order.id}` : "");
   const ready = Boolean(geran || order?.geran_type);
   // eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser
   const photo = picture ? <img className="geran" src={picture} alt="Your geran" /> : null;
@@ -128,7 +128,7 @@ export function VehicleOrderForm({ order, choice, busy, button, save, before = 0
       {step === 0 ? <>
         <p>Add a photo or PDF of your vehicle grant (geran or VOC). We check your details against it before we order.</p>
         {photo}
-        {ready && !picture ? <p className="stop"><b>Your geran PDF is attached.</b></p> : null}
+        {ready && !picture ? <p className="stop"><b>Your geran is attached.</b></p> : null}
         {preview ? <p>Can you read every word? If not, take a new photo.</p> : null}
         <label className="upload"><input name="geran" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(event) => void choose(event)} aria-invalid={geranProblem ? true : undefined} aria-describedby="order-geran-note" />{ready ? "Choose a different file" : "Take a photo or choose a file"}</label>
         <p className={geranProblem ? "err" : "small mute"} id="order-geran-note" role={geranProblem ? "alert" : undefined}>{geranProblem || KEEP_FILE}</p>
@@ -149,8 +149,9 @@ export function VehicleOrderForm({ order, choice, busy, button, save, before = 0
       {buttons}
     </form> : <form onSubmit={(event) => { event.preventDefault(); save({ ...values, item, workshop_key: FITMENT_KEY, details_confirmed: true, fee_agreed: true, no_change_of_mind: true }, geran); }}>
       <p>Compare each line with your geran. JPJ rejects the order if one letter or number is wrong.</p>
-      {photo || <p className="small mute">Your geran PDF is attached. Open it to compare.</p>}
+      {photo || <p className="small mute">Your geran is attached. Open your own copy to compare.</p>}
       <Summary rows={[["Order", itemTitle(item)], ["Plate", values.vehicle_registration.toUpperCase()], ["Brand", values.vehicle_brand], ["Registered", longDate(values.registration_date)], ["Owner", values.owner_name], ["IC or SSM", readableId(values.owner_id_number)], ["Mobile", values.owner_phone], ["Fitting at", site.workshop.address], ["Price", `RM${price}, ${item === "set" ? "installed" : "fitting included"}`]]} />
+      {contact}
       <label className="tick"><input type="checkbox" required /> Every line matches my geran, and my electric or hydrogen car is already registered and on the road.</label>
       <label className="tick"><input type="checkbox" required /> If JPJ’s check fails because of a detail I gave, I agree to pay eplate.my a {formatMYR(RECHECK_FEE_MYR)} recheck fee before you try again.</label>
       <label className="tick"><input type="checkbox" required /> Once I pay, I can’t cancel or get a refund because I changed my mind.</label>

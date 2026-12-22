@@ -1,3 +1,4 @@
+import { suggestEmail } from '../lib/email-address.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkIdNumber, checkPlate, geranType } from '../lib/details.ts';
@@ -15,4 +16,8 @@ test('a geran file is judged by its contents', () => {
   assert.equal(geranType(new TextEncoder().encode('%PDF-1.7')), 'application/pdf');
   assert.equal(geranType(new TextEncoder().encode('<html><script>')), null);
   assert.equal(geranType(new Uint8Array()), null);
+});
+test('mistyped email addresses get a suggestion, and real ones do not', () => {
+  for (const [typed, meant] of [['siti@gmail.con', 'siti@gmail.com'], ['Siti@gmial.com', 'siti@gmail.com'], ['a@gmail.co', 'a@gmail.com'], ['a@hotmial.com', 'a@hotmail.com'], ['a@yaho.com.my', 'a@yahoo.com.my'], ['a@workshop.con', 'a@workshop.com'], ['a@iclod.com', 'a@icloud.com']]) assert.equal(suggestEmail(typed), meant, typed);
+  for (const fine of ['siti@gmail.com', 'a@ymail.com', 'a@mail.com', 'a@yahoo.com.my', 'a@petronas.com.my', 'a@utm.my', 'a@maybank.com', 'not an email', 'a@live.my', 'a@proton.me']) assert.equal(suggestEmail(fine), '', fine);
 });

@@ -1637,6 +1637,9 @@ input[type="radio"] {
   justify-content: space-between;
   gap: 16px;
 }
+.address {
+  overflow-wrap: anywhere;
+}
 .trap {
   position: absolute;
   left: -9999px;

@@ -1,9 +1,10 @@
 import { headers } from 'next/headers';
+import { site } from '@/data/site';
 import { requireOrigin, fingerprint, logEvent } from './security';
 import { getDb } from './dataApi';
 import { readSession } from './session';
 import { sessionUser, withinLimit } from './accounts';
-import { getOrder, OrderError, type Order } from './orders';
+import { getOrder, OrderError, owns, type Actor, type Order } from './orders';
 
 export class OperationError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -18,10 +19,18 @@ export async function requireOperations(request?: Request) {
   if (request && request.method !== 'GET' && !await withinLimit(db, fingerprint(`operations:${user.id}`), 60, 60)) throw new OperationError('Please wait a minute before trying again.', 429);
   // The order pages always ask as a customer, so staff can order and pay for their own car too.
   const role = (await headers()).get('x-view') === 'customer' ? 'customer' : user.role;
-  return { db, user, role, actor: { id: user.id, role } };
+  const actor: Actor = { id: user.id, role, email: user.guest ? undefined : user.email };
+  return { db, user, role, actor };
 }
 export type OperationsContext = Awaited<ReturnType<typeof requireOperations>>;
 export const isStaff = (context: OperationsContext) => context.role === 'admin' || context.role === 'operator';
+
+/** Anyone can start an order, so new orders and uploads are counted for the person and for their connection. */
+export async function limitDaily({ db, user }: OperationsContext, what: string, perPerson: number, perAddress: number) {
+  // Vercel sets this header itself, so a visitor cannot choose it.
+  const address = (await headers()).get('x-real-ip') || 'unknown';
+  if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError(`You have reached today’s limit. Please call us on ${site.phoneDisplay}.`, 429);
+}
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export function requireUuid(value: unknown): string {
@@ -32,7 +41,7 @@ export function requireUuid(value: unknown): string {
 export async function authorizeOrder(context: OperationsContext, id: string, allowInstaller = false): Promise<Order> {
   const order = await getOrder(context.db, requireUuid(id));
   const unavailable = new OperationError('Order unavailable.', 404);
-  if (!order || (context.role === 'customer' && order.user_id !== context.user.id)) throw unavailable;
+  if (!order || (context.role === 'customer' && !owns(context.actor, order))) throw unavailable;
   if (context.role === 'installer' && (!allowInstaller || !['arrived_workshop', 'appointment_scheduled'].includes(order.status))) throw unavailable;
   return order;
 }

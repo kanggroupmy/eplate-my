@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const order = await authorizeOrder(context, id);
     if (context.role !== 'customer' && context.role !== 'admin') throw new OperationError('Payment access unavailable.', 403);
     const config = paymentConfig();
-    const [contacts] = await db.batch([sql('SELECT email FROM users WHERE id=?', order.user_id)]);
+    const [contacts] = await db.batch([sql('SELECT coalesce(guest_email,email) AS email FROM users WHERE id=?', order.user_id)]);
     const { created, payment } = await reservePayment(db, id, actor);
     if (payment.status === 'verified') throw new OperationError('This order is already paid.', 409);
     if (payment.bill_code) {
