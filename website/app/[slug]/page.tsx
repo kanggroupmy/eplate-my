@@ -8,7 +8,7 @@ import { Plate } from "@/components/plate/Plate";
 import { getPolicy, policies } from "@/components/policies";
 import { getBlogPost, type BlogPost } from "@/data/blog";
 import { getLandingPage, landingPages } from "@/data/pages";
-import { site, whatsappLink } from "@/data/site";
+import { site } from "@/data/site";
 import { businessSchema, pageMetadata, searchOrigin } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -57,7 +57,7 @@ export default async function LandingPage({ params }: Props) {
           <h1>{page.h1}</h1>
           <p className="lead">{page.intro}</p>
           <p><b>RM{site.pricing.packagePrice} per car, installed.</b> Battery-electric and hydrogen cars only.</p>
-          <OrderButtons whatsapp={whatsappLink()} />
+          <OrderButtons />
         </div>
         <div>
           <div className="lift"><Plate /></div>

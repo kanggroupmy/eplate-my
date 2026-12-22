@@ -41,12 +41,12 @@ function Track({ order }: { order: Order }) {
   })}</ol>;
 }
 
-export function OrderApp(props: { initialId?: string; duitnowQr?: boolean }) {
+export function OrderApp(props: { initialId?: string; returning?: boolean; duitnowQr?: boolean }) {
   const [name, setName] = useState<string | null>();
   return <Hello.Provider value={name}><Orders {...props} name={name} setName={setName} /></Hello.Provider>;
 }
 
-function Orders({ name, setName, initialId = "", duitnowQr = false }: { initialId?: string; duitnowQr?: boolean; name?: string | null; setName: (name?: string | null) => void }) {
+function Orders({ name, setName, initialId = "", returning = false, duitnowQr = false }: { initialId?: string; returning?: boolean; duitnowQr?: boolean; name?: string | null; setName: (name?: string | null) => void }) {
   const [naming, setNaming] = useState(false);
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -82,11 +82,11 @@ function Orders({ name, setName, initialId = "", duitnowQr = false }: { initialI
     return () => window.clearInterval(timer);
   }, [confirming, load]);
 
-  if (signedOut) return <Start returning={Boolean(initialId)} />;
+  if (signedOut) return <Start returning={returning} />;
   /* Never show an empty form when we could not load: they would fill it in for nothing. */
   if (failed && (!list || (selected && !detail))) return <OrderShell title={list ? "We can’t open this order" : "Something went wrong"}>
     <p className="notice failed" role="alert">{message}</p>
-    <p>{list ? "It may belong to another email address. Sign out, then use the email you ordered with." : `Nothing is lost. Try again in a minute, or call us on ${site.whatsappDisplay}.`}</p>
+    <p>{list ? "It may belong to another email address. Sign out, then use the email you ordered with." : `Nothing is lost. Try again in a minute, or call us on ${site.phoneDisplay}.`}</p>
     <div className="row act"><button className="btn" disabled={busy} onClick={() => { clear(); if (list) setSelected(""); else void load(); }}>{list ? "See my orders" : "Try again"}</button>{list ? <button className="btn alt" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button> : null}</div>
   </OrderShell>;
   if (!list || (selected && !detail)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
@@ -128,7 +128,7 @@ function Orders({ name, setName, initialId = "", duitnowQr = false }: { initialI
     {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
     <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["To pay", `RM${order.package_price}`]]} />
     {confirming ? null : <>
-      <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>
+      <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}. If it is down for maintenance, your order stays saved. Come back here and pay later.</p>
       <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
       {cancel(order.id)}
     </>}

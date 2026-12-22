@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { GuideCards, OrderButtons } from "@/components/Guides";
 import { JsonLd } from "@/components/JsonLd";
 import { blogPosts, getBlogPost } from "@/data/blog";
-import { whatsappLink } from "@/data/site";
 import { faqSchema, pageMetadata, searchOrigin, socialImage } from "@/lib/seo";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 
@@ -74,7 +73,7 @@ export default async function BlogPostPage({ params }: Props) {
           {post.faqs ? <section><h2>Common questions</h2><div className="faqlist">{post.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section> : null}
           <h2>Source</h2>
           <p>{post.citation ? <><a href={post.citation} target="_blank" rel="noopener noreferrer">{post.citationLabel || "Background reading on RFID and TID"}</a>{post.secondaryCitation ? <>, <a href={post.secondaryCitation} target="_blank" rel="noopener noreferrer">{post.secondaryCitationLabel || post.secondaryCitation}</a></> : null}, <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">official JPJePlate website</a></> : <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">Official JPJePlate website</a>}</p>
-          <OrderButtons whatsapp={whatsappLink()} />
+          <OrderButtons />
           <h2>Read next</h2>
           <GuideCards posts={next} />
         </article>

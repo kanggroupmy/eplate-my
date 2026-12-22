@@ -29,7 +29,7 @@ export function businessSchema() {
     image: socialImage.url,
     description: "JPJePlate order support and installation at One Auto Motoring in Permas Jaya, Johor Bahru.",
     address: { "@type": "PostalAddress", streetAddress: "34, Jalan Permas 9/7, Permas Jaya", addressLocality: "Johor Bahru", addressRegion: "Johor", postalCode: "81750", addressCountry: "MY" },
-    telephone: `+${site.whatsappNumber}`,
+    telephone: site.phone,
     hasMap: site.workshop.mapUrl,
     priceRange: `RM${site.pricing.packagePrice}`,
     openingHoursSpecification: [

@@ -8,7 +8,7 @@ import { PlateSet } from "@/components/home/PlateSet";
 import { JsonLd } from "@/components/JsonLd";
 import { getBlogPost, type BlogPost } from "@/data/blog";
 import { homeFaqs } from "@/data/faq";
-import { site, whatsappLink } from "@/data/site";
+import { site } from "@/data/site";
 import { businessSchema, faqSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(
@@ -18,9 +18,9 @@ export const metadata: Metadata = pageMetadata(
 );
 
 const steps = [
-  ["Day 1, online", "You order", "Send your car details on WhatsApp. We check them and tell you how to pay."],
-  ["Within 1 working day", "We submit", "Once we have your payment and documents, we place your order with JPJePlate."],
-  ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We WhatsApp you."],
+  ["Day 1, online", "You order", "Fill in your car details, upload your geran and pay online."],
+  ["Within 1 working day", "We submit", "We check your details against your geran, then place your order with JPJePlate."],
+  ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
 ];
 const featured = ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-ice-hybrid-malaysia-rollout"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
@@ -64,12 +64,12 @@ export default function HomePage() {
       <section className="band gui"><div className="in"><div className="hd"><h2>Eplate guides</h2></div><GuideCards posts={featured} /><p className="more"><Link className="btn alt" href="/blog/">See all guides</Link></p></div></section>
 
       <section className="band q" id="faq"><div className="in">
-        <div className="hd"><h2>Questions, answered</h2><p className="mute">Need more help? <a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a></p></div>
+        <div className="hd"><h2>Questions, answered</h2><p className="mute">Need more help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div>
         <div className="faqs">{homeFaqs.map((faq, index) => <details key={faq.question} open={index === 0}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
       </div></section>
 
       <section className="band end"><div className="in"><h2>Ready for your new plate?</h2><p>It takes about a minute to start.</p>
-        <div className="row"><Link className="btn wh" href="/order/">Order my plate</Link><a className="btn alt" target="_blank" rel="noopener" href={whatsappLink()}>Ask on WhatsApp</a></div></div></section>
+        <div className="row"><Link className="btn wh" href="/order/">Order my plate</Link><Link className="btn alt" href="/order/?account=1">See my order</Link></div></div></section>
     </main>
   );
 }

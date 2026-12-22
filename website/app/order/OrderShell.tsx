@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Plate } from "@/components/plate/Plate";
-import { site, whatsappLink } from "@/data/site";
+import { site } from "@/data/site";
 import { ITEMS, itemTitle, type Item } from "@/lib/domain";
 
 export type Progress = { step: number; total: number };
@@ -27,7 +27,7 @@ export function OrderShell({ title, progress, item = "set", price = ITEMS[item].
         {children}
       </div>
       <aside><div className="lift"><Plate delay={150} /></div><p className="small mute" style={{ marginTop: 20 }}>Illustration only. Final plate follows JPJ’s format.</p>
-        <div className="x"><p style={{ marginTop: 22 }}><b>RM{price}, {item === "set" ? "installed" : "fitting included"}</b><br />{item === "set" ? "Front and rear plates, delivery to our workshop, fitting and invoice." : `${itemTitle(item)}.`}</p><p style={{ margin: 0 }}>Need help? <a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a></p></div></aside>
+        <div className="x"><p style={{ marginTop: 22 }}><b>RM{price}, {item === "set" ? "installed" : "fitting included"}</b><br />{item === "set" ? "Front and rear plates, delivery to our workshop, fitting and invoice." : `${itemTitle(item)}.`}</p><p style={{ margin: 0 }}>Need help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div></aside>
     </main>
   );
 }

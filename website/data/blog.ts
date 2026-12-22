@@ -1,3 +1,4 @@
+import { ITEMS } from "@/lib/domain";
 import { priceQuestion } from "./faq";
 import { site } from "./site";
 
@@ -125,11 +126,11 @@ export const blogPosts: BlogPost[] = [
     summary: "How ordering online and fitting in Permas Jaya works.",
     answer: `Order online from anywhere in Johor, then visit our Permas Jaya workshop once for fitting. It costs ${price} per car.`,
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
       { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
-      { heading: "How to order", body: "Fill in the short order form. It opens WhatsApp with your plate number and car ready to send. We check your car, tell you which documents we need and confirm how to pay." },
-      { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "Your vehicle grant (geran or VOC).", "Your MyKad.", "Your chassis number, which is printed on the grant."] },
+      { heading: "How to order", body: "Sign in with your email, fill in your car details, upload your vehicle grant and pay online. We check everything against your grant before we submit your order." },
+      { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your vehicle grant (geran or VOC).", "The owner’s IC or company (SSM) number."] },
       { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]
   },
@@ -143,10 +144,10 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-05-03",
     dateModified: "2026-12-22",
     sections: [
-      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your vehicle grant and MyKad details.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
+      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your vehicle grant.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
       { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
       { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
-      { heading: "When you pay", body: "We check your car and details first, then send payment instructions on WhatsApp. We submit your order within 1 working day of having your payment and documents." }
+      { heading: "When you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We submit your order within 1 working day of having your payment and correct details." }
     ],
     faqs: [priceQuestion]
   },
@@ -155,15 +156,15 @@ export const blogPosts: BlogPost[] = [
     category: "Ordering",
     title: "Documents needed to order a JPJePlate",
     description: "The documents and car details you need to order a JPJePlate in Malaysia, why each one is needed and how to take a clear photo.",
-    summary: "Two documents and one number to have ready before you start.",
-    answer: "Have your vehicle grant and MyKad ready, plus your chassis number. You can find the chassis number on the grant.",
+    summary: "One document and one number to have ready before you start.",
+    answer: "Have a clear photo or PDF of your vehicle grant ready, plus the owner’s IC or company (SSM) number. With us, you don’t need to send a copy of your MyKad.",
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
-      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["Vehicle grant (geran or VOC): confirms the plate number, owner and car.", "MyKad: confirms the order comes from the owner.", "Chassis number: matches the plates to the right car."] },
+      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["Vehicle grant (geran or VOC): confirms the plate number, owner and car.", "IC or SSM number: JPJePlate checks it against the registered owner."] },
       { heading: "Taking a clear photo", body: "Lay the document flat in good light. Avoid glare and check that every word is readable. Blurry photos are a common cause of delay." },
-      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, start with the order form and wait for our team to reply before sending any documents." },
-      { heading: "Keep records", body: "Keep your invoice, appointment and WhatsApp messages in one place. They help if you ever need a replacement." }
+      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, you upload your grant in the order form after signing in. Only you and our authorised staff can open it, and we never ask for a copy of your MyKad." },
+      { heading: "Keep records", body: "Keep your invoice and our emails in one place. They help if you ever need a replacement." }
     ]
   },
   {
@@ -204,10 +205,10 @@ export const blogPosts: BlogPost[] = [
     summary: "What happens after you order, and what can slow it down.",
     answer: "We submit within 1 working day of having your payment and documents. Plates usually reach our workshop 3 to 7 working days later, and fitting takes minutes.",
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
-      { heading: "What can cause a delay", body: "Most delays happen before the order is submitted.", bullets: ["Blurry or missing documents.", "A wrong chassis number.", "Public holidays and weekends.", "Payment not yet confirmed."] },
-      { heading: "When your plates arrive", body: "We WhatsApp you to agree a time during workshop hours. Bring the car the plates were ordered for." },
+      { heading: "What can cause a delay", body: "Most delays happen before the order is submitted.", bullets: ["Blurry or missing documents.", "A detail that doesn’t match the grant.", "Public holidays and weekends.", "Payment not yet confirmed."] },
+      { heading: "When your plates arrive", body: "We email you to choose a fitting time during workshop hours. Bring the car the plates were ordered for." },
       { heading: "While you wait", body: "Keep driving with your current plates. You don’t need to leave the car with us." }
     ]
   },
@@ -217,12 +218,13 @@ export const blogPosts: BlogPost[] = [
     title: "Lost or damaged JPJePlate: what should you do?",
     description: "What to do if your JPJePlate is lost, stolen, loose or damaged, and what not to try yourself.",
     summary: "What to do first, and what not to try yourself.",
-    answer: "Take photos, keep your vehicle grant nearby and WhatsApp the installer who fitted your plates.",
+    answer: "Take photos, keep your vehicle grant nearby and contact the installer who fitted your plates.",
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
       { heading: "If it is loose or cracked", body: "Don’t drill, cut or repaint it. Bring the car in so the mounting can be checked." },
       { heading: "If it is lost or stolen", body: "Act quickly, because someone else could use your number. Ask your installer or JPJ whether your case needs a police report before you order a replacement. Have your car details ready." },
+      { heading: "What a replacement costs", body: "Order the part you need on this website. Fitting at our workshop in Permas Jaya is included.", bullets: [`Rear plate: RM${ITEMS.rear.price}.`, `Front plate: RM${ITEMS.front.price}.`, `Front and rear plates: RM${ITEMS.both.price}.`, `RFID sticker: RM${ITEMS.rfid.price}.`, `RFID sticker and rear plate: RM${ITEMS.rfid_rear.price}.`, `RFID sticker and front plate: RM${ITEMS.rfid_front.price}.`] },
       { heading: "Avoid unofficial copies", body: "A copy from a plate shop won’t carry the RFID chip or the serial number linked to your car." }
     ]
   },

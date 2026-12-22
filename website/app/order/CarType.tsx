@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 const TYPES = [["bev", "Battery-electric car"], ["fcev", "Hydrogen fuel cell car"], ["hybrid", "Hybrid or plug-in hybrid"], ["ice", "Petrol or diesel"]] as const;
-export const typeLabel = (type: string) => TYPES.find(([value]) => value === type)?.[1] || "";
 export const canUsePlate = (type: string) => type === "bev" || type === "fcev";
 
 export function CarType({ value, choose }: { value: string; choose: (type: string) => void }) {
