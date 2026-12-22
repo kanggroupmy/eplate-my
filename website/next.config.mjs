@@ -12,7 +12,9 @@ const nextConfig = {
       { key: 'Strict-Transport-Security', value: 'max-age=31536000' }
     ] },
     /* Pictures of the turning car. Their address carries a version (VERSION in CarTurn.tsx), so browsers may keep them. */
-    { source: '/images/turn/:path*', has: [{ type: 'query', key: 'v' }], headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];
+    { source: '/images/turn/:path*', has: [{ type: 'query', key: 'v' }], headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    /* The VOC (geran) reader, also behind a version (READER in lib/voc.ts). */
+    { source: '/reader/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }];
   },
   images: {
     remotePatterns: [

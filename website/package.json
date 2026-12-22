@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "reader": "node scripts/reader.mjs",
+    "predev": "npm run reader",
     "dev": "next dev",
+    "prebuild": "npm run reader",
     "build": "next build",
     "start": "next start",
     "lint": "eslint app components data lib middleware.ts --ext .ts,.tsx --max-warnings 0",
@@ -15,14 +18,17 @@
     "lucide-react": "^0.468.0",
     "next": "15.5.24",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.24",
+    "pdfjs-dist": "6.5.438",
     "typescript": "^5.7.3"
   },
   "engines": {

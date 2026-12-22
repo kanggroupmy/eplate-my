@@ -12,3 +12,4 @@ coverage/
 .verification/
 .env.*
 !.env.example
+public/reader/
