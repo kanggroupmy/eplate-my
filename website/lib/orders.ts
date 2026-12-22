@@ -1,5 +1,6 @@
 import { canTransition, EDITABLE, PRICE_MYR, RECHECK_FEE_MYR, type AppRole, type CanonicalOrderStatus } from './domain.ts';
 import { checkIdNumber, checkPlate } from './details.ts';
+import { openUsualTimes } from './fitting.ts';
 import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 
 /*
@@ -228,6 +229,14 @@ export async function closeSlot(db: Db, actor: Actor, slotId: string) {
   await db.batch([sql('UPDATE appointment_slots SET active=0 WHERE id=?', slotId), auditOnly(null, actor.id, 'slot_closed', { slot_id: slotId })]);
 }
 
+/** Closes every time on one Malaysian date, for a holiday. Fittings already booked that day stay booked. */
+export async function closeDay(db: Db, actor: Actor, date: string) {
+  if (!isStaff(actor)) forbid();
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T00:00:00+08:00`) : NaN;
+  if (Number.isNaN(start)) throw new OrderError('Choose a day.');
+  await db.batch([sql('UPDATE appointment_slots SET active=0 WHERE starts_at>=? AND starts_at<?', new Date(start).toISOString(), new Date(start + 86400000).toISOString()), auditOnly(null, actor.id, 'day_closed', { date })]);
+}
+
 /** Records something that does not change the order, such as opening an invoice. */
 export const auditOnly = (orderId: string | null, actorId: string | null, action: string, details: Record<string, unknown> = {}) => sql('INSERT INTO audit_events(id,order_id,actor_id,action,details,created_at) VALUES(?,?,?,?,?,?)', newId(), orderId, actorId, action, JSON.stringify(details), nowIso());
 
@@ -268,7 +277,7 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
 
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
-const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 100', nowIso());
+const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
 const LIST = 'o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email';
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
@@ -284,7 +293,8 @@ export async function listOrders(db: Db, actor: Actor, filter: { search: string;
     params.push(filter.search.toLowerCase(), like, like, like, like);
   }
   const from = `FROM orders o JOIN users u ON u.id=o.user_id ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
-  const [rows, total, counts, slots] = await db.batch([
+  const [, rows, total, counts, slots] = await db.batch([
+    isStaff(actor) ? openUsualTimes() : NOTHING,
     sql(`SELECT ${LIST} ${from} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, ...params, filter.limit, filter.offset),
     sql(`SELECT count(*) AS n ${from}`, ...params),
     isStaff(actor) ? sql('SELECT status,count(*) AS n FROM orders GROUP BY status') : NOTHING,
@@ -313,7 +323,8 @@ export async function orderForInstaller(db: Db, order: Order) {
 }
 
 export async function orderDetail(db: Db, id: string, staff: boolean) {
-  const [orders, payments, appointments, invoices, events, slots, notes, audit, notifications] = await db.batch([
+  const [, orders, payments, appointments, invoices, events, slots, notes, audit, notifications] = await db.batch([
+    openUsualTimes(),
     sql(`SELECT ${LIST},o.registration_date,o.owner_id_number,o.geran_type,o.geran_deleted_at,o.recheck_fee_sen FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
     sql('SELECT id,kind,amount_sen,status,created_at FROM payments WHERE order_id=? ORDER BY created_at', id),
     sql('SELECT id,scheduled_at,active FROM appointments WHERE order_id=? ORDER BY created_at', id),

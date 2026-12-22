@@ -1,6 +1,6 @@
 import { normalizeMalaysianPhone } from "@/lib/format";
 import { requireOperations, authorizeOrder, isStaff, operationFailure, OperationError, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
-import { addNote, addSlot, bookFitting, closeSlot, findForInstaller, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, findForInstaller, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
 import { ORDER_STATUSES, type CanonicalOrderStatus } from "@/lib/domain";
 import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
 import { boundedBody } from "@/lib/security";
@@ -39,6 +39,7 @@ async function act({ db, actor }: OperationsContext, action: string, id: string 
     try { phone = normalizeMalaysianPhone(data.owner_phone); } catch { throw new OperationError("Enter a valid Malaysian mobile number."); }
     return saveDraft(db, actor, id, { ...data, owner_phone: phone });
   }
+  if (action === "close_day") return closeDay(db, actor, text(data.date));
   if (action === "slot") return data.slot_id ? closeSlot(db, actor, requireUuid(data.slot_id)) : addSlot(db, actor, text(data.starts_at), Number(data.capacity));
   if (!id) throw new OperationError("Choose an order first.");
   switch (action) {
