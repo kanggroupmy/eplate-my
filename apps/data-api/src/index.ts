@@ -1,10 +1,11 @@
 /**
- * Private door between the eplate.my website (Vercel) and Cloudflare D1.
+ * Private door between the eplate.my website (Vercel) and Cloudflare: D1 for orders, R2 for geran photos.
  * Only the website server calls it, with DATA_API_SECRET. That secret gives full access to every order:
  * keep it in Vercel and Worker secrets only. Order rules live in website/lib/orders.ts.
  */
 export interface Env {
   DB: D1Database;
+  FILES: R2Bucket;
   DATA_API_SECRET: string;
   CRON_SECRET: string;
   SITE_ORIGIN: string;
@@ -38,14 +39,51 @@ async function batch(request: Request, env: Env): Promise<Response> {
   }
 }
 
+/* The website checks who is asking and what the file is before it calls this. */
+async function file(request: Request, env: Env, key: string): Promise<Response> {
+  if (request.method === "PUT") {
+    if (!request.body || !(Number(request.headers.get("content-length")) <= 4 * 1024 * 1024)) return json({ error: "Invalid file" }, 400);
+    await env.FILES.put(key, request.body, { httpMetadata: { contentType: request.headers.get("content-type") || "application/octet-stream" } });
+    return json({ stored: true });
+  }
+  const object = request.method === "GET" ? await env.FILES.get(key) : null;
+  return object ? new Response(object.body, { headers: { "Content-Type": object.httpMetadata?.contentType || "application/octet-stream", "Cache-Control": "no-store" } }) : json({ error: "Not found" }, 404);
+}
+
+const DAY = 86400000;
+/* A geran is let go 30 days after the order is fitted, cancelled or left unpaid. */
+async function releaseOldGerans(env: Env) {
+  const now = Date.now();
+  await env.DB.prepare("UPDATE orders SET geran_key = NULL, geran_type = NULL, geran_deleted_at = ? WHERE geran_key IS NOT NULL AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
+    .bind(new Date(now).toISOString(), new Date(now - 30 * DAY).toISOString()).run();
+}
+/* Deletes every file that no order points to: replaced, let go, or left by a failed upload. New files get a day's grace. */
+async function deleteUnusedFiles(env: Env) {
+  const { results } = await env.DB.prepare("SELECT geran_key FROM orders WHERE geran_key IS NOT NULL").all<{ geran_key: string }>();
+  const used = new Set(results.map((row) => row.geran_key));
+  let cursor: string | undefined;
+  do {
+    const page = await env.FILES.list({ cursor });
+    const unused = page.objects.filter((object) => !used.has(object.key) && object.uploaded.getTime() < Date.now() - DAY).map((object) => object.key);
+    if (unused.length) await env.FILES.delete(unused);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+}
+
 export default {
   async fetch(request, env) {
     if (!await authorized(request, env.DATA_API_SECRET)) return json({ error: "Unauthorized" }, 401);
-    return new URL(request.url).pathname === "/batch" && request.method === "POST" ? batch(request, env) : json({ error: "Not found" }, 404);
+    const { pathname } = new URL(request.url);
+    if (pathname === "/batch" && request.method === "POST") return batch(request, env);
+    return /^\/geran\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/.test(pathname) ? file(request, env, pathname.slice(1)) : json({ error: "Not found" }, 404);
   },
-  // Every five minutes: clear expired sign-in data and ask the website to send or retry waiting emails.
-  async scheduled(_event, env) {
-    const now = new Date().toISOString();
+  // Every five minutes: clear expired sign-in data and ask the website to send or retry waiting emails. Once a day: old gerans.
+  async scheduled(event, env) {
+    const time = new Date(event.scheduledTime), now = new Date().toISOString();
+    if (time.getUTCHours() === 19 && time.getUTCMinutes() < 5) {
+      try { await releaseOldGerans(env); await deleteUnusedFiles(env); }
+      catch (error) { console.error(JSON.stringify({ event: "geran_cleanup", error: error instanceof Error ? error.message : "failed" })); }
+    }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(now),
       env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),

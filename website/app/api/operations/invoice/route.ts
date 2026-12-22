@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const context = await requireOperations();
     if (context.role === "installer") throw new OperationError("Access denied.",403);
     const id = requireUuid(new URL(request.url).searchParams.get("id"));
-    const [invoices] = await context.db.batch([sql("SELECT i.*,p.status AS payment_status FROM invoices i LEFT JOIN payments p ON p.order_id=i.order_id WHERE i.id=?", id)]);
+    const [invoices] = await context.db.batch([sql("SELECT i.*,p.status AS payment_status FROM invoices i LEFT JOIN payments p ON p.order_id=i.order_id AND p.kind='order' WHERE i.id=?", id)]);
     const invoice = invoices[0];
     if (!invoice) throw new OperationError("Invoice unavailable.", 404);
     const order = await authorizeOrder(context, String(invoice.order_id));

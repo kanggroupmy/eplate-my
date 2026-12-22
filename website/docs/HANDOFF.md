@@ -16,31 +16,34 @@ New design and logo approved by the owner. Public pages, guides and `/order/` we
 
 Checks: lint, typecheck, 17 tests, database scenario, production build and `test:seo` with runtime routes passed. Browser walkthrough at 1280 and 375 px covered the order form, all internal links and the interactive home sections.
 
-## Online ordering rebuilt on Cloudflare D1 — 22 December 2026 (branch only, nothing deployed)
+## Online ordering rebuilt on Cloudflare D1 — 22 December 2026 (branch only, not on the live site)
 
-This replaces every older note below about Supabase, WhatsApp messages, document uploads and VIN. The owner chose Cloudflare D1 and ToyyibPay (online banking and DuitNow QR, no cards), wants customers to order without WhatsApp, and serves on-the-road cars only.
+This replaces every older note below about Supabase, WhatsApp messages, document uploads and VIN. The owner chose Cloudflare D1 and ToyyibPay (online banking and DuitNow QR, no cards), wants customers to order without WhatsApp, and serves on-the-road cars only. Later the same day the owner asked for a geran upload, so staff can catch wrong details before paying RM5 for a JPJ check, and a RM10 fee when a check fails because of the customer.
 
 How it fits together:
 
-- The site stays on Vercel. It reaches D1 through a small private Worker, `apps/data-api`, with a shared secret. R2 is not used, because nothing is uploaded.
+- The site stays on Vercel. It reaches D1 through a small private Worker, `apps/data-api`, with a shared secret. The Worker also keeps geran files in the private R2 bucket `eplate-geran`; keep its public access off.
 - `lib/orders.ts` holds every order rule. `apps/data-api/migrations` holds the tables. Each change is one transaction, and the audit row's order number makes clashing changes start again instead of overwriting each other.
 - The form asks for what the JPJePlate dealer portal asks: plate, brand, registration date, owner's name, mobile and IC or SSM number. Staff copy these into the portal by hand. Fitting proof is uploaded to the portal, not here. The portal's optional RM150 screw bit set is left out; the owner has not decided on it.
+- Against wrong details: `lib/details.ts` checks plates and IC or SSM numbers as they are typed and again on the server; plate and IC are typed twice; the customer compares a summary with their geran and agrees to the recheck fee before paying. Staff see the geran beside the details and must tick every line before an order can be marked submitted. A second open order for the same plate is refused.
+- Recheck fee: `RECHECK_FEE_MYR` in `lib/domain.ts`. It is our own fee, never call it a JPJ charge. Staff add it when asking for a fix; the customer pays it online and the order returns to checking. Moving the order on waives it.
+- Geran files are let go 30 days after an order is fitted, cancelled or left unpaid, then deleted by the Worker's daily run (3 am Malaysia time). The owner has not confirmed the 30 days yet; the number is in `apps/data-api/src/index.ts`.
 - Steps: not finished, waiting for payment, paid and being checked, (details need fixing), submitted, being made, ready to book, fitting booked, fitted.
 - Sign-in is an emailed link that works once for 15 minutes. All email goes through Resend. Customers hear about each step; the workshop hears about paid orders, corrected details and booked fittings.
 - Installers find orders by exact plate and never see IC numbers or contacts. Lists and CSV files leave IC numbers out.
 
-Tested locally on 22 December 2026: 33 tests, and a full browser run (customer, admin, stranger) against the real Worker code with a local D1. Not tested: hosted D1, real ToyyibPay, real email, the installer page in a browser.
+Tested locally on 22 December 2026: 40 tests, and a full browser run (customer, admin, stranger, geran upload and deletion, recheck fee) against the real Worker code with a local D1 and R2. Not tested: hosted D1, real ToyyibPay, real email, the installer page in a browser.
 
 ### Launch steps
 
 Each needs the owner's go-ahead.
 
-1. Create the D1 database and Worker (`apps/data-api/README.md`).
+1. Database `eplate-orders` and bucket `eplate-geran` were created on 22 December 2026 with the owner's approval. Deploy the Worker (`apps/data-api/README.md`).
 2. Set the variables in `.env.example` on Vercel. Resend needs its own sending-only key.
 3. ToyyibPay: live account, category code and secret key. Ask them to activate DuitNow QR, then set `TOYYIBPAY_DUITNOW_QR=true`.
 4. Fill in `data/policies.ts`. Until then `/privacy/` and `/refunds/` are 404 on the live site and out of the footer. Then add both to `app/sitemap.ts` and to the root static `sitemap.xml` tree that `test:seo` compares. Have the wording checked against the PDPA, including a Malay version of the privacy notice.
 5. Build the automatic deletion of IC numbers once the owner confirms the period. It does not exist yet.
-6. Rewrite public text that still says orders go through WhatsApp or need a MyKad and grant copy, for example `data/faq.ts`.
+6. Rewrite public text that still says orders go through WhatsApp or need a MyKad copy (the geran is now uploaded in the form), for example `data/faq.ts`.
 7. Sign in once as the owner, add the admin role (`docs/OPERATIONS.md`), open fitting times, and run one real order with a small payment and refund.
 8. Set `ONLINE_ORDERS_ENABLED=true`.
 

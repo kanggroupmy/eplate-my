@@ -44,7 +44,7 @@ async function act({ db, actor }: OperationsContext, action: string, id: string 
   switch (action) {
     case "transition": {
       if (!ORDER_STATUSES.some(status => status === data.status)) throw new OperationError("Unknown status.");
-      return transition(db, id, actor, data.status as CanonicalOrderStatus, text(data.note), data.correction === true);
+      return transition(db, id, actor, data.status as CanonicalOrderStatus, text(data.note), { correction: data.correction === true, geranMatches: data.geran_matches === true, recheckFee: data.recheck_fee === "on" });
     }
     case "fitted": return markFitted(db, id, actor, data.matched === true, text(data.note));
     case "note": return addNote(db, id, actor, text(data.note), data.customer_visible === true);

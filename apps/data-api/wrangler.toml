@@ -1,4 +1,4 @@
-# Private data service for the eplate.my order system. Nothing is created on Cloudflare yet: see README.md.
+# Private data service for the eplate.my order system. See README.md.
 name = "eplate-data-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -12,6 +12,11 @@ SITE_ORIGIN = "https://eplate.my"
 binding = "DB"
 database_name = "eplate-orders"
 database_id = "3c441dde-b000-4bff-ad5d-04d2e74a2ec6"
+
+# Geran photos. Private: keep public access off.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "eplate-geran"
 
 [triggers]
 crons = ["*/5 * * * *"]

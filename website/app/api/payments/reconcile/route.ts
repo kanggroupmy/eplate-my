@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     if (billCode !== undefined && billCode !== '') {
       if (context.role !== 'admin' || typeof billCode !== 'string' || !/^[a-zA-Z0-9]{4,64}$/.test(billCode)) throw new OperationError('An administrator must provide a valid bill reference.', 403);
       const config = paymentConfig();
-      const verified = await reconcileBill(config, billCode, id, order.price_sen);
+      const verified = await reconcileBill(config, billCode, id, order.status === 'details_needed' && order.recheck_fee_sen || order.price_sen);
       if (!verified) throw new OperationError('No matching successful payment found. Check the merchant record.', 409);
       await reservePayment(context.db, id, context.actor).catch(() => undefined);
       await storeBill(context.db, id, context.user.id, billCode, config.mode);

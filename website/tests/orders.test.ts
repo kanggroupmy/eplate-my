@@ -2,16 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, bookFitting, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
-const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true };
+const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true, fee_agreed: true };
 function setup() {
   const db = testDb();
   for (const id of ['c1', 'c2', 'a1', 'i1']) db.raw.prepare("INSERT INTO users(id,email,created_at) VALUES(?,?,'2026-01-01')").run(id, `${id}@example.test`);
   return db;
 }
 const events = (db: ReturnType<typeof testDb>, id: string) => db.raw.prepare('SELECT event FROM notification_outbox WHERE order_id=? ORDER BY rowid').all(id).map(row => row.event);
+/** Saves details and adds a geran, as the order form does. */
+async function saveDraft(db: Db, actor: Actor, id: string | null, input: Record<string, unknown>) {
+  const saved = await saveDetails(db, actor, id, input);
+  await setGeran(db, saved.id, actor, `geran/${saved.id}/file`, 'image/jpeg');
+  return saved;
+}
 const statusOf = async (db: Db, id: string) => (await getOrder(db, id))?.status;
 async function paid(db: Db, bill = 'bill1') {
   const { id } = await saveDraft(db, customer, null, { ...details, vehicle_registration: `JB${bill.replace(/\D/g, '')}` });
@@ -23,7 +29,7 @@ async function paid(db: Db, bill = 'bill1') {
 }
 async function arrived(db: Db, bill?: string) {
   const id = await paid(db, bill);
-  await transition(db, id, admin, 'submitted_to_jpjeplate');
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true });
   await transition(db, id, admin, 'arrived_workshop');
   return id;
 }
@@ -32,7 +38,8 @@ const soon = (hours = 48) => new Date(Date.now() + hours * 3600000).toISOString(
 test('a full order: details, payment, plates, fitting', async () => {
   const db = setup(), id = await paid(db);
   assert.equal(await statusOf(db, id), 'admin_review');
-  await transition(db, id, admin, 'submitted_to_jpjeplate');
+  await assert.rejects(transition(db, id, admin, 'submitted_to_jpjeplate'), /geran/);
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true });
   await transition(db, id, admin, 'in_production');
   await transition(db, id, admin, 'arrived_workshop');
   await addSlot(db, admin, soon(), 1);
@@ -49,7 +56,7 @@ test('a full order: details, payment, plates, fitting', async () => {
 test('details are cleaned and checked as the JPJePlate portal needs them', () => {
   assert.deepEqual(readDetails(details), { plate: 'JB 2026 J', brand: 'BYD', registered: '2026-01-31', owner: 'Test Owner', phone: '60123456789', idNumber: '901010101010' });
   assert.equal(readDetails({ ...details, owner_id_number: '123456-X' }).idNumber, '123456X');
-  const bad = { vehicle_registration: 'JB<1>', vehicle_brand: '', registration_date: '2999-01-01', owner_name: 'A', owner_phone: '12345', owner_id_number: '90101010101', details_confirmed: false };
+  const bad = { vehicle_registration: 'JB<1>', vehicle_brand: '', registration_date: '2999-01-01', owner_name: 'A', owner_phone: '12345', owner_id_number: '90101010101', details_confirmed: false, fee_agreed: false };
   for (const [field, value] of Object.entries(bad)) assert.throws(() => readDetails({ ...details, [field]: value }), OrderError, field);
 });
 test('customers cannot touch each other’s orders, skip payment or do staff steps', async () => {
@@ -58,7 +65,7 @@ test('customers cannot touch each other’s orders, skip payment or do staff ste
   await assert.rejects(transition(db, id, stranger, 'cancelled'));
   await transition(db, id, customer, 'payment_pending');
   for (const actor of [customer, admin]) await assert.rejects(transition(db, id, actor, 'admin_review'));
-  await assert.rejects(transition(db, id, admin, 'installed', 'A long enough reason', true), /not been paid/);
+  await assert.rejects(transition(db, id, admin, 'installed', 'A long enough reason', { correction: true }), /not been paid/);
   await assert.rejects(addNote(db, id, customer, 'Hi', true));
   await assert.rejects(addSlot(db, customer, soon(), 1));
   await assert.rejects(listOrders(db, installer, { search: '', status: '', limit: 10, offset: 0 }));
@@ -101,7 +108,7 @@ test('staff ask for a fix, the customer sends it back without paying again', asy
 });
 test('two quick saves make one order, and clashing changes do not lose either', async () => {
   const db = setup();
-  const [first, second] = await Promise.all([saveDraft(db, customer, null, details), saveDraft(db, customer, null, details)]);
+  const [first, second] = await Promise.all([saveDetails(db, customer, null, details), saveDetails(db, customer, null, details)]);
   assert.equal(first.id, second.id);
   await Promise.all([addNote(db, first.id, admin, 'One', false), addNote(db, first.id, admin, 'Two', true), addNote(db, first.id, admin, 'Three', false)]);
   assert.equal((await orderDetail(db, first.id, true))!.notes.length, 3);
@@ -128,6 +135,46 @@ test('installers find only exact plates and never see IC numbers or contacts', a
   for (const secret of ['901010101010', '60123456789', 'example.test']) assert.ok(!seen.includes(secret), secret);
   // Lists, exports and search results leave the IC number out too.
   assert.ok(!JSON.stringify(await listOrders(db, admin, { search: '', status: '', limit: 10, offset: 0 })).includes('901010101010'));
+});
+test('no geran, no payment; the file is locked while staff check it', async () => {
+  const db = setup(), { id } = await saveDetails(db, customer, null, details);
+  await assert.rejects(transition(db, id, customer, 'payment_pending'), /geran/);
+  await assert.rejects(setGeran(db, id, stranger, 'x', 'image/jpeg'));
+  await assert.rejects(setGeran(db, id, customer, 'x', 'text/html'));
+  await setGeran(db, id, customer, 'x', 'application/pdf');
+  await transition(db, id, customer, 'payment_pending');
+  const other = await paid(db, 'bill5');
+  await assert.rejects(setGeran(db, other, customer, 'y', 'image/jpeg'), OrderError);
+  assert.ok(!JSON.stringify(await orderDetail(db, id, true)).includes('geran_key'));
+});
+test('a failed check the customer caused: fix, pay the fee once, back to checking', async () => {
+  const db = setup(), id = await paid(db);
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true });
+  await transition(db, id, admin, 'details_needed', 'IC does not match JPJ', { recheckFee: true });
+  await saveDetails(db, customer, id, { ...details, owner_id_number: '911111111111' });
+  await assert.rejects(transition(db, id, customer, 'admin_review'), /fee/);
+  const { payment } = await reservePayment(db, id, customer);
+  assert.deepEqual([payment.kind, payment.amount_sen], ['recheck', 1000]);
+  await storeBill(db, id, null, 'fee1', 'live');
+  await assert.rejects(confirmPayment(db, id, 'fee1', 'ref-fee', 15000));
+  await confirmPayment(db, id, 'fee1', 'ref-fee', 1000);
+  assert.equal((await confirmPayment(db, id, 'fee1', 'ref-fee', 1000)).duplicate, true);
+  const order = await getOrder(db, id);
+  assert.deepEqual([order?.status, order?.recheck_fee_sen], ['admin_review', null]);
+  // A second failure starts a new fee. Staff can waive it by moving the order on.
+  await transition(db, id, admin, 'details_needed', 'Still wrong', { recheckFee: true });
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  await transition(db, id, admin, 'admin_review');
+  assert.equal((await getOrder(db, id))?.recheck_fee_sen, null);
+});
+test('only staff can charge a fee', async () => {
+  const db = setup(), id = await paid(db);
+  await assert.rejects(transition(db, id, customer, 'details_needed', 'Hello there', { recheckFee: true }));
+});
+test('one open order per plate, however it is spaced', async () => {
+  const db = setup(); await paid(db, 'bill12');
+  const { id } = await saveDraft(db, customer, null, { ...details, vehicle_registration: 'J B12' });
+  await assert.rejects(transition(db, id, customer, 'payment_pending'), /already have/);
 });
 test('history cannot be rewritten', async () => {
   const db = setup(); await paid(db);

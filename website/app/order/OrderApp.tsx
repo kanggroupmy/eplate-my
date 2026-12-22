@@ -1,13 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, PRICE_MYR, STATUS_LABELS, TIME_ZONE, TRANSITIONS, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
+import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, PRICE_MYR, RECHECK_FEE_MYR, STATUS_LABELS, TIME_ZONE, TRANSITIONS, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
 import { site } from "@/data/site";
-import { VehicleOrderForm } from "./VehicleOrderForm";
+import { Facts, longDate, readableId, VehicleOrderForm } from "./VehicleOrderForm";
 
 type Order = {
   id: string; status: CanonicalOrderStatus; vehicle_registration: string; vehicle_brand: string; owner_name: string; created_at: string;
-  owner_phone: string; email?: string; registration_date?: string; owner_id_number?: string;
-  payments?: { id: string; amount: number; status: string }[];
+  owner_phone: string; email?: string; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null;
+  payments?: { id: string; kind: string; amount: number; status: string }[];
   invoices?: { id: string; invoice_number: string }[];
   appointments?: { id: string; scheduled_at: string; active: boolean }[];
   order_status_events?: { id: string; status: CanonicalOrderStatus; note: string | null; created_at: string }[];
@@ -32,6 +32,11 @@ async function request<T>(path: string, data?: unknown): Promise<T> {
 }
 class SignedOut extends Error {}
 const act = <T,>(action: string, orderId: string | null, data: Record<string, unknown> = {}) => request<{ result: T }>("/api/operations/", { action, orderId, data }).then((body) => body.result);
+const sendGeran = async (orderId: string, file: Blob) => {
+  const response = await fetch(`/api/operations/geran/?id=${orderId}`, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+  if (response.status === 401) throw new SignedOut();
+  if (!response.ok) throw new Error((await response.json().catch(() => ({})) as { error?: string }).error || "Your geran did not upload. Please try again.");
+};
 const pay = async (orderId: string) => { window.location.assign((await request<{ checkoutUrl: string }>("/api/payments/", { orderId })).checkoutUrl); };
 
 export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false }: { mode?: "customer" | "admin" | "installer"; initialId?: string; duitnowQr?: boolean }) {
@@ -78,13 +83,15 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   const booked = order?.appointments?.find((appointment) => appointment.active);
 
   /* One button takes the customer from their details to ToyyibPay, or sends corrected details back for checking. */
-  const submit = (data: Record<string, unknown>) => void run(async () => {
+  const submit = (data: Record<string, unknown>, geran: Blob | null) => void run(async () => {
     const saved = await act<{ id: string }>("draft", editing?.id || null, data);
+    if (geran) await sendGeran(saved.id, geran);
     setSelected(saved.id);
+    if (editing?.recheck_fee_sen) return pay(saved.id);
     if (editing?.status === "details_needed") return act("transition", saved.id, { status: "admin_review" });
     if (editing?.status !== "payment_pending") await act("transition", saved.id, { status: "payment_pending" });
     await pay(saved.id);
-  }, editing?.status === "details_needed" ? "Thank you. We will check your details again." : "Opening ToyyibPay…");
+  }, editing?.status === "details_needed" && !editing.recheck_fee_sen ? "Thank you. We will check your details again." : "Opening ToyyibPay…");
 
   return <div>
     <p><button className="btn-light" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>
@@ -105,22 +112,24 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
 
     {customer && (!selected || editing) ? <section className="panel">
       <h2>{!editing ? "New order" : editing.status === "details_needed" ? "Fix your details" : "Finish your order"}</h2>
-      {editing?.status === "details_needed" ? <p className="notice">{reason}</p> : <p>{formatMYR(PRICE_MYR)} per car, installed. Pay by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>}
-      <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} button={editing?.status === "details_needed" ? "Send corrected details" : "Continue to payment"} save={submit} />
+      {editing?.status === "details_needed" ? <><p className="notice">{reason}</p>{editing.recheck_fee_sen ? <p>JPJ’s check failed because of these details. Our {formatMYR(editing.recheck_fee_sen / 100)} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</> : <p>{formatMYR(PRICE_MYR)} per car, installed. Pay by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>}
+      <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} button={editing?.recheck_fee_sen ? `Pay ${formatMYR(editing.recheck_fee_sen / 100)} and send` : editing?.status === "details_needed" ? "Send corrected details" : "Continue to payment"} save={submit} />
       {editing && canTransition(editing.status, "cancelled", role) ? <button className="btn-light" disabled={busy} onClick={() => void run(() => act("transition", editing.id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button> : null}
     </section> : null}
 
     {order && !editing ? <section className="panel">
       <h2>{order.vehicle_registration} · {STATUS_LABELS[order.status]}</h2>
-      {staff ? <dl>{[["Plate number", order.vehicle_registration], ["Brand", order.vehicle_brand], ["Registration date", order.registration_date], ["Owner", order.owner_name], ["IC or SSM number", order.owner_id_number], ["Mobile", order.owner_phone], ["Email", order.email]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : <p>{order.vehicle_brand}<br />{order.owner_name}</p>}
+      {staff ? <div className="compare"><Geran order={order} /><Facts rows={[["Plate number", order.vehicle_registration], ["Brand", order.vehicle_brand], ["Registration date", longDate(order.registration_date)], ["Owner", order.owner_name], ["IC or SSM number", readableId(order.owner_id_number)], ["Mobile", order.owner_phone], ["Email", order.email]]} /></div> : <p>{order.vehicle_brand}<br />{order.owner_name}</p>}
       <p className="small">Order number {order.id}</p>
     </section> : null}
 
     {order && staff ? <section className="panel">
-      <h3>Move this order on</h3>
-      {TRANSITIONS[order.status].filter((to) => canTransition(order.status, to, role) && to !== "appointment_scheduled" && to !== "installed").map((to) => <form key={to} onSubmit={(event) => { const data = fields(event); void run(() => act("transition", order.id, { ...data, status: to })); }}>
-        {to === "details_needed" ? <label className="field">What must the customer fix?<textarea name="note" required minLength={3} maxLength={2000} /></label> : null}
-        <button className="btn-light" disabled={busy}>{to === "details_needed" ? "Ask customer to fix details" : to === "cancelled" ? "Cancel order" : STATUS_LABELS[to]}</button>
+      <h3>{order.status === "admin_review" ? "Check the geran before you pay RM5" : "Move this order on"}</h3>
+      {TRANSITIONS[order.status].filter((to) => canTransition(order.status, to, role) && to !== "appointment_scheduled" && to !== "installed").map((to) => <form key={to} onSubmit={(event) => { const data = fields(event); void run(() => act("transition", order.id, { ...data, status: to, geran_matches: to === "submitted_to_jpjeplate" })); }}>
+        {to === "submitted_to_jpjeplate" ? <><p>Tick each line that matches the geran. If one is wrong, ask the customer to fix it and do not open the portal.</p>{["Plate number", "Brand", "Registration date", "Owner’s name", "IC or SSM number"].map((label) => <label className="tick" key={label}><input type="checkbox" required /> {label}</label>)}</> : null}
+        {to === "details_needed" ? <label className="field">What must the customer fix?<textarea name="note" placeholder="The IC number does not match your geran." required minLength={3} maxLength={2000} /></label> : null}
+        {to === "details_needed" ? <label className="tick"><input type="checkbox" name="recheck_fee" /> The RM5 check on the portal failed because of the customer’s details. Charge our {formatMYR(RECHECK_FEE_MYR)} recheck fee.</label> : null}
+        <button className="btn-light" disabled={busy}>{to === "details_needed" ? "Ask customer to fix details" : to === "submitted_to_jpjeplate" ? "All match, submitted to JPJePlate" : to === "cancelled" ? "Cancel order" : STATUS_LABELS[to]}</button>
       </form>)}
       {role === "admin" ? <details><summary>Correct a mistake</summary><form onSubmit={(event) => { const data = fields(event); void run(() => act("transition", order.id, { ...data, correction: true })); }}>
         <label className="field">Set status to<select name="status">{ORDER_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}</select></label>
@@ -131,10 +140,11 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
 
     {order && role !== "installer" && (order.payments?.length || staff) ? <section className="panel">
       <h3>Payment</h3>
-      {order.payments?.map((payment) => <p key={payment.id}>{formatMYR(payment.amount)} · {payment.status === "verified" ? "Paid" : "Not paid yet"}</p>)}
+      {order.payments?.map((payment) => <p key={payment.id}>{payment.kind === "recheck" ? "Recheck fee " : ""}{formatMYR(payment.amount)} · {payment.status === "verified" ? "Paid" : "Not paid yet"}</p>)}
       {order.invoices?.map((invoice) => <p key={invoice.id}><a href={`/api/operations/invoice/?id=${invoice.id}`}>Download receipt</a></p>)}
       {staff && order.payments?.some((payment) => payment.status !== "verified") ? <button className="btn-light" disabled={busy} onClick={() => void run(() => request("/api/payments/reconcile/", { orderId: order.id }), "Checked with ToyyibPay.")}>Check with ToyyibPay</button> : null}
-      {role === "admin" && order.status === "payment_pending" ? <details><summary>Paid, but not showing here?</summary><form onSubmit={(event) => { const { billCode } = fields(event); void run(() => request("/api/payments/reconcile/", { orderId: order.id, billCode })); }}><label className="field">Bill code from ToyyibPay<input name="billCode" required pattern="[a-zA-Z0-9]{4,64}" /></label><button disabled={busy}>Check this bill</button></form></details> : null}
+      {staff && order.recheck_fee_sen ? <p>Recheck fee of {formatMYR(order.recheck_fee_sen / 100)} is due. To waive it, move the order on yourself.</p> : null}
+      {role === "admin" && (order.status === "payment_pending" || order.recheck_fee_sen) ? <details><summary>Paid, but not showing here?</summary><form onSubmit={(event) => { const { billCode } = fields(event); void run(() => request("/api/payments/reconcile/", { orderId: order.id, billCode })); }}><label className="field">Bill code from ToyyibPay<input name="billCode" required pattern="[a-zA-Z0-9]{4,64}" /></label><button disabled={busy}>Check this bill</button></form></details> : null}
     </section> : null}
 
     {order && ["arrived_workshop", "appointment_scheduled"].includes(order.status) ? <section className="panel">
@@ -172,6 +182,13 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
 
     {staff ? <SlotPanel slots={list.slots} busy={busy} run={run} /> : null}
   </div>;
+}
+
+function Geran({ order }: { order: Order }) {
+  const url = `/api/operations/geran/?id=${order.id}`;
+  if (!order.geran_type) return <p>{order.geran_deleted_at ? `Geran deleted on ${when(order.geran_deleted_at)}.` : "No geran yet."}</p>;
+  // eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser
+  return <div>{order.geran_type === "application/pdf" ? null : <img className="geran" src={url} alt="Geran" />}<p><a href={url} target="_blank" rel="noreferrer">Open the geran {order.geran_type === "application/pdf" ? "PDF" : "full size"}</a></p></div>;
 }
 
 function SignInPanel() {

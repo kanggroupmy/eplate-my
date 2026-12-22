@@ -1,4 +1,5 @@
-import { canTransition, EDITABLE, PRICE_MYR, type AppRole, type CanonicalOrderStatus } from './domain.ts';
+import { canTransition, EDITABLE, PRICE_MYR, RECHECK_FEE_MYR, type AppRole, type CanonicalOrderStatus } from './domain.ts';
+import { checkIdNumber, checkPlate } from './details.ts';
 import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 
 /*
@@ -9,8 +10,9 @@ import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 export class OrderError extends Error {}
 export type Actor = { id: string | null; role: AppRole | 'provider' };
 type Status = CanonicalOrderStatus;
-export type Order = { id: string; user_id: string; status: Status; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; seq: number; created_at: string };
-type Snapshot = { order: Order; payment: Row | null; appointment: Row | null };
+export type Order = { id: string; user_id: string; status: Status; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
+/** `payment` is for the order itself. `recheck` is a recheck fee that has been started but not paid. */
+type Snapshot = { order: Order; payment: Row | null; recheck: Row | null; payments: Row[]; appointment: Row | null };
 
 const PRICE_SEN = PRICE_MYR * 100;
 const NEEDS_PAYMENT: Status[] = ['admin_review', 'details_needed', 'submitted_to_jpjeplate', 'in_production', 'arrived_workshop', 'appointment_scheduled', 'installed'];
@@ -36,16 +38,20 @@ class Change {
     if (to === 'details_needed' && note.length < 3) throw new OrderError('Write what the customer needs to fix.');
     if (correction) {
       if (role !== 'admin' || note.length < 10) throw new OrderError('A correction needs an administrator and a reason of at least 10 characters.');
-    } else if (role === 'provider' ? from !== 'payment_pending' || to !== 'admin_review' : !canTransition(from, to, role)) forbid();
+    } else if (role === 'provider' ? !['payment_pending', 'details_needed'].includes(from) || to !== 'admin_review' : !canTransition(from, to, role)) forbid();
+    if (role === 'customer' && (to === 'payment_pending' || to === 'admin_review') && !this.snapshot.order.geran_key) throw new OrderError('Add a photo of your geran first.');
     if (NEEDS_PAYMENT.includes(to) && payment?.status !== 'verified') throw new OrderError('This order has not been paid.');
     if (to === 'payment_pending' && payment?.status === 'verified') throw new OrderError('This order is already paid.');
     if (to === 'appointment_scheduled' && !appointment) throw new OrderError('Choose a fitting time first.');
+    if (role === 'customer' && to === 'admin_review' && this.snapshot.order.recheck_fee_sen) throw new OrderError('Pay the recheck fee to send your corrected details.');
     this.status = to;
+    // Paid, or waived by staff who moved the order on.
+    if (from === 'details_needed') this.add('UPDATE orders SET recheck_fee_sen=NULL WHERE id=?', this.snapshot.order.id);
     this.add('INSERT INTO order_status_events(id,order_id,status,previous_status,note,created_by,created_at) VALUES(?,?,?,?,?,?,?)', newId(), this.snapshot.order.id, to, from, note.slice(0, 2000) || null, this.actor.id, this.at);
     this.audit(correction ? 'status_correction' : 'status_transition', { from, to, reason: note || undefined });
     if (to === 'payment_pending') this.notify('order_received');
     if (to === 'details_needed') this.notify('details_needed');
-    if (to === 'admin_review' && role === 'provider') { this.notify('payment_confirmed'); this.notify('staff_order_paid'); }
+    if (to === 'admin_review' && role === 'provider') { this.notify('payment_confirmed'); this.notify(from === 'details_needed' ? 'staff_details_updated' : 'staff_order_paid'); }
     if (to === 'admin_review' && role === 'customer') this.notify('staff_details_updated');
     if (to === 'submitted_to_jpjeplate') this.notify('submitted_for_production');
     if (to === 'arrived_workshop') this.notify('plate_arrived');
@@ -68,7 +74,7 @@ async function snapshot(db: Db, id: string): Promise<Snapshot> {
     sql('SELECT * FROM appointments WHERE order_id=? AND active=1', id)
   ]);
   if (!orders[0]) throw new OrderError('Order unavailable.');
-  return { order: orders[0] as Order, payment: payments[0] || null, appointment: appointments[0] || null };
+  return { order: orders[0] as Order, payments, payment: payments.find(row => row.kind === 'order') || null, recheck: payments.find(row => row.kind === 'recheck' && row.status === 'pending') || null, appointment: appointments[0] || null };
 }
 
 async function change<T>(db: Db, id: string, actor: Actor, build: (change: Change) => T | Promise<T>): Promise<T> {
@@ -86,10 +92,24 @@ async function change<T>(db: Db, id: string, actor: Actor, build: (change: Chang
   }
 }
 
-export const transition = (db: Db, id: string, actor: Actor, to: Status, note = '', correction = false) => change(db, id, actor, draft => {
+export const transition = (db: Db, id: string, actor: Actor, to: Status, note = '', { correction = false, geranMatches = false, recheckFee = false } = {}) => change(db, id, actor, async draft => {
   // Booking and fitting have their own steps, which check more.
   if (!correction && (to === 'appointment_scheduled' || to === 'installed')) forbid();
+  // Each check on the JPJePlate portal costs RM5, so staff compare the typed details with the geran first.
+  if (!correction && to === 'submitted_to_jpjeplate') {
+    if (!geranMatches) throw new OrderError('Check every detail against the geran first.');
+    draft.audit('geran_matched');
+  }
+  if (to === 'payment_pending' && actor.role === 'customer') {
+    const { order } = draft.snapshot;
+    const [open] = await db.batch([sql("SELECT 1 AS found FROM orders WHERE user_id=? AND id<>? AND replace(vehicle_registration,' ','')=? AND status NOT IN ('draft','installed','cancelled') LIMIT 1", order.user_id, id, order.vehicle_registration.replaceAll(' ', ''))]);
+    if (open[0]) throw new OrderError('You already have an open order for this plate. Open it under “Your orders”.');
+  }
   draft.transition(to, note.trim(), correction);
+  if (recheckFee && to === 'details_needed' && !correction) {
+    draft.add('UPDATE orders SET recheck_fee_sen=? WHERE id=?', RECHECK_FEE_MYR * 100, id);
+    draft.audit('recheck_fee_charged');
+  }
 });
 
 export type Details = { plate: string; brand: string; registered: string; owner: string; phone: string; idNumber: string };
@@ -97,24 +117,27 @@ export type Details = { plate: string; brand: string; registered: string; owner:
 export function readDetails(input: Record<string, unknown>): Details {
   const details = { plate: text(input.vehicle_registration).toUpperCase().replace(/\s+/g, ' '), brand: text(input.vehicle_brand), registered: text(input.registration_date), owner: text(input.owner_name).replace(/\s+/g, ' '), phone: text(input.owner_phone), idNumber: text(input.owner_id_number).toUpperCase().replace(/[\s-]/g, '') };
   const registered = new Date(`${details.registered}T00:00:00+08:00`);
-  if (!/^[A-Z0-9 ]{2,20}$/.test(details.plate)) throw new OrderError('Check the plate number.');
+  const plateProblem = checkPlate(details.plate), idProblem = checkIdNumber(details.idNumber);
+  if (plateProblem) throw new OrderError(plateProblem);
   if (!details.brand) throw new OrderError('Choose the car brand.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(details.registered) || !(registered.getTime() <= Date.now()) || registered.getFullYear() < 1990) throw new OrderError('Check the registration date. We can only order for cars already on the road.');
   if (details.owner.length < 2 || details.owner.length > 150) throw new OrderError('Enter the owner’s full name.');
   if (!/^60\d{8,10}$/.test(details.phone)) throw new OrderError('Enter a valid Malaysian mobile number.');
-  // MyKad and new SSM numbers have 12 digits. Older SSM numbers are up to 7 digits and a letter.
-  if (!/^(\d{12}|\d{5,7}[A-Z])$/.test(details.idNumber)) throw new OrderError('Check the IC or SSM number. An IC has 12 digits.');
-  if (input.details_confirmed !== true) throw new OrderError('Confirm that your details match your grant and the car can use JPJePlate.');
+  if (idProblem) throw new OrderError(idProblem);
+  if (input.fee_agreed !== true) throw new OrderError('Agree to the recheck fee first.');
+  if (input.details_confirmed !== true) throw new OrderError('Confirm that your details match your geran and the car can use JPJePlate.');
   return details;
 }
 
+/** Kept with every save, as proof of what the customer agreed to. */
+const AGREED = { agreed_recheck_fee_sen: RECHECK_FEE_MYR * 100 };
 export async function saveDraft(db: Db, actor: Actor, id: string | null, input: Record<string, unknown>): Promise<{ id: string }> {
   if (!actor.id || actor.role === 'installer') forbid();
   const { plate, brand, registered, owner, phone, idNumber } = readDetails(input);
   if (id) return change(db, id, actor, draft => {
     if (!EDITABLE.includes(draft.status)) forbid();
     draft.add('UPDATE orders SET vehicle_registration=?,vehicle_brand=?,registration_date=?,owner_name=?,owner_phone=?,owner_id_number=? WHERE id=?', plate, brand, registered, owner, phone, idNumber, id);
-    draft.audit('details_saved');
+    draft.audit('details_saved', AGREED);
     return { id };
   });
   const same = () => db.batch([sql("SELECT id FROM orders WHERE user_id=? AND vehicle_registration=? AND status='draft' LIMIT 1", actor.id, plate)]).then(([rows]) => rows[0] as { id: string } | undefined);
@@ -124,7 +147,7 @@ export async function saveDraft(db: Db, actor: Actor, id: string | null, input: 
   try {
     await db.batch([
       sql("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,price_sen,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,1,?,?)", order, actor.id, plate, brand, registered, owner, phone, idNumber, PRICE_SEN, at, at),
-      sql("INSERT INTO audit_events(id,order_id,seq,actor_id,action,created_at) VALUES(?,?,1,?,'details_saved',?)", newId(), order, actor.id, at)
+      sql("INSERT INTO audit_events(id,order_id,seq,actor_id,action,details,created_at) VALUES(?,?,1,?,'details_saved',?,?)", newId(), order, actor.id, JSON.stringify(AGREED), at)
     ]);
     return { id: order };
   } catch (error) {
@@ -134,6 +157,13 @@ export async function saveDraft(db: Db, actor: Actor, id: string | null, input: 
     throw error;
   }
 }
+
+/** Points the order at a newly stored geran. The Worker deletes the file it replaces. */
+export const setGeran = (db: Db, id: string, actor: Actor, key: string, type: string) => change(db, id, actor, draft => {
+  if (actor.role === 'installer' || !EDITABLE.includes(draft.status)) forbid();
+  draft.add('UPDATE orders SET geran_key=?,geran_type=?,geran_deleted_at=NULL WHERE id=?', key, type, id);
+  draft.audit('geran_uploaded');
+});
 
 export const addNote = (db: Db, id: string, actor: Actor, note: string, visible: boolean) => change(db, id, actor, draft => {
   if (!isStaff(actor)) forbid();
@@ -200,38 +230,38 @@ export async function closeSlot(db: Db, actor: Actor, slotId: string) {
 /** Records something that does not change the order, such as opening an invoice. */
 export const auditOnly = (orderId: string | null, actorId: string | null, action: string, details: Record<string, unknown> = {}) => sql('INSERT INTO audit_events(id,order_id,actor_id,action,details,created_at) VALUES(?,?,?,?,?,?)', newId(), orderId, actorId, action, JSON.stringify(details), nowIso());
 
-/** Reserves the order's single payment before the provider is contacted. `created` is false when one already exists. */
+/** Reserves the payment that is due, for the order or a recheck fee, before the provider is contacted. `created` is false when one already exists. */
 export const reservePayment = (db: Db, id: string, actor: Actor) => change(db, id, actor, draft => {
-  const { payment, order } = draft.snapshot;
-  if (draft.status !== 'payment_pending') forbid();
-  if (payment) return { created: false, payment };
-  const reserved: Row = { id: newId(), order_id: id, amount_sen: order.price_sen, status: 'pending', environment: null, bill_code: null };
-  draft.add('INSERT INTO payments(id,order_id,amount_sen,created_at) VALUES(?,?,?,?)', reserved.id, id, order.price_sen, nowIso());
+  const { order } = draft.snapshot, fee = draft.status === 'details_needed' ? order.recheck_fee_sen : null;
+  if (draft.status !== 'payment_pending' && !fee) forbid();
+  const existing = fee ? draft.snapshot.recheck : draft.snapshot.payment;
+  if (existing) return { created: false, payment: existing };
+  const reserved: Row = { id: newId(), order_id: id, kind: fee ? 'recheck' : 'order', amount_sen: fee || order.price_sen, status: 'pending', environment: null, bill_code: null };
+  draft.add('INSERT INTO payments(id,order_id,kind,amount_sen,created_at) VALUES(?,?,?,?,?)', reserved.id, id, reserved.kind, reserved.amount_sen, nowIso());
   draft.audit('payment_reserved');
   return { created: true, payment: reserved };
 });
 
 export const storeBill = (db: Db, id: string, actorId: string | null, bill: string, environment: string) => change(db, id, { id: actorId, role: 'provider' }, draft => {
-  const { payment } = draft.snapshot;
+  const payment = draft.snapshot.recheck || draft.snapshot.payment;
   if (!/^[A-Za-z0-9]{4,64}$/.test(bill) || !payment || payment.bill_code || payment.status !== 'pending') throw new OrderError('This payment already has a bill.');
   draft.add('UPDATE payments SET bill_code=?,environment=? WHERE id=?', bill, environment, payment.id);
   draft.audit('payment_bill_created', { bill });
 });
 
 export const confirmPayment = (db: Db, id: string, bill: string, reference: string, amountSen: number) => change(db, id, { id: null, role: 'provider' }, draft => {
-  const { payment, order } = draft.snapshot;
-  if (!payment || payment.bill_code !== bill || payment.amount_sen !== amountSen || order.price_sen !== amountSen || !reference || reference.length > 200) throw new OrderError('Payment does not match this order.');
+  const payment = draft.snapshot.payments.find(row => row.bill_code === bill), isFee = payment?.kind === 'recheck';
+  if (!payment || payment.amount_sen !== amountSen || (!isFee && draft.snapshot.order.price_sen !== amountSen) || !reference || reference.length > 200) throw new OrderError('Payment does not match this order.');
   if (payment.status === 'verified') {
     if (payment.provider_reference !== reference) throw new OrderError('A second payment needs checking.');
     return { duplicate: true };
   }
   const at = nowIso();
   draft.add("UPDATE payments SET status='verified',provider_reference=?,verified_at=? WHERE id=?", reference, at, payment.id);
-  draft.snapshot.payment = { ...payment, status: 'verified' };
-  invoice(draft);
+  if (!isFee) { draft.snapshot.payment = { ...payment, status: 'verified' }; invoice(draft); }
   draft.audit('payment_verified', { reference });
   // A payment that lands after a cancellation is recorded, but does not reopen the order.
-  if (draft.status === 'payment_pending') draft.transition('admin_review');
+  if (draft.status === (isFee ? 'details_needed' : 'payment_pending')) draft.transition('admin_review');
   return { duplicate: false };
 });
 
@@ -283,8 +313,8 @@ export async function orderForInstaller(db: Db, order: Order) {
 
 export async function orderDetail(db: Db, id: string, staff: boolean) {
   const [orders, payments, appointments, invoices, events, slots, notes, audit, notifications] = await db.batch([
-    sql(`SELECT ${LIST},o.registration_date,o.owner_id_number FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
-    sql('SELECT id,amount_sen,status,created_at FROM payments WHERE order_id=?', id),
+    sql(`SELECT ${LIST},o.registration_date,o.owner_id_number,o.geran_type,o.geran_deleted_at,o.recheck_fee_sen FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
+    sql('SELECT id,kind,amount_sen,status,created_at FROM payments WHERE order_id=? ORDER BY created_at', id),
     sql('SELECT id,scheduled_at,active FROM appointments WHERE order_id=? ORDER BY created_at', id),
     sql('SELECT id,invoice_number,amount_sen,created_at FROM invoices WHERE order_id=?', id),
     sql('SELECT id,status,note,created_at FROM order_status_events WHERE order_id=? ORDER BY created_at, rowid', id),

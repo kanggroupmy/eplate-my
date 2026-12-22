@@ -6,9 +6,9 @@ import { paymentConfig, reconcileBill, amountSen } from './toyyibpay';
 export async function settlePayment(orderId: string, billCode?: string, callbackAmount?: string) {
   const db = getDb();
   if (!db) throw new Error('Database unavailable');
-  const [payments] = await db.batch([sql('SELECT bill_code,environment,amount_sen FROM payments WHERE order_id=?', orderId)]);
+  const [payments] = await db.batch([sql("SELECT bill_code,environment,amount_sen FROM payments WHERE order_id=? AND bill_code IS NOT NULL AND (?='' OR bill_code=?) ORDER BY status='pending' DESC, created_at DESC LIMIT 1", orderId, billCode || '', billCode || '')]);
   const payment = payments[0];
-  if (!payment?.bill_code || (billCode && payment.bill_code !== billCode)) throw new Error('Unknown payment');
+  if (!payment) throw new Error('Unknown payment');
   const bill = String(payment.bill_code), expectedSen = Number(payment.amount_sen);
   const config = paymentConfig();
   if (payment.environment !== config.mode) throw new Error('Payment environment mismatch');

@@ -8,6 +8,7 @@ export const privacyFacts = {
   effectiveDate: null,
   contact: null,
   idRetention: null,
+  geranRetention: null,
   recordRetention: null
 } satisfies Policy as Policy;
 

@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { checkIdNumber, checkPlate, geranType } from '../lib/details.ts';
+
+test('plate slips are caught and real plates pass', () => {
+  for (const plate of ['JB 1234', 'w 1 a', 'VAB1234', 'QAA 1234 A', 'PUTRAJAYA 1', 'G1M 88']) assert.equal(checkPlate(plate), '', plate);
+  for (const plate of ['', 'JBC', '1234', 'JB 12345', 'JB-1234']) assert.notEqual(checkPlate(plate), '', plate);
+});
+test('IC and SSM slips are caught and real formats pass', () => {
+  for (const id of ['901010-10-1010', '000229011234', '202001012345', '198501001234', '123456-X']) assert.equal(checkIdNumber(id), '', id);
+  for (const id of ['', '90101010101', '9010101010101', '901310101010', '900230101010', '90101O101010']) assert.notEqual(checkIdNumber(id), '', id);
+});
+test('a geran file is judged by its contents', () => {
+  assert.equal(geranType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
+  assert.equal(geranType(new TextEncoder().encode('%PDF-1.7')), 'application/pdf');
+  assert.equal(geranType(new TextEncoder().encode('<html><script>')), null);
+  assert.equal(geranType(new Uint8Array()), null);
+});

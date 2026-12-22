@@ -37,9 +37,9 @@ async function call(config: PaymentConfig, action: string, fields: Record<string
   return response.json();
 }
 /** Online banking (FPX) always, DuitNow QR once ToyyibPay has activated it on the account. Never cards. The workshop pays the fees. */
-export async function createBill(config: PaymentConfig, order: { id: string; amount_sen: number; owner_name: string; email: string; phone: string }) {
-  if (config.mode === 'fake') return { billCode: `fake${order.id.replaceAll('-', '')}`, checkoutUrl: `${config.origin}/order/?order=${order.id}&payment=local_test` };
-  const result = await call(config, 'createBill', { userSecretKey: config.secret, categoryCode: config.category, billName: 'ePlate order', billDescription: 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '', ...(config.duitnowQr ? { enableDuitNowQR: '1', chargeDuitNowQR: '0' } : {}) });
+export async function createBill(config: PaymentConfig, order: { id: string; isFee?: boolean; amount_sen: number; owner_name: string; email: string; phone: string }) {
+  if (config.mode === 'fake') return { billCode: `fake${crypto.randomUUID().replaceAll('-', '')}`, checkoutUrl: `${config.origin}/order/?order=${order.id}&payment=local_test` };
+  const result = await call(config, 'createBill', { userSecretKey: config.secret, categoryCode: config.category, billName: order.isFee ? 'ePlate recheck fee' : 'ePlate order', billDescription: order.isFee ? 'eplate.my recheck fee' : 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '', ...(config.duitnowQr ? { enableDuitNowQR: '1', chargeDuitNowQR: '0' } : {}) });
   const billCode: unknown = Array.isArray(result) ? result[0]?.BillCode : null;
   if (typeof billCode !== 'string' || !/^[a-zA-Z0-9]{4,64}$/.test(billCode)) throw new Error('Payment bill creation unconfirmed');
   return { billCode, checkoutUrl: `${config.baseUrl}/${billCode}` };

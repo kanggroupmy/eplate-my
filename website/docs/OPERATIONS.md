@@ -21,8 +21,8 @@ Roles are `admin`, `operator` (everything except corrections and bill recovery) 
 
 ## Daily work
 
-1. An email says a new order is paid. Open it from the link and copy the details into the JPJePlate portal. Each check there costs RM5, even if it fails.
-2. If a detail is wrong, choose "Ask customer to fix details". Otherwise mark it submitted, then ready to book when the plates arrive.
+1. An email says a new order is paid. Open it from the link and compare the geran with the details beside it. Do this before you open the JPJePlate portal: each check there costs RM5, even if it fails.
+2. If a detail is wrong or the photo is unclear, choose "Ask customer to fix details" and say what. If every line matches, copy the details into the portal, tick the lines and mark it submitted. If the portal check fails because of the customer, ask for a fix and tick the RM10 recheck fee. If the mistake is ours, leave it unticked. Later, mark it ready to book when the plates arrive.
 3. Keep fitting times open under "Fitting times you offer".
 4. After fitting, mark the order fitted here and upload the fitting proof in the portal.
 
