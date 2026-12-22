@@ -8,7 +8,7 @@ test('plate slips are caught and real plates pass', () => {
   for (const plate of ['', 'JBC', '1234', 'JB 12345', 'JB-1234']) assert.notEqual(checkPlate(plate), '', plate);
 });
 test('IC and SSM slips are caught and real formats pass', () => {
-  for (const id of ['901010-10-1010', '000229011234', '202001012345', '198501001234', '123456-X']) assert.equal(checkIdNumber(id), '', id);
+  for (const id of ['901010-10-1010', '000229011234', '202001012345', '198501001234', '123456-X', 'JM0123456-X', '001234567-A']) assert.equal(checkIdNumber(id), '', id);
   for (const id of ['', '90101010101', '9010101010101', '901310101010', '900230101010', '90101O101010']) assert.notEqual(checkIdNumber(id), '', id);
 });
 test('a geran file is judged by its contents', () => {

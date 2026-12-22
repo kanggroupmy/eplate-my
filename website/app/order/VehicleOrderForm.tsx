@@ -53,8 +53,10 @@ async function prepare(file: File): Promise<Blob> {
   return result;
 }
 
+/** A sheet of paper with lines, so the box reads as "your document goes here". */
+const Sheet = () => <svg width="44" height="52" viewBox="0 0 44 52" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M28 2H8a6 6 0 0 0-6 6v36a6 6 0 0 0 6 6h28a6 6 0 0 0 6-6V16L28 2Z" /><path d="M28 2v14h14M12 26h20M12 34h20M12 42h11" /></svg>;
 type Page = "geran" | "car" | "owner" | "plate" | "check";
-const TITLES: Record<Page, string> = { geran: "Your VOC (Geran)", car: "Your car", owner: "The owner", plate: "Your plate and phone", check: "Check and pay" };
+const TITLES: Record<Page, string> = { geran: "Upload your VOC (Geran)", car: "Your car", owner: "The owner", plate: "Your plate and phone", check: "Check and pay" };
 const FIELDS: Record<Page, string[]> = { geran: [], car: ["vehicle_registration", "plate_again", "vehicle_brand", "registration_date"], owner: ["owner_name", "owner_id_number", "id_again", "owner_phone"], plate: ["vehicle_registration", "plate_again", "owner_phone"], check: [] };
 /** The JPJePlate portal takes these without spaces or hyphens. */
 const TIDY = ["owner_id_number", "id_again", "owner_phone"];
@@ -145,7 +147,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
   function next(event: FormEvent) {
     event.preventDefault();
     if (page === "geran") {
-      if (!ready) { setGeranProblem(paid ? "Add a photo of your VOC (Geran)." : "Add a photo of your VOC (Geran), or choose “I’ll upload it later”."); return; }
+      if (!ready) { setGeranProblem("Add a photo of your VOC (Geran)."); return; }
       setLater(false);
     }
     const found = check(values), first = FIELDS[page].find((name) => found[name]);
@@ -172,7 +174,8 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
   const picture = preview || (!geran && order?.geran_type && !order.hidden && order.geran_type !== "application/pdf" ? `/api/operations/geran/?id=${order.id}` : "");
   // eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser
   const photo = picture ? <img className="geran" src={picture} alt="Your VOC (Geran)" /> : null;
-  const buttons = <div className="row act">{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : reading !== null ? <button className="btn alt" type="button" onClick={typeInstead}>Type it myself</button> : paid || ready ? null : <button className="btn alt" type="button" disabled={busy} onClick={() => { setGeranProblem(""); setLater(true); setStep(1); }}>I’ll upload it later</button>}<Go busy={busy || reading !== null}>{page === "check" ? button || `Pay RM${price}` : "Continue"}</Go></div>;
+  /* Until there is a file, uploading it is the only thing to do, so that is the only button. */
+  const buttons = page === "geran" && !ready ? null : <div className="row act">{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : reading !== null ? <button className="btn alt" type="button" onClick={typeInstead}>Type it myself</button> : null}<Go busy={busy || reading !== null}>{page === "check" ? button || `Pay RM${price}` : "Continue"}</Go></div>;
   const phone = field("owner_phone", "Mobile number", order?.hidden ? "Leave this empty to keep the number you gave us." : "Don’t use spaces or hyphens.", { type: "tel", autoComplete: "tel", maxLength: 20, placeholder: "0123456789" });
 
   if (picking) return <OrderShell title={picking === "all" ? "What do you need?" : "What do you need to replace?"} item={item}>
@@ -181,18 +184,18 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
   </OrderShell>;
   return <OrderShell item={item} price={price} title={page === "check" && last ? last : page === "geran" && title ? title : TITLES[page]} progress={{ step: before + step + 1, total: before + pages.length }}>
     {step === 0 ? intro : null}
-    {step === 0 && picked !== undefined ? <p className="stop buying"><span><b>{itemTitle(item)}</b><br />RM{price}, {item === "set" ? "installed" : "fitting included"}</span><button className="lk" type="button" onClick={() => setPicking("all")}>Change</button></p> : null}
     {page !== "check" ? <form onSubmit={next} noValidate ref={form}>
       {page === "geran" ? <>
         {reading !== null ? <div className="stop" role="status"><b>Reading your VOC (Geran)…</b><progress max={1} value={reading || undefined} /><span className="small mute">This can take up to half a minute.</span></div> : outcome ? <p className="stop" role="status"><b>{outcome}</b></p> : null}
-        <p>Add a photo or PDF of your VOC (Geran). We’ll fill in your details from it.</p>
+        {ready ? null : <p className="lead">We’ll fill in your details from it.</p>}
         {photo}
         {ready && !picture ? <p className="stop"><b>Your VOC (Geran) is attached.</b></p> : null}
         {preview ? <p>Can you read every word? If not, take a new photo.</p> : null}
-        <label className="upload"><input name="geran" type="file" accept="image/jpeg,image/png,application/pdf" onClick={warmUp} onChange={(event) => void choose(event)} aria-invalid={geranProblem ? true : undefined} aria-describedby="order-geran-note" />{ready ? "Choose a different file" : "Take a photo or choose a file"}</label>
-        <p className={geranProblem ? "err" : "small mute"} id="order-geran-note" role={geranProblem ? "alert" : undefined}>{geranProblem || KEEP_FILE}</p>
+        <label className={ready ? "upload again" : "upload"}><input name="geran" type="file" accept="image/jpeg,image/png,application/pdf" onClick={warmUp} onChange={(event) => void choose(event)} aria-invalid={geranProblem ? true : undefined} aria-describedby="order-geran-note" />
+          {ready ? "Use a different photo or PDF" : <><Sheet /><span className="btn">Add photo or PDF</span><small>{KEEP_FILE}</small></>}</label>
+        <p className="err" id="order-geran-note" role={geranProblem ? "alert" : undefined}>{geranProblem}</p>
+        {paid || ready ? null : <p className="skip">Don’t have it with you? <button className="lk" type="button" disabled={busy} onClick={() => { setGeranProblem(""); setLater(true); setStep(1); }}>Pay now, upload it later</button></p>}
         <p className="small mute">Only you and our staff can see it. We delete it 30 days after your fitting.</p>
-        {paid || ready ? null : <p className="stop"><b>No VOC (Geran) with you?</b><br />You can pay first and upload it later. We order your {itemWords(item).noun} once we have it.</p>}
       </> : null}
       {page === "plate" ? <>
         {field("vehicle_registration", "Plate number", "Exactly as on your car.", { ...plate, placeholder: "JB 2027 J" })}
@@ -224,6 +227,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
       {isConfirmed(privacyFacts) && isConfirmed(refundFacts) ? <p className="small mute" style={{ marginTop: 14 }}>See our <Link href="/privacy/" target="_blank">privacy policy</Link> and <Link href="/refunds/" target="_blank">refund rules</Link>.</p> : null}
       {buttons}
     </form>}
+    {step === 0 && picked !== undefined ? <p className="ordering">{itemTitle(item)}, RM{price} {item === "set" ? "installed" : "with fitting"}<button className="lk" type="button" onClick={() => setPicking("all")}>Change</button></p> : null}
     {after}
   </OrderShell>;
 }

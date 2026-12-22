@@ -1460,6 +1460,33 @@ legend {
   text-align: center;
   cursor: pointer;
 }
+.upload svg {
+  color: var(--mute);
+}
+.upload small {
+  font: 400 15px/1.4 var(--text);
+  text-wrap: balance;
+  color: var(--mute);
+}
+.upload:not(.again) {
+  gap: 20px;
+  padding: 36px 22px 28px;
+}
+.upload.again {
+  min-height: 54px;
+  padding: 12px 22px;
+}
+.skip {
+  margin: 20px 0;
+}
+.ordering {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ordering .lk {
+  margin-left: 10px;
+}
 .upload:hover,
 .upload:focus-within {
   border-color: var(--ink);
