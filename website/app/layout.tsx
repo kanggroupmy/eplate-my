@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { searchOrigin, socialImage } from "@/lib/seo";
+import { PRICE_MYR } from "@/lib/domain";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
     default: "JPJePlate Johor Bahru | eplate.my",
     template: "%s"
   },
-  description: "Order a JPJePlate for your electric car online and have it fitted in Johor Bahru. RM150 per car, installed.",
+  description: `Order a JPJePlate for your electric car online and have it fitted in Johor Bahru. RM${PRICE_MYR} per car, installed.`,
   openGraph: {
     siteName: "eplate.my",
     locale: "en_MY",

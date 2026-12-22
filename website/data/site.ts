@@ -1,4 +1,4 @@
-import { PRICE_MYR, STATUS_LABELS, ORDER_STATUSES } from "@/lib/domain";
+import { PLATE_MYR, PRICE_MYR, STATUS_LABELS, ORDER_STATUSES } from "@/lib/domain";
 const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "60107607333";
 export const site = {
   name: "eplate.my",
@@ -14,7 +14,7 @@ export const site = {
   },
   pricing: {
     packagePrice: PRICE_MYR,
-    officialPlatePrice: 98,
+    officialPlatePrice: PLATE_MYR,
     currency: "MYR"
   },
   bank: {

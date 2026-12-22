@@ -24,7 +24,7 @@ async function paid(db: Db, bill = 'bill1') {
   await transition(db, id, customer, 'payment_pending');
   await reservePayment(db, id, customer);
   await storeBill(db, id, null, bill, 'live');
-  await confirmPayment(db, id, bill, `ref-${bill}`, 15000);
+  await confirmPayment(db, id, bill, `ref-${bill}`, 16800);
   return id;
 }
 async function arrived(db: Db, bill?: string) {
@@ -79,12 +79,12 @@ test('a payment counts once, for the exact bill and amount', async () => {
   assert.equal((await reservePayment(db, id, customer)).created, false);
   await storeBill(db, id, null, 'bill1', 'live');
   await assert.rejects(storeBill(db, id, null, 'bill2', 'live'));
-  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref', 14900));
-  await assert.rejects(confirmPayment(db, id, 'other', 'ref', 15000));
+  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref', 16700));
+  await assert.rejects(confirmPayment(db, id, 'other', 'ref', 16800));
   // ToyyibPay can send the same callback twice at the same moment.
-  const results = await Promise.all([confirmPayment(db, id, 'bill1', 'ref', 15000), confirmPayment(db, id, 'bill1', 'ref', 15000)]);
+  const results = await Promise.all([confirmPayment(db, id, 'bill1', 'ref', 16800), confirmPayment(db, id, 'bill1', 'ref', 16800)]);
   assert.deepEqual(results.map(result => result.duplicate).sort(), [false, true]);
-  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref-2', 15000), /second payment/);
+  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref-2', 16800), /second payment/);
   assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid']);
 });
 test('a payment after cancelling is recorded but does not reopen the order', async () => {
@@ -92,7 +92,7 @@ test('a payment after cancelling is recorded but does not reopen the order', asy
   await transition(db, id, customer, 'payment_pending');
   await reservePayment(db, id, customer); await storeBill(db, id, null, 'bill1', 'live');
   await transition(db, id, customer, 'cancelled');
-  await confirmPayment(db, id, 'bill1', 'ref', 15000);
+  await confirmPayment(db, id, 'bill1', 'ref', 16800);
   assert.equal(await statusOf(db, id), 'cancelled');
   assert.equal((await orderDetail(db, id, true))!.order.payments[0].status, 'verified');
 });
@@ -156,7 +156,7 @@ test('a failed check the customer caused: fix, pay the fee once, back to checkin
   const { payment } = await reservePayment(db, id, customer);
   assert.deepEqual([payment.kind, payment.amount_sen], ['recheck', 1000]);
   await storeBill(db, id, null, 'fee1', 'live');
-  await assert.rejects(confirmPayment(db, id, 'fee1', 'ref-fee', 15000));
+  await assert.rejects(confirmPayment(db, id, 'fee1', 'ref-fee', 16800));
   await confirmPayment(db, id, 'fee1', 'ref-fee', 1000);
   assert.equal((await confirmPayment(db, id, 'fee1', 'ref-fee', 1000)).duplicate, true);
   const order = await getOrder(db, id);

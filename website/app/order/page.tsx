@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import load from "next/dynamic";
+import { PRICE_MYR } from "@/lib/domain";
 
 const OrderApp = load(() => import("./OrderApp").then((module) => module.OrderApp));
 const WhatsAppOrder = load(() => import("./WhatsAppOrder").then((module) => module.WhatsAppOrder));
 
 export const metadata: Metadata = {
   title: "Order your JPJePlate | eplate.my",
-  description: "Order a JPJePlate for your electric car in three short steps. RM150 per car, installed in Johor Bahru.",
+  description: `Order a JPJePlate for your electric car in three short steps. RM${PRICE_MYR} per car, installed in Johor Bahru.`,
   alternates: { canonical: "/order/" },
   robots: { index: false, follow: true }
 };

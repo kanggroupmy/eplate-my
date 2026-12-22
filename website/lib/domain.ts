@@ -2,7 +2,9 @@
 export const ORDER_STATUSES = ['draft','payment_pending','admin_review','details_needed','submitted_to_jpjeplate','in_production','arrived_workshop','appointment_scheduled','installed','cancelled'] as const;
 export type CanonicalOrderStatus = typeof ORDER_STATUSES[number];
 export type AppRole = 'customer' | 'operator' | 'admin' | 'installer';
-export const PRICE_MYR = 150;
+export const PRICE_MYR = 168;
+/** The official plate set, which installers may not mark up. The rest of the price is our service and fitting fee. */
+export const PLATE_MYR = 98;
 /** Our own fee, not a JPJ charge: covers the RM5 check and our time when a check fails because of the customer's details.
  * Customers agree to it before paying. Orders placed before a change agreed to the old amount. */
 export const RECHECK_FEE_MYR = 10;

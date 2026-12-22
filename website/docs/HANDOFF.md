@@ -1,5 +1,7 @@
 # Handoff — current update 11 September 2026
 
+**Price, 22 December 2026:** RM168 per car, approved by the owner (was RM150). It is set once, as `PRICE_MYR` in `lib/domain.ts`; the FAQ shows the split, RM98 official plate plus RM70 service and fitting. The guide's address still ends in `rm150` so that old links and search results keep working. The retired root static pages still say RM150.
+
 ## Public site redesign — 16 December 2026
 
 New design and logo approved by the owner. Public pages, guides and `/order/` were rebuilt; all public URLs are unchanged. Brand spelling on public pages is now `eplate.my`.

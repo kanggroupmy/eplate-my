@@ -1,5 +1,5 @@
 /** Small, dependency-free PDF for an order invoice; contains no identity documents. */
-export function invoicePdf(input: { number: string; orderId: string; registration: string; date: string; amount: string; paid: boolean; workshop: string; address: string }): Uint8Array {
+export function invoicePdf(input: { number: string; orderId: string; registration: string; date: string; items: [description: string, amount: string][]; amount: string; paid: boolean; workshop: string; address: string }): Uint8Array {
   const literal = (value: string) => value.replace(/[^\x20-\x7e]/g, ' ').replace(/[\\()]/g, '\\$&');
   const line = (text: string, x: number, y: number, size = 12) => `BT /F1 ${size} Tf ${x} ${y} Td (${literal(text)}) Tj ET`;
   const title = input.paid ? 'RECEIPT' : 'INVOICE';
@@ -11,8 +11,8 @@ export function invoicePdf(input: { number: string; orderId: string; registratio
     line(`Vehicle: ${input.registration}`, 48, 614),
     line('DESCRIPTION', 48, 552, 11), line('AMOUNT', 438, 552, 11),
     '0.8 G 0.5 w 48 540 m 547 540 l S',
-    line('JPJePlate installed package', 48, 511), line(input.amount, 428, 511),
-    '48 486 m 547 486 l S', line('TOTAL (MYR)', 48, 456, 14), line(input.amount, 428, 456, 14),
+    ...input.items.flatMap(([description, amount], index) => [line(description, 48, 515 - index * 22), line(amount, 428, 515 - index * 22)]),
+    '48 478 m 547 478 l S', line('TOTAL (MYR)', 48, 450, 14), line(input.amount, 428, 450, 14),
     line(input.paid ? 'Payment confirmed.' : 'Payment status is available in your account.', 48, 412),
     line('INSTALLATION LOCATION', 48, 338, 11), line(input.workshop, 48, 313),
     line(input.address.slice(0, 80), 48, 292, 9), line(input.address.slice(80), 48, 271, 9),
