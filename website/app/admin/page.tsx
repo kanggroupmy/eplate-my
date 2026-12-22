@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
-import { OrderApp } from "@/app/order/OrderApp";
-export const metadata: Metadata = { title: "Operations | eplate.my", robots: { index: false, follow: false } };
-export default function AdminPage() { return <main className="section"><h1>Order operations</h1><OrderApp mode="admin"/></main>; }
+import { Suspense } from "react";
+import { StaffApp } from "./StaffApp";
+export const metadata: Metadata = { title: "Orders | eplate.my", robots: { index: false, follow: false } };
+export default function AdminPage() { return <main className="section staff"><Suspense><StaffApp mode="admin" /></Suspense></main>; }

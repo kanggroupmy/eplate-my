@@ -205,3 +205,18 @@ test('history cannot be rewritten', async () => {
   const db = setup(); await paid(db);
   for (const statement of ["UPDATE audit_events SET action='x'", 'DELETE FROM audit_events', 'DELETE FROM order_status_events']) assert.throws(() => db.raw.exec(statement), /immutable/);
 });
+test('staff see what is waiting, booked and paid, and can search the way people type', async () => {
+  const db = setup(), id = await paid(db);
+  const none = { search: '', status: '', limit: 10, offset: 0 }, find = async (search: string) => (await listOrders(db, admin, { ...none, search })).orders.length;
+  let list = await listOrders(db, admin, none);
+  assert.deepEqual([list.open?.map(item => item.id), list.fittings?.length, list.month?.orders], [[id], 0, 1]);
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true }); await transition(db, id, admin, 'arrived_workshop');
+  await bookFitting(db, id, customer, String((await listOrders(db, admin, none)).slots![0].id));
+  list = await listOrders(db, admin, none);
+  assert.deepEqual([list.open?.length, list.fittings?.map(item => item.id), Boolean(list.orders[0].fitting_at)], [0, [id], true]);
+  const [saved] = list.orders, plate = String(saved.vehicle_registration).replace(/ /g, '').toLowerCase(), phone = `0${String(saved.owner_phone).slice(2)}`;
+  for (const search of [plate, phone, `${phone.slice(0, 3)}-${phone.slice(3)}`, id.slice(0, 8).toUpperCase()]) assert.equal(await find(search), 1, search);
+  for (const search of ['%', 'ZZZ', '0000000000']) assert.equal(await find(search), 0, search);
+  const own = await listOrders(db, customer, none);
+  assert.ok(!own.open && !own.fittings && !own.month && !own.slots, 'customers get none of this');
+});

@@ -112,7 +112,7 @@ export function VehicleOrderForm({ order, busy, button, save, before = 0, intro,
   const ready = Boolean(geran || order?.geran_type);
   // eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser
   const photo = picture ? <img className="geran" src={picture} alt="Your geran" /> : null;
-  const buttons = <div className="row" style={{ marginTop: 28 }}>{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : null}<button className="btn" disabled={busy}>{step === 3 ? button : "Continue"}</button></div>;
+  const buttons = <div className="row act">{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : null}<button className="btn" disabled={busy}>{step === 3 ? button : "Continue"}</button></div>;
 
   return <OrderShell title={step === 3 && last ? last : TITLES[step]} progress={{ step: before + step + 1, total: before + 4 }}>
     {step === 0 ? intro : null}
@@ -151,8 +151,4 @@ export function VehicleOrderForm({ order, busy, button, save, before = 0, intro,
     </form>}
     {after}
   </OrderShell>;
-}
-
-export function Facts({ rows }: { rows: (string | undefined)[][] }) {
-  return <dl className="facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }

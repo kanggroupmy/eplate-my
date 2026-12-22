@@ -1544,6 +1544,10 @@ legend {
   background: var(--green);
   border-color: var(--green);
 }
+.tl li.now::before {
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px #d6eadf;
+}
 .tl li:last-child {
   border-color: transparent;
 }
@@ -1568,6 +1572,200 @@ legend {
   .flow aside p.small {
     margin-bottom: 0;
   }
+  /* The plate stays in view as they type, and the next button stays under the thumb. */
+  .flow aside {
+    padding: 14px 16px 10px;
+    border-radius: 22px;
+  }
+  .flow aside .lift {
+    max-width: 260px;
+    margin-inline: auto;
+  }
+  .flow aside p.small {
+    margin: 10px 0 0 !important;
+    font-size: 12px;
+    text-align: center;
+  }
+  .prog {
+    margin-bottom: 24px;
+  }
+  .act {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-wrap: nowrap;
+    margin-inline: -20px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid var(--line);
+  }
+  .act .btn {
+    flex: 1;
+    min-height: 54px;
+    padding-inline: 14px;
+  }
+  .act .btn.alt {
+    flex: 0 1 auto;
+  }
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink);
+}
+.act {
+  margin-top: 28px;
+}
+/* choosing a fitting time: a day, then a time */
+.when fieldset {
+  border: 0;
+  margin: 0 0 22px;
+  padding: 0;
+}
+.when label {
+  position: relative;
+}
+.when input {
+  position: absolute;
+  opacity: 0;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+}
+.days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-inline: -4px;
+  padding: 4px 4px 10px;
+}
+.days label {
+  flex: none;
+}
+.days span {
+  display: grid;
+  justify-items: center;
+  width: 66px;
+  padding: 10px 0;
+  border-radius: 18px;
+  background: #e9ebed;
+  cursor: pointer;
+}
+.days b {
+  font: 500 24px/1.2 var(--disp);
+}
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.times label span,
+.times > button {
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #e9ebed;
+  color: var(--ink);
+  font: 500 16px var(--disp);
+  cursor: pointer;
+}
+.when :checked + span {
+  background: var(--ink);
+  color: #fff;
+}
+.when :focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.when + p {
+  margin: 14px 0 34px;
+}
+.booked {
+  background: var(--deep);
+  color: #fff;
+  border-radius: 26px;
+  padding: 28px;
+  margin-bottom: 14px;
+}
+.booked > b {
+  display: block;
+  font: 500 clamp(44px, 9vw, 64px)/1.1 var(--disp);
+  letter-spacing: -0.035em;
+  margin-bottom: 14px;
+}
+.booked p:first-child {
+  margin: 0;
+  font-size: 20px;
+}
+/* a quiet row that opens */
+.fold {
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid #d9dde0;
+}
+.fold summary {
+  padding: 16px 40px 16px 0;
+  font-size: 17px;
+  border-radius: 0;
+}
+.fold summary::after {
+  right: 8px;
+  top: 21px;
+}
+.fold > div,
+.fold > form {
+  padding-bottom: 20px;
+}
+.fold p {
+  padding: 0;
+  margin-bottom: 14px;
+}
+.step .fold {
+  margin: 20px 0 30px;
+  border-bottom: 1px solid #d9dde0;
+}
+.mine {
+  margin-top: 44px;
+}
+.mine h2 {
+  font-size: 24px;
+  margin-bottom: 14px;
+}
+.mine > button {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 22px;
+  margin-bottom: 8px;
+  align-items: center;
+  border: 0;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--mute);
+  font: 400 16px var(--text);
+  text-align: right;
+  cursor: pointer;
+}
+.mine > button b {
+  color: var(--ink);
+  font: 500 19px var(--disp);
+}
+.mine > button[aria-pressed="true"] {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.mine p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 20px;
 }
 /* content pages */
 .tools {
@@ -1918,6 +2116,370 @@ button:disabled {
 }
 @media (max-width: 980px) {
   .sh .btn i {
+    display: none;
+  }
+}
+/* staff pages: the public menu and footer would only be in the way */
+body:has(.staff) .sf,
+body:has(.staff) .sh .menu,
+body:has(.staff) .sh .btn,
+body:has(.staff) .sh .mbtn {
+  display: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.staff h1 {
+  font-size: clamp(36px, 4.4vw, 52px);
+}
+.gate {
+  max-width: 560px;
+}
+.gate h1 {
+  margin-bottom: 28px;
+}
+.staff .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-bottom: 22px;
+}
+.staff .top p {
+  margin: 0;
+}
+.staff .top > p:last-child {
+  margin-left: auto;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -20px 30px;
+  padding: 4px 20px;
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--ink);
+  font: 500 16px var(--disp);
+  cursor: pointer;
+}
+.tabs button[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+.tabs i,
+.group h2 i {
+  font: 500 14px/24px var(--text);
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 99px;
+  text-align: center;
+  background: var(--lime);
+  color: #000;
+}
+.toast {
+  position: sticky;
+  top: 84px;
+  z-index: 3;
+}
+.group {
+  margin-bottom: 38px;
+}
+.group h2,
+.day h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.group h2 i {
+  background: #e9ebed;
+}
+.group > p {
+  margin: 6px 0 0;
+}
+.rows {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.rows button {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 22px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--ink);
+  font: 400 16px/1.35 var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.rows button:hover,
+.orders tbody tr:hover {
+  background: #e9ebed;
+}
+.rows b {
+  font: 500 20px var(--disp);
+}
+.rows small,
+.fact small {
+  color: var(--mute);
+  font-size: 14px;
+}
+.empty {
+  color: var(--mute);
+  border: 1px dashed #c9cfd3;
+  border-radius: 18px;
+  padding: 18px 22px;
+  margin: 14px 0 0;
+  max-width: none;
+}
+.day {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.day header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+.day header p {
+  margin: 0;
+}
+.day details {
+  background: none;
+}
+.day summary {
+  padding: 12px 40px 6px 0;
+  font-size: 16px;
+}
+.day summary::after {
+  top: 14px;
+  right: 8px;
+}
+.day details p {
+  padding: 0;
+  margin: 6px 0 14px;
+}
+.day .btn {
+  margin-top: 14px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px auto;
+  gap: 10px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+.filters .btn {
+  min-height: 52px;
+}
+.orders {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.orders th {
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--mute);
+  font: 500 14px var(--text);
+}
+.orders td {
+  padding: 15px 12px;
+  border-top: 1px solid var(--line);
+}
+.orders tbody tr {
+  cursor: pointer;
+}
+.orders .lk {
+  font-size: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pill {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: #e9ebed;
+  font: 500 14px/1.3 var(--text);
+  white-space: nowrap;
+}
+.pill.admin_review {
+  background: var(--lime);
+}
+.pill.details_needed {
+  background: #fbe9e7;
+  color: #8c1d18;
+}
+.pill.appointment_scheduled,
+.pill.arrived_workshop {
+  background: #dcebf9;
+}
+.pill.installed {
+  background: #d6eadf;
+  color: var(--deep);
+}
+.pages {
+  margin-top: 20px;
+}
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.split > .panel {
+  height: 100%;
+  margin: 0;
+}
+.split + * {
+  margin-top: 14px;
+}
+.check .split {
+  gap: 32px;
+}
+.panel.plain {
+  background: none;
+  padding-block: 0;
+}
+.panel.plain > .fold:last-child {
+  border-bottom: 1px solid #d9dde0;
+}
+.next form {
+  margin-top: 6px;
+}
+.next .fold {
+  margin-top: 18px;
+}
+.next .fold + .fold {
+  margin-top: 0;
+}
+.paper {
+  display: block;
+  position: sticky;
+  top: 96px;
+}
+.paper img {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+}
+.paper span {
+  display: inline-block;
+  margin-top: 10px;
+}
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  border-bottom: 1px solid #d9dde0;
+}
+.fact p {
+  flex: 1;
+  margin: 0;
+  font: 500 18px/1.35 var(--disp);
+  overflow-wrap: anywhere;
+}
+.fact small {
+  display: block;
+  font-family: var(--text);
+}
+.fact input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.panel button.copy {
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 15px;
+}
+.check .btn {
+  width: 100%;
+  margin-top: 20px;
+  min-height: 54px;
+}
+@media (max-width: 860px) {
+  .split,
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filters {
+    gap: 0;
+  }
+  .paper {
+    position: static;
+  }
+  .tabs {
+    gap: 4px;
+  }
+  .tabs button {
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .rows button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rows span {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .staff .top > p:last-child {
+    margin-left: 0;
+    width: 100%;
+  }
+  .orders thead {
+    display: none;
+  }
+  .orders tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .orders td {
+    border: 0;
+    padding: 0;
+  }
+  .orders td:nth-child(2),
+  .orders td:nth-child(3),
+  .orders td:nth-child(5) {
+    grid-column: 1;
+    color: var(--mute);
+  }
+  .orders td:nth-child(4) {
+    grid-area: 1/2;
+  }
+  .orders td:nth-child(6) {
+    grid-area: 2/2;
+    text-align: right;
+    color: var(--mute);
+  }
+  .orders td:empty {
     display: none;
   }
 }

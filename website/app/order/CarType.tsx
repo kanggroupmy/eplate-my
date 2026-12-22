@@ -13,7 +13,7 @@ export function CarType({ value, choose }: { value: string; choose: (type: strin
     <fieldset className="pick"><legend style={{ fontSize: 20, marginBottom: 16 }}>What type of car is it?</legend>
       {TYPES.map(([key, title]) => <label key={key}><input type="radio" name="type" value={key} checked={type === key} onChange={() => { setType(key); setError(""); }} />{title}</label>)}
       {error ? <p className="err" role="alert">{error}</p> : null}</fieldset>
-    <button className="btn" type="submit">Continue</button>
+    <div className="row act"><button className="btn" type="submit">Continue</button></div>
   </form>;
 }
 

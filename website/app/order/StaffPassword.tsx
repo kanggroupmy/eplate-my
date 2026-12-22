@@ -28,9 +28,9 @@ export function StaffPassword({ done, signOut }: { done: () => void; signOut: ()
 
 export function ChangePassword() {
   const [saved, setSaved] = useState(false);
-  return <section className="panel"><details><summary>Change your password</summary>
+  return <section className="panel"><h2>Password</h2><details className="fold"><summary>Change your password</summary><div>
     {saved ? <p role="status">Password changed. Other devices must enter the new one.</p> : <PasswordForm first change button="Change password" done={() => setSaved(true)} />}
-  </details></section>;
+  </div></details></section>;
 }
 
 function PasswordForm({ first, change, button, done }: { first?: boolean; change?: boolean; button: string; done: () => void }) {
