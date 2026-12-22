@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { landingPages } from "@/data/pages";
+import { isConfirmed, privacyFacts, refundFacts } from "@/data/policies";
 import { site, whatsappLink } from "@/data/site";
 import { Wordmark } from "./Wordmark";
 
@@ -13,7 +14,7 @@ export function Footer() {
         <p>© 2026 {site.workshop.name}</p></div>
       <div><b>Order</b><Link href="/order/">Order my plate</Link>{links("service")}</div>
       <div><b>Areas we serve</b>{links("area")}</div>
-      <div><b>Help</b><a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a><Link href="/blog/">Guides</Link><Link href="/#faq">Questions</Link><Link href="/#workshop">Workshop and hours</Link></div>
+      <div><b>Help</b><a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a><Link href="/blog/">Guides</Link><Link href="/#faq">Questions</Link><Link href="/#workshop">Workshop and hours</Link>{isConfirmed(privacyFacts) ? <Link href="/privacy/">Privacy policy</Link> : null}{isConfirmed(refundFacts) ? <Link href="/refunds/">Cancellations and refunds</Link> : null}</div>
     </div></footer>
   );
 }

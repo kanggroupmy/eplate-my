@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GuideCards, OrderButtons } from "@/components/Guides";
 import { JsonLd } from "@/components/JsonLd";
 import { Plate } from "@/components/plate/Plate";
+import { getPolicy, policies } from "@/components/policies";
 import { getBlogPost, type BlogPost } from "@/data/blog";
 import { getLandingPage, landingPages } from "@/data/pages";
 import { site, whatsappLink } from "@/data/site";
@@ -15,17 +16,23 @@ export const dynamicParams = false;
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
-  return landingPages.map((page) => ({ slug: page.slug }));
+  return [...landingPages, ...policies].map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const page = getLandingPage((await params).slug);
+  const { slug } = await params;
+  const policy = getPolicy(slug);
+  if (policy) return { ...pageMetadata(`${policy.title} | eplate.my`, policy.description, `/${slug}/`), ...(policy.draft ? { robots: { index: false, follow: false } } : {}) };
+  const page = getLandingPage(slug);
   if (!page) return {};
   return pageMetadata(page.title, page.description, `/${page.slug}/`);
 }
 
 export default async function LandingPage({ params }: Props) {
-  const page = getLandingPage((await params).slug);
+  const { slug } = await params;
+  const policy = getPolicy(slug);
+  if (policy) return <policy.Page />;
+  const page = getLandingPage(slug);
   if (!page) notFound();
   const guides = page.guides.map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
 

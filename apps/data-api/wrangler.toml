@@ -1,0 +1,17 @@
+# Private data service for the eplate.my order system. Nothing is created on Cloudflare yet: see README.md.
+name = "eplate-data-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://eplate.my"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eplate-orders"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[triggers]
+crons = ["*/5 * * * *"]

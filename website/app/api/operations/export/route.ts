@@ -1,23 +1,14 @@
-import { requireOperations, OperationError, operationFailure, orderFilters, orderListQuery } from '@/lib/operations';
-import { csvCell } from '@/lib/operations-upload';
+import { requireOperations, isStaff, OperationError, operationFailure, orderFilters } from '@/lib/operations';
+import { auditOnly, listOrders } from '@/lib/orders';
+import { csvCell } from '@/lib/format';
+const LIMIT = 1000;
 export async function GET(request: Request) {
-    try {
-        const context = await requireOperations();
-        if (!['admin', 'operator'].includes(context.role))
-            throw new OperationError('Access denied.', 403);
-        const url = new URL(request.url);
-        url.searchParams.delete('id');
-        const rows: string[] = ['Order ID,Plate,Owner,Email,WhatsApp,Status,Created'];
-        const { search, status } = orderFilters(url);
-        const { query } = await orderListQuery(context, search, status);
-        const { data, count, error } = await query.limit(1000);
-        if (error) throw new OperationError('Export unavailable.', 503);
-        const total = count || 0;
-        for (const o of data || []) rows.push([o.id, o.vehicle_registration, o.owner_name, o.customers?.email, o.customers?.whatsapp_phone, o.status, o.created_at].map(csvCell).join(','));
-        await context.admin.from('audit_events').insert({ actor_id: context.user.id, action: 'orders_csv_export', details: { rows: rows.length - 1, truncated: total > 1000 } });
-        return new Response('\ufeff' + rows.join('\r\n'), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="eplate-orders-first-1000.csv"', 'Cache-Control': 'private, no-store' } });
-    }
-    catch (error) {
-        return operationFailure(error);
-    }
+  try {
+    const context = await requireOperations();
+    if (!isStaff(context)) throw new OperationError('Access denied.', 403);
+    const { orders, count } = await listOrders(context.db, context.actor, { ...orderFilters(new URL(request.url)), limit: LIMIT, offset: 0 });
+    const rows = orders.map(order => [order.id, order.vehicle_registration, order.owner_name, order.email, order.owner_phone, order.status, order.created_at].map(csvCell).join(','));
+    await context.db.batch([auditOnly(null, context.user.id, 'orders_csv_export', { rows: rows.length, truncated: count > LIMIT })]);
+    return new Response('\ufeff' + ['Order ID,Plate,Owner,Email,Phone,Status,Created', ...rows].join('\r\n'), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="eplate-orders-first-1000.csv"', 'Cache-Control': 'private, no-store' } });
+  } catch (error) { return operationFailure(error); }
 }

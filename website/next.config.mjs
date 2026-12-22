@@ -1,9 +1,3 @@
-// Fail the build before a privileged Supabase credential can enter browser bundles.
-const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-let privileged = publicKey.startsWith('sb_secret_');
-try { privileged ||= JSON.parse(Buffer.from(publicKey.split('.')[1] || '', 'base64url').toString()).role === 'service_role'; } catch { /* Publishable keys are not JWTs. */ }
-if (privileged) throw new Error('A privileged credential was assigned to the public Supabase key variable.');
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   trailingSlash: true,

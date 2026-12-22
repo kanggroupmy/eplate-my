@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { testDb } from './sqlite.ts';
+import type { Db } from '../lib/db.ts';
+import { addNote, addSlot, bookFitting, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft, storeBill, transition, type Actor } from '../lib/orders.ts';
+
+const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
+const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true };
+function setup() {
+  const db = testDb();
+  for (const id of ['c1', 'c2', 'a1', 'i1']) db.raw.prepare("INSERT INTO users(id,email,created_at) VALUES(?,?,'2026-01-01')").run(id, `${id}@example.test`);
+  return db;
+}
+const events = (db: ReturnType<typeof testDb>, id: string) => db.raw.prepare('SELECT event FROM notification_outbox WHERE order_id=? ORDER BY rowid').all(id).map(row => row.event);
+const statusOf = async (db: Db, id: string) => (await getOrder(db, id))?.status;
+async function paid(db: Db, bill = 'bill1') {
+  const { id } = await saveDraft(db, customer, null, { ...details, vehicle_registration: `JB${bill.replace(/\D/g, '')}` });
+  await transition(db, id, customer, 'payment_pending');
+  await reservePayment(db, id, customer);
+  await storeBill(db, id, null, bill, 'live');
+  await confirmPayment(db, id, bill, `ref-${bill}`, 15000);
+  return id;
+}
+async function arrived(db: Db, bill?: string) {
+  const id = await paid(db, bill);
+  await transition(db, id, admin, 'submitted_to_jpjeplate');
+  await transition(db, id, admin, 'arrived_workshop');
+  return id;
+}
+const soon = (hours = 48) => new Date(Date.now() + hours * 3600000).toISOString();
+
+test('a full order: details, payment, plates, fitting', async () => {
+  const db = setup(), id = await paid(db);
+  assert.equal(await statusOf(db, id), 'admin_review');
+  await transition(db, id, admin, 'submitted_to_jpjeplate');
+  await transition(db, id, admin, 'in_production');
+  await transition(db, id, admin, 'arrived_workshop');
+  await addSlot(db, admin, soon(), 1);
+  const slot = (await orderDetail(db, id, false))!.slots[0];
+  await bookFitting(db, id, customer, String(slot.id));
+  await assert.rejects(markFitted(db, id, installer, false, ''), /match/);
+  await markFitted(db, id, installer, true, 'Done');
+  assert.equal(await statusOf(db, id), 'installed');
+  assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid', 'submitted_for_production', 'plate_arrived', 'appointment_confirmed', 'staff_fitting_booked', 'installation_completed']);
+  assert.equal((await orderDetail(db, id, false))!.order.invoices.length, 1);
+  const replacement = await requestReplacement(db, id, customer);
+  assert.deepEqual(await requestReplacement(db, id, customer), replacement);
+});
+test('details are cleaned and checked as the JPJePlate portal needs them', () => {
+  assert.deepEqual(readDetails(details), { plate: 'JB 2026 J', brand: 'BYD', registered: '2026-01-31', owner: 'Test Owner', phone: '60123456789', idNumber: '901010101010' });
+  assert.equal(readDetails({ ...details, owner_id_number: '123456-X' }).idNumber, '123456X');
+  const bad = { vehicle_registration: 'JB<1>', vehicle_brand: '', registration_date: '2999-01-01', owner_name: 'A', owner_phone: '12345', owner_id_number: '90101010101', details_confirmed: false };
+  for (const [field, value] of Object.entries(bad)) assert.throws(() => readDetails({ ...details, [field]: value }), OrderError, field);
+});
+test('customers cannot touch each other’s orders, skip payment or do staff steps', async () => {
+  const db = setup(), { id } = await saveDraft(db, customer, null, details);
+  await assert.rejects(saveDraft(db, stranger, id, details));
+  await assert.rejects(transition(db, id, stranger, 'cancelled'));
+  await transition(db, id, customer, 'payment_pending');
+  for (const actor of [customer, admin]) await assert.rejects(transition(db, id, actor, 'admin_review'));
+  await assert.rejects(transition(db, id, admin, 'installed', 'A long enough reason', true), /not been paid/);
+  await assert.rejects(addNote(db, id, customer, 'Hi', true));
+  await assert.rejects(addSlot(db, customer, soon(), 1));
+  await assert.rejects(listOrders(db, installer, { search: '', status: '', limit: 10, offset: 0 }));
+  assert.equal((await listOrders(db, stranger, { search: '', status: '', limit: 10, offset: 0 })).count, 0);
+  assert.equal((await listOrders(db, customer, { search: '', status: '', limit: 10, offset: 0 })).count, 1);
+});
+test('a payment counts once, for the exact bill and amount', async () => {
+  const db = setup(), { id } = await saveDraft(db, customer, null, details);
+  await transition(db, id, customer, 'payment_pending');
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  assert.equal((await reservePayment(db, id, customer)).created, false);
+  await storeBill(db, id, null, 'bill1', 'live');
+  await assert.rejects(storeBill(db, id, null, 'bill2', 'live'));
+  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref', 14900));
+  await assert.rejects(confirmPayment(db, id, 'other', 'ref', 15000));
+  // ToyyibPay can send the same callback twice at the same moment.
+  const results = await Promise.all([confirmPayment(db, id, 'bill1', 'ref', 15000), confirmPayment(db, id, 'bill1', 'ref', 15000)]);
+  assert.deepEqual(results.map(result => result.duplicate).sort(), [false, true]);
+  await assert.rejects(confirmPayment(db, id, 'bill1', 'ref-2', 15000), /second payment/);
+  assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid']);
+});
+test('a payment after cancelling is recorded but does not reopen the order', async () => {
+  const db = setup(), { id } = await saveDraft(db, customer, null, details);
+  await transition(db, id, customer, 'payment_pending');
+  await reservePayment(db, id, customer); await storeBill(db, id, null, 'bill1', 'live');
+  await transition(db, id, customer, 'cancelled');
+  await confirmPayment(db, id, 'bill1', 'ref', 15000);
+  assert.equal(await statusOf(db, id), 'cancelled');
+  assert.equal((await orderDetail(db, id, true))!.order.payments[0].status, 'verified');
+});
+test('staff ask for a fix, the customer sends it back without paying again', async () => {
+  const db = setup(), id = await paid(db);
+  await assert.rejects(saveDraft(db, customer, id, details), OrderError, 'locked while being checked');
+  await assert.rejects(transition(db, id, admin, 'details_needed'), /fix/);
+  await transition(db, id, admin, 'details_needed', 'IC number does not match');
+  await saveDraft(db, customer, id, { ...details, owner_id_number: '911111111111' });
+  await transition(db, id, customer, 'admin_review');
+  assert.equal((await getOrder(db, id))?.owner_id_number, '911111111111');
+  assert.deepEqual(events(db, id).slice(-2), ['details_needed', 'staff_details_updated']);
+});
+test('two quick saves make one order, and clashing changes do not lose either', async () => {
+  const db = setup();
+  const [first, second] = await Promise.all([saveDraft(db, customer, null, details), saveDraft(db, customer, null, details)]);
+  assert.equal(first.id, second.id);
+  await Promise.all([addNote(db, first.id, admin, 'One', false), addNote(db, first.id, admin, 'Two', true), addNote(db, first.id, admin, 'Three', false)]);
+  assert.equal((await orderDetail(db, first.id, true))!.notes.length, 3);
+  assert.deepEqual((await orderDetail(db, first.id, false))!.notes.map(note => note.note), ['Two']);
+});
+test('a fitting time cannot be overbooked, and changing it frees the old one', async () => {
+  const db = setup(), one = await arrived(db, 'bill1'), two = await arrived(db, 'bill2');
+  await addSlot(db, admin, soon(48), 1); await addSlot(db, admin, soon(72), 1);
+  const [a, b] = (await orderDetail(db, one, false))!.slots.map(slot => String(slot.id));
+  const results = await Promise.allSettled([bookFitting(db, one, customer, a), bookFitting(db, two, customer, a)]);
+  assert.deepEqual(results.map(result => result.status).sort(), ['fulfilled', 'rejected']);
+  const [winner, loser] = results[0].status === 'fulfilled' ? [one, two] : [two, one];
+  await bookFitting(db, winner, customer, b);
+  await bookFitting(db, loser, customer, a);
+  await assert.rejects(bookFitting(db, loser, customer, b));
+  await closeSlot(db, admin, a);
+  await assert.rejects(bookFitting(db, winner, customer, a));
+});
+test('installers find only exact plates and never see IC numbers or contacts', async () => {
+  const db = setup(), id = await arrived(db, 'bill77');
+  assert.equal((await findForInstaller(db, 'JB7')).length, 0);
+  assert.equal((await findForInstaller(db, 'jb 77')).length, 1);
+  const seen = JSON.stringify([await findForInstaller(db, 'JB77'), await orderForInstaller(db, (await getOrder(db, id))!)]);
+  for (const secret of ['901010101010', '60123456789', 'example.test']) assert.ok(!seen.includes(secret), secret);
+  // Lists, exports and search results leave the IC number out too.
+  assert.ok(!JSON.stringify(await listOrders(db, admin, { search: '', status: '', limit: 10, offset: 0 })).includes('901010101010'));
+});
+test('history cannot be rewritten', async () => {
+  const db = setup(); await paid(db);
+  for (const statement of ["UPDATE audit_events SET action='x'", 'DELETE FROM audit_events', 'DELETE FROM order_status_events']) assert.throws(() => db.raw.exec(statement), /immutable/);
+});

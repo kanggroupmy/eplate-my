@@ -1,8 +1,11 @@
 import { boundedBody } from '@/lib/security';
 import { authorizeOrder, OperationError, operationFailure, requireOperations, requireUuid } from '@/lib/operations';
-import { paymentConfig, reconcileBill, amountSen } from '@/lib/providers/toyyibpay';
+import { paymentConfig, reconcileBill } from '@/lib/providers/toyyibpay';
 import { settlePayment } from '@/lib/providers/settlement';
+import { reservePayment, storeBill } from '@/lib/orders';
+import { dispatchSoon } from '@/lib/notifications';
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 export async function POST(request: Request) {
   try {
     const context = await requireOperations(request);
@@ -14,12 +17,13 @@ export async function POST(request: Request) {
     if (billCode !== undefined && billCode !== '') {
       if (context.role !== 'admin' || typeof billCode !== 'string' || !/^[a-zA-Z0-9]{4,64}$/.test(billCode)) throw new OperationError('An administrator must provide a valid bill reference.', 403);
       const config = paymentConfig();
-      const verified = await reconcileBill(config, billCode, id, amountSen(order.package_price));
+      const verified = await reconcileBill(config, billCode, id, order.price_sen);
       if (!verified) throw new OperationError('No matching successful payment found. Check the merchant record.', 409);
-      const stored = await context.admin.rpc('eplate_payment_bill', { p_order: id, p_bill: billCode, p_amount: order.package_price, p_provider: 'toyyibpay', p_environment: config.mode });
-      if (stored.error) throw new OperationError('Unable to recover this payment reference. Check the existing reservation.', 409);
-      await context.admin.from('audit_events').insert({ order_id: id, actor_id: context.user.id, action: 'payment_bill_recovered', details: { provider_bill_id: billCode } });
+      await reservePayment(context.db, id, context.actor).catch(() => undefined);
+      await storeBill(context.db, id, context.user.id, billCode, config.mode);
     }
-    return Response.json(await settlePayment(id));
+    const settled = await settlePayment(id);
+    dispatchSoon();
+    return Response.json(settled);
   } catch (error) { return operationFailure(error); }
 }

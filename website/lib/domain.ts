@@ -1,11 +1,21 @@
 /** Canonical lifecycle. Monetary amounts sent to providers are integer sen. */
-export const ORDER_STATUSES = ['draft','docs_pending','payment_pending','payment_review','payment_confirmed','admin_review','submitted_to_jpjeplate','in_production','arrived_workshop','appointment_scheduled','installation_proof_pending','installed','rejected','cancelled'] as const;
+export const ORDER_STATUSES = ['draft','payment_pending','admin_review','details_needed','submitted_to_jpjeplate','in_production','arrived_workshop','appointment_scheduled','installed','cancelled'] as const;
 export type CanonicalOrderStatus = typeof ORDER_STATUSES[number];
 export type AppRole = 'customer' | 'operator' | 'admin' | 'installer';
 export const PRICE_MYR = 150;
 export const CURRENCY = 'MYR';
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
-export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Draft',docs_pending:'Documents required',payment_pending:'Payment required',payment_review:'Payment being checked',payment_confirmed:'Payment confirmed',admin_review:'Order under review',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'In production',arrived_workshop:'Ready for appointment',appointment_scheduled:'Appointment confirmed',installation_proof_pending:'Installation in progress',installed:'Installation completed',rejected:'Action required',cancelled:'Cancelled'};
-export const TRANSITIONS: Record<CanonicalOrderStatus, readonly CanonicalOrderStatus[]> = {draft:['docs_pending','cancelled'],docs_pending:['payment_pending','admin_review','rejected','cancelled'],payment_pending:['payment_review','payment_confirmed','cancelled'],payment_review:['payment_confirmed','cancelled'],payment_confirmed:['admin_review'],admin_review:['submitted_to_jpjeplate','docs_pending','rejected','cancelled'],submitted_to_jpjeplate:['in_production'],in_production:['arrived_workshop'],arrived_workshop:['appointment_scheduled'],appointment_scheduled:['installation_proof_pending'],installation_proof_pending:['installed'],installed:[],rejected:['docs_pending','cancelled'],cancelled:[]};
-export function canTransition(from: CanonicalOrderStatus,to: CanonicalOrderStatus,role:AppRole):boolean { return TRANSITIONS[from].includes(to) && (role==='admin'||role==='operator'||(role==='customer'&&['draft','docs_pending','rejected'].includes(from)&&['docs_pending','payment_pending','admin_review','cancelled'].includes(to))||(role==='customer'&&((from==='arrived_workshop'&&to==='appointment_scheduled')||(['payment_pending','payment_review'].includes(from)&&to==='cancelled')))||(role==='installer'&&['installation_proof_pending','installed'].includes(to))); }
+export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Not finished',payment_pending:'Waiting for payment',admin_review:'Paid, being checked',details_needed:'Details need fixing',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'Plates being made',arrived_workshop:'Ready to book fitting',appointment_scheduled:'Fitting booked',installed:'Fitted',cancelled:'Cancelled'};
+export const TRANSITIONS: Record<CanonicalOrderStatus, readonly CanonicalOrderStatus[]> = {draft:['payment_pending','cancelled'],payment_pending:['admin_review','cancelled'],admin_review:['submitted_to_jpjeplate','details_needed','cancelled'],details_needed:['admin_review','cancelled'],submitted_to_jpjeplate:['in_production','arrived_workshop'],in_production:['arrived_workshop'],arrived_workshop:['appointment_scheduled'],appointment_scheduled:['installed'],installed:[],cancelled:[]};
+/** Steps a customer or installer can take. Staff can take any step in TRANSITIONS. Only ToyyibPay can mark an order paid. */
+const ALLOWED: Partial<Record<AppRole, Partial<Record<CanonicalOrderStatus, readonly CanonicalOrderStatus[]>>>> = {
+  customer: { draft: ['payment_pending', 'cancelled'], payment_pending: ['cancelled'], details_needed: ['admin_review'], arrived_workshop: ['appointment_scheduled'] },
+  installer: { appointment_scheduled: ['installed'] }
+};
+export function canTransition(from: CanonicalOrderStatus, to: CanonicalOrderStatus, role: AppRole): boolean {
+  if (from === 'payment_pending' && to === 'admin_review') return false;
+  return role === 'admin' || role === 'operator' ? TRANSITIONS[from].includes(to) : ALLOWED[role]?.[from]?.includes(to) ?? false;
+}
+/** Details can be changed until the order is being checked. */
+export const EDITABLE: readonly CanonicalOrderStatus[] = ['draft', 'payment_pending', 'details_needed'];
 export const formatMYR = (value:number) => new Intl.NumberFormat('en-MY',{style:'currency',currency:CURRENCY}).format(value);

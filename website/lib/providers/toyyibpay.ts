@@ -1,20 +1,20 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export type PaymentConfig = { mode: 'live' | 'sandbox' | 'fake'; baseUrl: string; secret: string; category: string; origin: string };
+export type PaymentConfig = { mode: 'live' | 'sandbox' | 'fake'; baseUrl: string; secret: string; category: string; origin: string; duitnowQr: boolean };
 export function paymentConfig(env: Record<string, string | undefined> = process.env): PaymentConfig {
   const mode = env.PAYMENT_PROVIDER_MODE || 'live';
   if (!['live', 'sandbox', 'fake'].includes(mode)) throw new Error('Invalid payment mode');
   const isolatedPreview = env.VERCEL_ENV === 'preview' && env.APP_ENV === 'sandbox'
-    && !!env.SANDBOX_SUPABASE_URL && !!env.PRODUCTION_SUPABASE_URL
-    && env.NEXT_PUBLIC_SUPABASE_URL === env.SANDBOX_SUPABASE_URL
-    && env.SANDBOX_SUPABASE_URL !== env.PRODUCTION_SUPABASE_URL;
+    && !!env.SANDBOX_DATA_API_URL && !!env.PRODUCTION_DATA_API_URL
+    && env.DATA_API_URL === env.SANDBOX_DATA_API_URL
+    && env.SANDBOX_DATA_API_URL !== env.PRODUCTION_DATA_API_URL;
   if (mode !== 'live' && (env.VERCEL_ENV === 'production' || (env.NODE_ENV === 'production' && !(mode === 'sandbox' && isolatedPreview)))) throw new Error('Test payments forbidden in production');
   if (env.APP_ENV === 'sandbox' && (mode !== 'sandbox' || !isolatedPreview)) throw new Error('Sandbox requires an isolated preview');
   if (mode === 'fake' && env.ALLOW_LOCAL_FAKE_PROVIDERS !== 'true') throw new Error('Fake providers require explicit local flag');
   const origin = new URL(env.APP_URL || env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
   if (mode === 'live' && origin.protocol !== 'https:') throw new Error('Live payments require HTTPS');
   if (mode !== 'fake' && (!env.TOYYIBPAY_SECRET_KEY || !env.TOYYIBPAY_CATEGORY_CODE)) throw new Error('Payment configuration unavailable');
-  return { mode: mode as PaymentConfig['mode'], baseUrl: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com', secret: env.TOYYIBPAY_SECRET_KEY || '', category: env.TOYYIBPAY_CATEGORY_CODE || '', origin: origin.origin };
+  return { mode: mode as PaymentConfig['mode'], baseUrl: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com', secret: env.TOYYIBPAY_SECRET_KEY || '', category: env.TOYYIBPAY_CATEGORY_CODE || '', origin: origin.origin, duitnowQr: env.TOYYIBPAY_DUITNOW_QR === 'true' };
 }
 export function amountSen(value: unknown): number {
   if (typeof value !== 'string' && typeof value !== 'number') throw new Error('Invalid amount');
@@ -36,9 +36,10 @@ async function call(config: PaymentConfig, action: string, fields: Record<string
   if (!response.ok) throw new Error('Payment provider unavailable');
   return response.json();
 }
+/** Online banking (FPX) always, DuitNow QR once ToyyibPay has activated it on the account. Never cards. The workshop pays the fees. */
 export async function createBill(config: PaymentConfig, order: { id: string; amount_sen: number; owner_name: string; email: string; phone: string }) {
   if (config.mode === 'fake') return { billCode: `fake${order.id.replaceAll('-', '')}`, checkoutUrl: `${config.origin}/order/?order=${order.id}&payment=local_test` };
-  const result = await call(config, 'createBill', { userSecretKey: config.secret, categoryCode: config.category, billName: 'ePlate order', billDescription: 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '' });
+  const result = await call(config, 'createBill', { userSecretKey: config.secret, categoryCode: config.category, billName: 'ePlate order', billDescription: 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '', ...(config.duitnowQr ? { enableDuitNowQR: '1', chargeDuitNowQR: '0' } : {}) });
   const billCode: unknown = Array.isArray(result) ? result[0]?.BillCode : null;
   if (typeof billCode !== 'string' || !/^[a-zA-Z0-9]{4,64}$/.test(billCode)) throw new Error('Payment bill creation unconfirmed');
   return { billCode, checkoutUrl: `${config.baseUrl}/${billCode}` };
