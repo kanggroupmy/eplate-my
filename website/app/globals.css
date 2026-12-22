@@ -1909,6 +1909,10 @@ button:disabled {
   margin: 14px 0;
   max-width: none;
 }
+.notice.failed {
+  background: #fbe9e7;
+  color: #8c1d18;
+}
 .sh .btn i {
   font-style: normal;
 }

@@ -49,6 +49,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   const [selected, setSelected] = useState(initialId);
   const [signedOut, setSignedOut] = useState(false);
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
@@ -68,7 +69,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
       else if (mode === "customer" && orders.role === "customer" && orders.orders[0] && !another) setSelected(orders.orders[0].id);
     } catch (error) {
       if (error instanceof SignedOut) setSignedOut(true);
-      else { setMessage(error instanceof Error ? error.message : "Unable to load orders."); setList((current) => current || { role: "customer", orders: [], count: 0 }); }
+      else { setFailed(true); setMessage(error instanceof Error ? error.message : "Unable to load orders."); setList((current) => current || { role: "customer", orders: [], count: 0 }); }
     }
   }, [search, status, page, selected, mode, another]);
   useEffect(() => { void load(); }, [load]);
@@ -82,9 +83,9 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   }, [confirming, load]);
 
   async function run(work: () => Promise<unknown>, done = "Saved.") {
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setFailed(false);
     try { await work(); setMessage(done); await load(); }
-    catch (error) { if (error instanceof SignedOut) setSignedOut(true); else setMessage(error instanceof Error ? error.message : "Please try again."); }
+    catch (error) { if (error instanceof SignedOut) setSignedOut(true); else { setFailed(true); setMessage(error instanceof Error ? error.message : "Please try again."); } }
     finally { setBusy(false); }
   }
 
@@ -111,7 +112,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   }, editing?.status === "details_needed" && !editing.recheck_fee_sen ? "Thank you. We will check your details again." : "Opening ToyyibPay…");
 
   const signOut = <p><button className="btn-light" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>;
-  const notice = <p role="status" aria-live="polite" className={message ? "notice" : undefined}>{message}</p>;
+  const notice = <p role="status" aria-live="polite" className={message ? `notice${failed ? " failed" : ""}` : undefined}>{message}</p>;
   const payment = order && role !== "installer" && (order.payments?.length || staff) ? <section className="panel">
       <h3>Payment</h3>
       {order.payments?.map((payment) => <p key={payment.id}>{payment.kind === "recheck" ? "Recheck fee " : ""}{formatMYR(payment.amount)} · {payment.status === "verified" ? "Paid" : "Not paid yet"}</p>)}
