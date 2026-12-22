@@ -69,7 +69,7 @@ export default function HomePage() {
       </div></section>
 
       <section className="band end"><div className="in"><h2>Ready for your new plate?</h2><p>It takes about a minute to start.</p>
-        <div className="row"><Link className="btn wh" href="/order/">Order my plate</Link><Link className="btn alt" href="/order/?account=1">See my order</Link></div></div></section>
+        <div className="row"><Link className="btn wh" href="/order/">Order my plate</Link><Link className="btn alt" href="/check/">Check my order</Link></div></div></section>
     </main>
   );
 }

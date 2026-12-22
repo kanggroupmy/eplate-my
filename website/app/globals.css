@@ -1637,6 +1637,13 @@ input[type="radio"] {
   justify-content: space-between;
   gap: 16px;
 }
+.trap {
+  position: absolute;
+  left: -9999px;
+}
+.already {
+  margin-bottom: 24px;
+}
 .hello {
   margin: 0 0 18px;
   font: 500 22px/1.2 var(--disp);

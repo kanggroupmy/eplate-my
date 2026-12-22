@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 /* The button matters: some mail apps open every link to scan it, which would use up a link that signs in by itself. */
-const home = () => new URLSearchParams(window.location.search).get("to") === "staff" ? "/admin/" : "/order/?account=1";
+const home = () => {
+  const query = new URLSearchParams(window.location.search), order = query.get("order") || "";
+  if (query.get("to") === "staff") return "/admin/";
+  return /^[a-f0-9-]{36}$/.test(order) ? `/order/?order=${order}` : "/order/?account=1";
+};
 export function SignIn() {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   async function open() {

@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plate } from "@/components/plate/Plate";
@@ -34,6 +35,7 @@ export function Hero() {
           <button className="btn wh" type="submit">Order now</button>
         </form>
         <p className="note" role="status">{note}</p>
+        <p className="note ordered">Already ordered? <Link href="/check/">Check my order</Link></p>
       </div>
     </section></div>
   );

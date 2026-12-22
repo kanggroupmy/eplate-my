@@ -99,3 +99,26 @@ export async function withinLimit(db: Db, key: string, limit: number, seconds: n
   const [rows] = await db.batch([sql('INSERT INTO rate_limits(key,count,reset_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN reset_at<=? THEN 1 ELSE count+1 END,reset_at=CASE WHEN reset_at<=? THEN excluded.reset_at ELSE reset_at END RETURNING count', key, later(seconds), now, now)]);
   return Number(rows[0].count) <= limit;
 }
+
+/* Finding an order by plate. Anyone can type any plate, so these keep it from filling a customer's inbox. */
+const PLATE_LIMITS = [[1, 900], [3, 86400]] as const;
+const ACCOUNT_DAILY = 6, SITE_DAILY = 40, ACCOUNTS_PER_PLATE = 3;
+export type PlateLink = { email: string; order: string; link: string };
+/**
+ * Makes a sign-in link for each account with an order for this plate, up to three, paid ones first: a stranger could
+ * have typed the same plate in an order of their own. Empty when there is no order or a limit is reached, and the
+ * visitor must never learn which. `key` codes what is counted.
+ */
+export async function linksForPlate(db: Db, plate: string, key: (value: string) => string): Promise<PlateLink[]> {
+  for (const [limit, seconds] of PLATE_LIMITS) if (!await withinLimit(db, key(`plate:${seconds}:${plate}`), limit, seconds)) return [];
+  const [rows] = await db.batch([sql("SELECT o.id,o.user_id,u.email,EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid FROM orders o JOIN users u ON u.id=o.user_id WHERE replace(o.vehicle_registration,' ','')=? ORDER BY o.created_at DESC LIMIT 100", plate)]);
+  const paid = new Set(rows.filter(row => row.paid).map(row => row.user_id));
+  const newest = rows.filter((row, index) => rows.findIndex(other => other.user_id === row.user_id) === index);
+  const accounts = [...newest.filter(row => paid.has(row.user_id)), ...newest.filter(row => !paid.has(row.user_id))].slice(0, ACCOUNTS_PER_PLATE);
+  const links: PlateLink[] = [];
+  for (const { id, user_id, email } of accounts) {
+    if (!await withinLimit(db, key(`plate-account:${user_id}`), ACCOUNT_DAILY, 86400) || !await withinLimit(db, key('plate-site'), SITE_DAILY, 86400)) continue;
+    links.push({ email: String(email), order: String(id), link: await createSignInToken(db, String(email)) });
+  }
+  return links;
+}

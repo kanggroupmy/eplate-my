@@ -6,6 +6,7 @@ import { canTransition, EDITABLE, formatMYR, itemTitle, itemWords, ORDER_STATUSE
 import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
 import { client, orderNumber, shortDate, timeOf, dayOf, useTask, when, type Detail, type List, type Order } from "./client";
 import { EmailForm, NameField } from "./EmailForm";
+import { PlateCheck } from "./PlateCheck";
 import { ItemPicker, rememberedItem, rememberItem } from "./ItemPicker";
 import { FittingPicker } from "./FittingPicker";
 import { Hello, OrderShell, Summary } from "./OrderShell";
@@ -163,20 +164,25 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   </OrderShell>;
 }
 
-/** Before signing in: check the car can use JPJePlate, then ask for an email. Returning customers go straight to the email. */
+/** Before signing in: check the car can use JPJePlate, then ask for an email. Returning customers type their plate or email. */
 function Start({ returning }: { returning: boolean }) {
-  const [screen, setScreen] = useState<"type" | "stop" | "item" | "email" | "back">(returning ? "back" : "type"), [type, setType] = useState(""), [item, setItem] = useState<Item | "">("");
+  const [screen, setScreen] = useState<"type" | "stop" | "item" | "email" | "back" | "address">(returning ? "back" : "type"), [type, setType] = useState(""), [item, setItem] = useState<Item | "">("");
   const choose = (chosen: Item | "") => { setItem(chosen); rememberItem(chosen); };
   if (screen === "stop") return <OrderShell title={NOT_YET}><NotYet back={() => { setType(""); setScreen("type"); }} /></OrderShell>;
   if (screen === "type") return <OrderShell title="Your car type" progress={{ step: 1, total: 6 }}>
+    <p className="stop already">Already ordered? <button className="lk" onClick={() => setScreen("back")}>Check my order</button></p>
     <CarType value={type} choose={(chosen) => { setType(chosen); choose(""); setScreen(canUsePlate(chosen) ? "email" : "stop"); }} />
     <p style={{ marginTop: 28 }}>Already have JPJePlate? <button className="lk" onClick={() => setScreen("item")}>Replace a plate or sticker</button></p>
-    <p>Already ordered? <button className="lk" onClick={() => setScreen("back")}>See my order</button></p>
   </OrderShell>;
   if (screen === "item") return <OrderShell title="What do you need to replace?" progress={{ step: 1, total: 6 }} item={item || "set"}>
     <ItemPicker value={item} choose={(chosen) => { choose(chosen); setScreen("email"); }} back={<button className="btn alt" type="button" onClick={() => { choose(""); setScreen("type"); }}>Back</button>} />
   </OrderShell>;
-  return <OrderShell item={item || "set"} title={screen === "back" ? "See your order" : "About you"} progress={screen === "back" ? undefined : { step: 2, total: 6 }}>
-    <EmailForm askName={screen === "email"} back={<button className="btn alt" type="button" onClick={() => setScreen(item ? "item" : "type")}>Back</button>} />
+  if (screen === "back" || screen === "address") return <OrderShell title="Check your order">
+    {screen === "back" ? <PlateCheck email={() => setScreen("address")} back={returning ? null : <button className="btn alt" type="button" onClick={() => setScreen("type")}>Back</button>} />
+      : <EmailForm back={<button className="btn alt" type="button" onClick={() => setScreen("back")}>Back</button>} />}
+    {returning ? <p>Haven’t ordered yet? <button className="lk" onClick={() => setScreen("type")}>Order my plate</button></p> : null}
+  </OrderShell>;
+  return <OrderShell item={item || "set"} title="About you" progress={{ step: 2, total: 6 }}>
+    <EmailForm askName back={<button className="btn alt" type="button" onClick={() => setScreen(item ? "item" : "type")}>Back</button>} />
   </OrderShell>;
 }

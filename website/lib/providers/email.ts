@@ -62,6 +62,12 @@ export function signInEmail(link: string, minutes: number): EmailContent {
   return { subject: 'Your sign-in link for eplate.my', text: [lines[0], link, lines[1]].join('\n\n'), html: layout('Sign in to eplate.my', [lines[0]], 'Sign in', link, lines[1]) };
 }
 
+/** Sent when anyone types the plate, so it must make sense to an owner who did not ask. */
+export function orderLinkEmail(link: string, plate: string, minutes: number): EmailContent {
+  const lines = [`Someone asked eplate.my for the order for plate number ${plate}. If it was you, use this link to open it. It works once and expires in ${minutes} minutes.`, 'If it was not you, you can ignore this email. They cannot see your order or your email address. Do not forward this link.'];
+  return { subject: `Your order link for ${plate}`, text: [lines[0], link, lines[1]].join('\n\n'), html: layout('Open your order', [lines[0]], 'Open my order', link, lines[1]) };
+}
+
 /** Sends through Resend. `id` is the outbox UUID, reused on every retry so that Resend drops duplicates for 24 hours. */
 export async function sendEmail(input: { id: string; to: string; content: EmailContent }, env: Env = process.env): Promise<string> {
   if (env.EMAIL_PROVIDER_MODE === 'fake') {

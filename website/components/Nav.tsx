@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "./Wordmark";
 
-const LINKS = [["/#compare", "Old vs new"], ["/#price", "Price"], ["/#how", "How it works"], ["/#workshop", "Workshop"], ["/blog/", "Guides"]];
+const LINKS = [["/#compare", "Old vs new"], ["/#price", "Price"], ["/#how", "How it works"], ["/#workshop", "Workshop"], ["/blog/", "Guides"], ["/check/", "Check my order"]];
 
 export function Nav() {
   const path = usePathname();

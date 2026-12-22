@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
-import { choosePassword, cleanName, createSignInToken, enterPassword, passwordProblem, saveName, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
+import { choosePassword, cleanName, linksForPlate, createSignInToken, enterPassword, passwordProblem, saveName, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
 import { claimMessages, finishMessage, MAX_ATTEMPTS, retryDelay } from '../lib/outbox.ts';
 
 test('a sign-in link works once, then the session identifies the user until sign-out', async () => {
@@ -96,4 +96,26 @@ test('the name typed at sign-up is saved once the link is opened, and never repl
   assert.equal((await open(null)).name, 'Kak Siti');
   for (const name of ['Siti', ' Mr.  Tan ', 'Kumar a/l Raj', '陈伟', 'Nur-Ain', "D'Cruz"]) assert.ok(cleanName(name), name);
   for (const name of ['', ' ', 'evil.com', '<b>', '012345', 'x'.repeat(41), null, 'https://a']) assert.equal(cleanName(name), null, String(name));
+});
+test('a plate finds the order link for those who ordered it, within limits', async () => {
+  const db = testDb(), key = (value: string) => value;
+  const account = (id: string) => db.raw.prepare("INSERT INTO users(id,email,created_at) VALUES(?,?,'2026-01-01')").run(id, `${id}@example.test`);
+  const order = (id: string, user: string, at: string, plate = 'JB 2026 J') => db.raw.prepare("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,price_sen,created_at,updated_at) VALUES(?,?,'payment_pending',?,'BYD','2026-01-01','A','60123456789','901010101010',16800,?,?)").run(id, user, plate, at, at);
+  for (const id of ['owner', 's1', 's2', 's3']) account(id);
+  order('old', 'owner', '2026-01-01'); order('new', 'owner', '2026-01-02');
+  db.raw.prepare("INSERT INTO payments(id,order_id,kind,amount_sen,status,created_at) VALUES('p','old','order',16800,'verified','2026-01-01')").run();
+  for (const [index, id] of ['s1', 's2', 's3'].entries()) order(`o-${id}`, id, `2026-02-0${index + 1}`);
+  const links = await linksForPlate(db, 'JB2026J', key);
+  assert.deepEqual(links.map(({ email, order: id }) => [email, id]), [['owner@example.test', 'new'], ['s3@example.test', 'o-s3'], ['s2@example.test', 'o-s2']]);
+  const user = await sessionUser(db, await signIn(db, links[0].link));
+  assert.equal(user?.email, 'owner@example.test');
+  assert.deepEqual(await linksForPlate(db, 'JB2026J', key), []);
+  const wait = () => db.raw.exec("UPDATE rate_limits SET reset_at='2020-01-01' WHERE key LIKE 'plate:900:%'");
+  for (const expected of [3, 3, 0]) { wait(); assert.equal((await linksForPlate(db, 'JB2026J', key)).length, expected); }
+  // Many cars on one account cannot fill its inbox either.
+  for (let index = 0; index < 5; index++) order(`c${index}`, 'owner', '2026-03-01', `JCC ${index}`);
+  let sent = 0;
+  for (let index = 0; index < 5; index++) sent += (await linksForPlate(db, `JCC${index}`, key)).length;
+  assert.equal(sent, 3);
+  assert.deepEqual(await linksForPlate(db, 'ZZ1', key), []);
 });
