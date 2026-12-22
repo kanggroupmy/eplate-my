@@ -31,6 +31,10 @@ const AHEAD = 4, KEEP = 11, DECODERS = 2;
 const VERSION = 2;
 /* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second: above about 240 the car visibly skips. */
 const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = { finger: 230, wheel: 200 };
+/* Motion blur, as a share of the way the car moves in one frame. Film cameras use a half. */
+const SHUTTER = 0.5;
+/* Detail of the drawing for devices that can't keep up, and the seconds a frame may take before that is tried. */
+const DETAIL = [1, 0.75, 0.56], TIGHT = 0.023;
 /* Speeds between which the picture changes from small to sharp, and the seconds the change takes. */
 const FAST = 44, SLOW = 30, FADE = 0.2;
 const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
@@ -79,9 +83,11 @@ export function CarTurn() {
     if (!painter) { track.classList.add("flat"); return; }
 
     const hand = window.matchMedia("(pointer: coarse)").matches ? "finger" : "wheel", glide = GLIDE[hand], top = TOP[hand];
-    let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0, mapped = false;
+    let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0, mapped = false, dead = false;
     const small = new Map<number, WebGLTexture>(), sharp = new Map<number, WebGLTexture>(), decoded = new Map<number, ImageBitmap>(), waiting = new Map<number, ImageBitmap>(), busy = new Set<number>();
-    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, position = 0, quick = false, fine = 0, drawn = "";
+    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, position = 0, quick = false, fine = 0, rush = 0, blur = 0, drawn = "";
+    /* How long frames take while the car moves fast, and the detail chosen from that. */
+    let pace: number[] = [], usual = 1 / 60, level = 0, before = 0, decided = false;
     /* Measured once per resize, not on every frame. */
     let room = 1, start = 0, width = 0, wide = true, lowest = 0, below = 238;
 
@@ -138,22 +144,39 @@ export function CarTurn() {
     };
     /* False while there is nothing to draw from yet. */
     const draw = (time: number) => {
-      if (!mapped) return false;
+      if (dead) return false;
       const pair = Math.min(SHOTS - 1, Math.floor(position / 2)), one = small.get(pair), two = small.get(pair + 1), t = position / 2 - pair;
-      if (!one || !two) {
+      if (!one || !two || !mapped) {
         /* Still loading: show the nearest picture there is, as it is, with the plates where that picture has them. */
         const best = [...small.keys()].reduce((i, j) => (Math.abs(i - position / 2) <= Math.abs(j - position / 2) ? i : j), Infinity);
         if (Math.abs(best - position / 2) > COARSE / 2) return drawn !== "";
         const only = small.get(best)!, state = `only ${best}`;
         fine = 0;
-        if (state !== drawn) { painter.paint(Math.min(best, SHOTS - 1), best === SHOTS ? 1 : 0, [only, only], null, 0); place(best * 2); drawn = state; }
+        if (state !== drawn) { painter.paint(Math.min(best, SHOTS - 1), best === SHOTS ? 1 : 0, [only, only], null, 0, 0); place(best * 2); drawn = state; }
         return true;
       }
       const a = sharp.get(pair), b = sharp.get(pair + 1), high: [WebGLTexture, WebGLTexture] | null = a && b ? [a, b] : t === 0 && a ? [a, a] : t === 1 && b ? [b, b] : null;
       fine = !high ? 0 : clamp(fine + (quick ? -time : time) / FADE);
-      const state = `${position.toFixed(3)} ${fine.toFixed(2)}`;
-      if (state !== drawn) { painter.paint(pair, t, [one, two], high, fine); place(position); drawn = state; }
+      const state = `${position.toFixed(3)} ${fine.toFixed(2)} ${blur.toFixed(2)}`;
+      if (state !== drawn) { painter.paint(pair, t, [one, two], high, fine * (1 - rush), blur); place(position); drawn = state; }
       return true;
+    };
+    /* Draw no more dots than the screen shows, and only the part of the picture that is on it. */
+    const fit = () => {
+      const { x, size } = CUTS[cut!], whole = rig.current!.offsetWidth, share = Math.min(1, (whole * (x[1] - x[0]) * (window.devicePixelRatio || 1)) / size[0]) * DETAIL[level];
+      const edge = (side: number) => clamp((0.5 + (side * width) / whole / 2 - x[0]) / (x[1] - x[0]));
+      painter.setSize(Math.round(size[0] * share), Math.round(size[1] * share), edge(-1), edge(1));
+      drawn = "";
+    };
+    /* After a turn that stuttered, try less detail. If that doesn't help, the drawing was not the reason: go back and leave it. */
+    const judge = () => {
+      if (pace.length < 12 || decided) { if (pace.length < 12) pace = []; return; }
+      const middle = pace.sort((a, b) => a - b)[pace.length >> 1];
+      pace = [];
+      if (before && middle > before * 0.85) { level--; decided = true; }
+      else if (middle > TIGHT && level < DETAIL.length - 1) { level++; before = middle; }
+      else { decided = level > 0; return; }
+      fit();
     };
     /*
      * One flick ends on the front view, however strong it is; the next one carries straight on. So the stop has no set length:
@@ -223,6 +246,7 @@ export function CarTurn() {
       const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / glide, reach = top * glide;
       const gap = Math.min(reach, Math.max(-reach, position - goal)), aim = position - gap;
       const pull = (speed + omega * gap) * time, decay = Math.exp(-omega * time);
+      usual += (time - usual) * 0.2;
       then = now;
       speed = (speed - omega * pull) * decay;
       position = Math.min(LAST, Math.max(0, aim + (gap + pull) * decay));
@@ -230,6 +254,11 @@ export function CarTurn() {
       if (settled) { position = goal; speed = 0; }
       current = settled ? target : placeOf(position);
       quick = Math.abs(speed) > (quick ? SLOW : FAST);
+      if (quick) pace.push(time);
+      else if (settled) judge();
+      /* Fades in with speed, so that slow scrolling stays clear. Speed is in steps, two to a picture. */
+      rush = smooth(ramp(SLOW, 2 * FAST, Math.abs(speed)));
+      blur = SHUTTER * (Math.abs(speed) / 2) * Math.min(usual, 1 / 30) * rush;
       decode();
       store();
       const turning = draw(time) && current > 0.004;
@@ -270,23 +299,29 @@ export function CarTurn() {
       for (const texture of [...small.values(), ...sharp.values()]) painter.drop(texture);
       for (const bitmap of [...decoded.values(), ...waiting.values()]) bitmap.close();
       small.clear(); sharp.clear(); decoded.clear(); waiting.clear(); busy.clear(); files = []; drawn = ""; fine = 0;
-      const get = async (address: string) => { const answer = await fetch(`${address}?v=${VERSION}`); if (!answer.ok) throw new Error(address); return answer.blob(); };
-      const each = (queue: number[], job: (i: number) => Promise<void>) => Promise.all(Array.from({ length: 6 }, async () => {
+      const get = async (address: string) => { const answer = await fetch(`${address}?v=${VERSION}`, { priority: "low" }); if (!answer.ok) throw new Error(address); return answer.blob(); };
+      const each = (queue: number[], job: (i: number) => Promise<void>, lanes = 6) => Promise.all(Array.from({ length: lanes }, async () => {
         while (queue.length && !gone()) { try { await job(queue.shift()!); } catch { /* A missing picture is skipped. */ } }
       }));
       const name = (i: number) => `${String(i).padStart(3, "0")}.webp`;
       const sharpen = (queue: number[]) => each(queue, async (i) => { const file = await get(`${folder}/${name(i)}`); if (!gone()) { files[i] = file; ask(); } });
-      if (!mapped) try {
-        const map = await createImageBitmap(await get("/images/turn/field.png"), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-        painter.setField(map);
-        mapped = true;
-      } catch { return; }
-      await each([...smallOrder], async (i) => {
+      const fill = (queue: number[], lanes?: number) => each(queue, async (i) => {
         const bitmap = await createImageBitmap(await get(`${folder}/lo/${name(i)}`));
         if (gone()) return bitmap.close();
         waiting.set(i, bitmap);
         ask();
-      });
+      }, lanes);
+      /* A first few across the whole turn while the page finishes, all asked for at once so that a busy page does not hold them up; the rest after it. */
+      const first = Math.ceil(SHOTS / COARSE) + 1;
+      const early = fill(smallOrder.slice(0, first), first);
+      /* The motion map comes after the first pictures, which are smaller. Until it is there the car goes from picture to picture. */
+      const field = mapped ? Promise.resolve() : get("/images/turn/field.png")
+        .then((file) => createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
+        .then((map) => { if (stopped || mapped) return map.close(); painter.setField(map); mapped = true; ask(); })
+        .catch(() => { dead = !mapped; ask(); });
+      await Promise.all([ready, early, field]);
+      if (gone() || dead) return;
+      await fill(smallOrder.slice(first));
       /* The sharp pictures only for those who scroll. */
       if (window.scrollY < 1) await new Promise<void>((resolve) => window.addEventListener("scroll", () => resolve(), { once: true, passive: true }));
       if (!gone() && still.current) still.current.src = `${folder}/end.webp?v=${VERSION}`;
@@ -307,18 +342,23 @@ export function CarTurn() {
       const fits: Cut = width / rig.current!.offsetWidth <= CUTS.t.x[1] - CUTS.t.x[0] ? "t" : "w";
       if (fits !== cut) {
         cut = fits;
-        const { x, y, size } = CUTS[cut], area = { left: x[0], top: y[0], width: x[1] - x[0], height: y[1] - y[0] };
-        canvas.current!.width = size[0]; canvas.current!.height = size[1];
+        const { x, y } = CUTS[cut], area = { left: x[0], top: y[0], width: x[1] - x[0], height: y[1] - y[0] };
         painter.setArea({ x, y });
         for (const element of [canvas.current!, still.current!]) for (const [side, value] of Object.entries(area)) element.style.setProperty(side, `${(value * 100).toFixed(3)}%`);
         if (begun) load();
       }
-      drawn = ""; ask();
+      fit(); ask();
     };
     let begun = false;
-    const begin = () => window.setTimeout(() => { begun = true; if (!stopped) load(); }, 300);
+    /* The first few pictures wait only for the photo the page opens on. */
+    const begin = () => { if (!begun && !stopped) { begun = true; load(); } };
+    const ready = new Promise<void>((resolve) => { if (document.readyState === "complete") resolve(); else window.addEventListener("load", () => resolve(), { once: true }); });
+    const photo = scene.querySelector<HTMLImageElement>(".bgi");
     resize();
-    if (document.readyState === "complete") begin(); else window.addEventListener("load", begin, { once: true });
+    /* Not before the page has been painted once. */
+    const soon = () => requestAnimationFrame(() => window.setTimeout(begin, 60));
+    if (!photo || photo.complete) soon(); else photo.addEventListener("load", soon, { once: true });
+    ready.then(soon);
     window.addEventListener("scroll", ask, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
     for (const name of TOUCHES) window.addEventListener(name, onTouch, { passive: true });
@@ -327,7 +367,7 @@ export function CarTurn() {
     window.addEventListener("resize", resize);
     const again = () => { drawn = ""; ask(); };
     /* If the graphics chip drops the drawing, the still picture underneath shows instead. */
-    const lost = () => { mapped = false; again(); };
+    const lost = () => { dead = true; again(); };
     document.addEventListener("visibilitychange", again);
     canvas.current.addEventListener("webglcontextlost", lost);
     return () => {
@@ -336,7 +376,7 @@ export function CarTurn() {
       cancelAnimationFrame(handle);
       for (const texture of [...small.values(), ...sharp.values()]) painter.drop(texture);
       for (const bitmap of [...decoded.values(), ...waiting.values()]) bitmap.close();
-      window.removeEventListener("load", begin);
+      photo?.removeEventListener("load", soon);
       resume();
       window.removeEventListener("scroll", ask);
       window.removeEventListener("wheel", onWheel);
