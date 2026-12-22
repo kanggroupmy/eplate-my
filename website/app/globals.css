@@ -2611,6 +2611,83 @@ body:has(.staff) .sh .mbtn {
     display: none;
   }
 }
+/* partner page: what we offer, beside the form */
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px 88px;
+  align-items: start;
+}
+.join h1 {
+  font-size: clamp(38px, 4.6vw, 60px);
+}
+.join h2 {
+  font-size: 30px;
+  margin: 44px 0 14px;
+}
+.join .step h2 {
+  margin: 0 0 24px;
+}
+.join .tl {
+  margin: 22px 0 0;
+}
+.apply {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: clamp(22px, 3vw, 36px);
+}
+.apply > .small {
+  margin: 18px 0 0;
+}
+.apply .btn {
+  width: 100%;
+  min-height: 54px;
+}
+.pick.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+}
+.pick.two label {
+  min-height: 58px;
+  margin: 0;
+}
+.pick.two .err {
+  grid-column: 1/-1;
+}
+.group > .partner {
+  margin-top: 14px;
+}
+.partner h3 {
+  margin: 0 0 6px;
+}
+.partner dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px 24px;
+  margin: 0 0 18px;
+}
+.partner dt {
+  color: var(--mute);
+  font-size: 14px;
+}
+.partner dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.partner .fold {
+  border: 0;
+}
+.partner .fold[open] {
+  width: 100%;
+}
+@media (max-width: 860px) {
+  .join {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* waiting: the pressed button turns, a line moves along the top, and Pay covers the page until ToyyibPay opens */
 @keyframes turn {
   to {
