@@ -18,9 +18,9 @@ export const metadata: Metadata = pageMetadata(
 );
 
 const steps = [
-  ["Day 1, online", "You order", "Send your car details on WhatsApp. We check them and tell you how to pay."],
-  ["Within 1 working day", "We submit", "Once we have your payment and documents, we place your order with JPJePlate."],
-  ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We WhatsApp you."],
+  ["Day 1, online", "You order", "Fill in your car details, upload your geran and pay online."],
+  ["Within 1 working day", "We submit", "We check your details against your geran, then place your order with JPJePlate."],
+  ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
 ];
 const featured = ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-ice-hybrid-malaysia-rollout"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));

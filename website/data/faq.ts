@@ -8,10 +8,10 @@ export const priceQuestion = {
 
 export const homeFaqs = [
   { question: "Can my car use JPJePlate?", answer: "Yes, if it is a battery-electric or hydrogen car. Petrol, diesel and hybrid cars, including plug-in hybrids, can’t use it yet. Eligible cars registered from 9 September 2024 must have it. Older ones can switch through an authorised installer." },
-  { question: "How do I order?", answer: "Fill in the short order form. It opens WhatsApp with your details ready to send to our team. We check them, tell you what else we need and confirm your order there." },
-  { question: "What documents do I need?", answer: "Your vehicle grant (geran or VOC) and MyKad. We will tell you on WhatsApp how to send them. We submit your order once we have both." },
+  { question: "How do I order?", answer: "Sign in with your email, fill in your car details, upload your vehicle grant (geran) and pay online. We check everything against your geran before we submit it, and email you at each step." },
+  { question: "What documents do I need?", answer: "A clear photo or PDF of your vehicle grant (geran or VOC), and the owner’s IC or company (SSM) number. We don’t need a copy of your MyKad." },
   { question: "How long does it take?", answer: "We submit your order within 1 working day of having your payment and documents. Plates usually reach our workshop 3 to 7 working days later, then you choose a fitting time." },
-  { question: "How do I pay?", answer: `You don’t pay on this website. We check your details first, then send payment instructions on WhatsApp. The price is RM${site.pricing.packagePrice} per car, and you get an invoice.` },
+  { question: "How do I pay?", answer: `Pay on this website by online banking or DuitNow QR when you order. The price is RM${site.pricing.packagePrice} per car, and you get an invoice.` },
   priceQuestion,
   { question: "Can I get a square plate?", answer: "No. JPJePlate comes in one long shape, 52 cm by 11 cm, for the front and rear. Long numbers with 9 to 13 characters use smaller lettering on the same plate." },
   { question: "Can I fit the plates myself?", answer: "No. An authorised installer needs to fit them. Fitting is already included in your price." },
