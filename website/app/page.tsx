@@ -12,8 +12,8 @@ import { site } from "@/data/site";
 import { businessSchema, faqSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(
-  `JPJePlate Johor Bahru | RM${site.pricing.packagePrice} Installed | eplate.my`,
-  `Order a JPJePlate for your electric car and have it fitted at One Auto Motoring in Permas Jaya, Johor Bahru. RM${site.pricing.packagePrice} per car, installed.`,
+  `JPJePlate Installer Johor Bahru | Electronic Number Plate RM${site.pricing.packagePrice} | eplate.my`,
+  `Order your JPJePlate electronic number plate (eplate) online and have it fitted in Permas Jaya, Johor Bahru. RM${site.pricing.packagePrice} per car, installed.`,
   "/"
 );
 
@@ -43,7 +43,7 @@ export default function HomePage() {
           <li><b>Full JPJePlate set</b>Front and rear plates, RFID sticker and security screws.</li>
           <li><b>Order handling</b>We check your details and submit the order to JPJePlate.</li>
           <li><b>Delivery to our workshop</b>Your plates come to us, so you don’t wait at home for a parcel.</li>
-          <li><b>Fitting in Permas Jaya</b>We fit both plates on your car.</li>
+          <li><b>Fitting in Permas Jaya</b>We fit both plates at our Johor Bahru workshop.</li>
           <li><b>Invoice</b>Sent after your payment is confirmed.</li>
         </ul>
       </div></div></section>
@@ -53,7 +53,7 @@ export default function HomePage() {
       </div></section>
 
       <section className="band shop" id="workshop"><div className="in"><div className="card">
-        <div><h2>One workshop, in Permas Jaya</h2>
+        <div><h2>Eplate fitting in Johor Bahru</h2>
           <address>{site.workshop.name}<br />34 Jalan Permas 9/7, Permas Jaya<br />81750 Johor Bahru, Johor</address>
           <div className="row"><a className="btn wh" target="_blank" rel="noopener" href={site.workshop.mapUrl}>Open in Google Maps</a></div></div>
         <table className="hrs"><caption>Opening hours</caption><tbody>
@@ -61,7 +61,7 @@ export default function HomePage() {
         </tbody></table>
       </div></div></section>
 
-      <section className="band gui"><div className="in"><div className="hd"><h2>Good to know</h2></div><GuideCards posts={featured} /><p className="more"><Link className="btn alt" href="/blog/">See all guides</Link></p></div></section>
+      <section className="band gui"><div className="in"><div className="hd"><h2>Eplate guides</h2></div><GuideCards posts={featured} /><p className="more"><Link className="btn alt" href="/blog/">See all guides</Link></p></div></section>
 
       <section className="band q" id="faq"><div className="in">
         <div className="hd"><h2>Questions, answered</h2><p className="mute">Need more help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div>
