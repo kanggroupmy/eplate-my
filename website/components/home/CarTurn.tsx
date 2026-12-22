@@ -12,7 +12,8 @@ import path from "@/data/car-turn.json";
  * every position in between. The plates and the windscreen sticker are live and pinned to their corners (data/car-turn.json,
  * two steps for each picture, in fractions of the full 6.2 x 5.2 picture). There are two cuts of the same pictures, each
  * holding only what its screens show: "w" for wide screens and "t" for tall ones. Small copies of all pictures load after the
- * page and are always there to draw from; sharp ones load once the visitor scrolls and take over as the car slows down.
+ * page, spread over the whole turn first, and are always there to draw from; sharp ones load once the visitor scrolls and take
+ * over as the car slows down. Nothing sharp goes to the graphics chip while the car moves fast.
  */
 type Spot = { c: number[][]; f: number };
 type Step = { rear?: Spot; front?: Spot; sticker?: Spot };
@@ -25,22 +26,24 @@ const CUTS = { w: path.w, t: path.t };
 type Cut = keyof typeof CUTS;
 /* Pictures, half as many as the steps in the data. */
 const SHOTS = LAST / 2;
-const AHEAD = 4, KEEP = 9, DECODERS = 2;
-/* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second. */
-const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = 380;
+const AHEAD = 4, KEEP = 11, DECODERS = 2;
+/* Browsers keep the pictures for a year (next.config.mjs), so raise this number whenever any file in public/images/turn changes. */
+const VERSION = 2;
+/* Seconds the car takes to catch up with the scroll position: less under a finger, which already moves smoothly. Top speed in steps a second: above about 240 the car visibly skips. */
+const GLIDE = { finger: 0.11, wheel: 0.18 }, TOP = { finger: 230, wheel: 200 };
 /* Speeds between which the picture changes from small to sharp, and the seconds the change takes. */
-const FAST = 62, SLOW = 42, FADE = 0.2;
+const FAST = 44, SLOW = 30, FADE = 0.2;
 const TOUCHES = ["touchstart", "touchmove", "touchend", "touchcancel"] as const;
 const BOX = { rear: [1040, 236], front: [1040, 236], sticker: [1000, 500] } as const;
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const ramp = (from: number, to: number, value: number) => clamp((value - from) / (to - from));
 const smooth = (value: number) => value * value * (3 - 2 * value);
 /*
- * Scroll position to frame. The plates are the point, so the curve lingers on the rear and the front and sweeps past the side:
- * the middle 60% of the turn takes only the middle quarter of the scroll.
+ * Scroll position to frame. The plates are the point, so the curve lingers on the rear and the front and passes the side
+ * faster, but evenly enough that the car does not skip.
  */
-const sweep = (value: number) => value ** 3.4 / (value ** 3.4 + (1 - value) ** 3.4);
-const frameAt = (value: number) => (0.2 * value + 0.8 * sweep(value)) * LAST;
+const sweep = (value: number) => value ** 2.4 / (value ** 2.4 + (1 - value) ** 2.4);
+const frameAt = (value: number) => (0.3 * value + 0.7 * sweep(value)) * LAST;
 
 /* The scroll position that belongs to a frame: frameAt, backwards. */
 const placeOf = (frame: number) => {
@@ -51,6 +54,11 @@ const placeOf = (frame: number) => {
 
 /* Sharp pictures of the two ends first, because that is where the car is slow. */
 const sharpOrder = Array.from({ length: SHOTS + 1 }, (_, i) => i).sort((i, j) => Math.min(i, SHOTS - i) - Math.min(j, SHOTS - j));
+/* Small pictures spread over the whole turn first, then the gaps, so that an early scroll already finds a car to show. */
+const COARSE = 8;
+const smallOrder = [...new Set([0, SHOTS, ...[COARSE, 4, 2, 1].flatMap((gap) => Array.from({ length: Math.ceil(SHOTS / gap) }, (_, i) => i * gap))])];
+/* Sharp pictures of the two resting places. Once on the graphics chip they stay, so that arriving there costs nothing. */
+const ENDS = [0, 1, SHOTS, SHOTS - 1];
 
 export function CarTurn() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -70,20 +78,21 @@ export function CarTurn() {
     /* Without the turn there is nothing to scroll through, so the extra height goes too. */
     if (!painter) { track.classList.add("flat"); return; }
 
-    const glide = window.matchMedia("(pointer: coarse)").matches ? GLIDE.finger : GLIDE.wheel;
+    const hand = window.matchMedia("(pointer: coarse)").matches ? "finger" : "wheel", glide = GLIDE[hand], top = TOP[hand];
     let cut: Cut | undefined, files: (Blob | undefined)[] = [], round = 0, mapped = false;
-    const small = new Map<number, WebGLTexture>(), sharp = new Map<number, WebGLTexture>(), decoded = new Map<number, ImageBitmap>(), busy = new Set<number>();
-    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, position = 0, landing = 0, quick = false, fine = 0, drawn = "";
+    const small = new Map<number, WebGLTexture>(), sharp = new Map<number, WebGLTexture>(), decoded = new Map<number, ImageBitmap>(), waiting = new Map<number, ImageBitmap>(), busy = new Set<number>();
+    let stopped = false, handle = 0, then = 0, current = 0, speed = 0, position = 0, quick = false, fine = 0, drawn = "";
     /* Measured once per resize, not on every frame. */
     let room = 1, start = 0, width = 0, wide = true, lowest = 0, below = 238;
 
-    /* Decode the sharp pictures around the car, or around the place where it is about to settle. */
+    /* Decode the sharp pictures around the car, and those of both ends while it rests. */
     const decode = () => {
-      const heading = speed < 0 ? -1 : 1, near = quick ? landing / 2 : position / 2;
-      if (quick && Math.abs(landing - position) > 40) return;
+      const heading = speed < 0 ? -1 : 1, near = position / 2;
+      if (quick) return;
       const first = heading > 0 ? Math.floor(near) : Math.ceil(near);
       const list = [first, first + heading, first - heading];
       for (let k = 2; k <= AHEAD; k++) list.push(first + k * heading);
+      if (!speed) list.push(...ENDS);
       for (const i of list) {
         if (busy.size >= DECODERS) return;
         const file = files[i];
@@ -97,15 +106,19 @@ export function CarTurn() {
         }, () => { if (mine === round) files[i] = undefined; }).finally(() => { if (mine === round) { busy.delete(i); decode(); } });
       }
     };
-    /* Hand at most one sharp picture a frame to the graphics chip, and let go of the ones furthest away. */
+    /* Hand pictures to the graphics chip: small ones a few at a time, one sharp one a frame and none while the car moves fast. The sharp ones furthest away go, except those of the ends. */
     const store = () => {
+      for (const [i, bitmap] of [...waiting].slice(0, speed ? 1 : 4)) { waiting.delete(i); small.set(i, painter.upload(bitmap)); }
+      if (quick) return;
       const here = position / 2, away = (i: number) => Math.abs(i - here);
       const next = [...decoded.keys()].sort((i, j) => away(i) - away(j))[0];
       if (next === undefined) return;
       sharp.set(next, painter.upload(decoded.get(next)!));
       decoded.delete(next);
-      while (sharp.size > KEEP) {
-        const far = [...sharp.keys()].reduce((i, j) => (away(i) > away(j) ? i : j));
+      for (;;) {
+        const loose = [...sharp.keys()].filter((i) => !ENDS.includes(i));
+        if (loose.length <= KEEP - ENDS.length) break;
+        const far = loose.reduce((i, j) => (away(i) > away(j) ? i : j));
         painter.drop(sharp.get(far)!);
         sharp.delete(far);
       }
@@ -127,7 +140,15 @@ export function CarTurn() {
     const draw = (time: number) => {
       if (!mapped) return false;
       const pair = Math.min(SHOTS - 1, Math.floor(position / 2)), one = small.get(pair), two = small.get(pair + 1), t = position / 2 - pair;
-      if (!one || !two) return drawn !== "";
+      if (!one || !two) {
+        /* Still loading: show the nearest picture there is, as it is, with the plates where that picture has them. */
+        const best = [...small.keys()].reduce((i, j) => (Math.abs(i - position / 2) <= Math.abs(j - position / 2) ? i : j), Infinity);
+        if (Math.abs(best - position / 2) > COARSE / 2) return drawn !== "";
+        const only = small.get(best)!, state = `only ${best}`;
+        fine = 0;
+        if (state !== drawn) { painter.paint(Math.min(best, SHOTS - 1), best === SHOTS ? 1 : 0, [only, only], null, 0); place(best * 2); drawn = state; }
+        return true;
+      }
       const a = sharp.get(pair), b = sharp.get(pair + 1), high: [WebGLTexture, WebGLTexture] | null = a && b ? [a, b] : t === 0 && a ? [a, a] : t === 1 && b ? [b, b] : null;
       fine = !high ? 0 : clamp(fine + (quick ? -time : time) / FADE);
       const state = `${position.toFixed(3)} ${fine.toFixed(2)}`;
@@ -199,7 +220,7 @@ export function CarTurn() {
       if (stopped) return;
       const target = clamp((window.scrollY - start) / room), goal = frameAt(target);
       /* Critically damped spring with a top speed: the car eases into motion and out of it, whatever the steps of the scroll wheel. */
-      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / glide, reach = TOP * glide;
+      const time = clamp((now - then) / 1000, 0.004, 0.05), omega = 2 / glide, reach = top * glide;
       const gap = Math.min(reach, Math.max(-reach, position - goal)), aim = position - gap;
       const pull = (speed + omega * gap) * time, decay = Math.exp(-omega * time);
       then = now;
@@ -209,7 +230,6 @@ export function CarTurn() {
       if (settled) { position = goal; speed = 0; }
       current = settled ? target : placeOf(position);
       quick = Math.abs(speed) > (quick ? SLOW : FAST);
-      landing = goal;
       decode();
       store();
       const turning = draw(time) && current > 0.004;
@@ -237,7 +257,7 @@ export function CarTurn() {
         armed = false;
         if (turning && (now - wheeled < 400 || now - touched < 2500)) pause();
       }
-      if (!settled || decoded.size || (fine > 0 && fine < 1)) ask();
+      if (!settled || decoded.size || waiting.size || (fine > 0 && fine < 1)) ask();
     };
     const ask = () => {
       if (handle) return;
@@ -248,9 +268,9 @@ export function CarTurn() {
     const load = async () => {
       const mine = ++round, folder = `/images/turn/${cut!}`, gone = () => stopped || mine !== round;
       for (const texture of [...small.values(), ...sharp.values()]) painter.drop(texture);
-      for (const bitmap of decoded.values()) bitmap.close();
-      small.clear(); sharp.clear(); decoded.clear(); busy.clear(); files = []; drawn = ""; fine = 0;
-      const get = async (address: string) => { const answer = await fetch(address); if (!answer.ok) throw new Error(address); return answer.blob(); };
+      for (const bitmap of [...decoded.values(), ...waiting.values()]) bitmap.close();
+      small.clear(); sharp.clear(); decoded.clear(); waiting.clear(); busy.clear(); files = []; drawn = ""; fine = 0;
+      const get = async (address: string) => { const answer = await fetch(`${address}?v=${VERSION}`); if (!answer.ok) throw new Error(address); return answer.blob(); };
       const each = (queue: number[], job: (i: number) => Promise<void>) => Promise.all(Array.from({ length: 6 }, async () => {
         while (queue.length && !gone()) { try { await job(queue.shift()!); } catch { /* A missing picture is skipped. */ } }
       }));
@@ -261,15 +281,15 @@ export function CarTurn() {
         painter.setField(map);
         mapped = true;
       } catch { return; }
-      await each(Array.from({ length: SHOTS + 1 }, (_, i) => i), async (i) => {
+      await each([...smallOrder], async (i) => {
         const bitmap = await createImageBitmap(await get(`${folder}/lo/${name(i)}`));
         if (gone()) return bitmap.close();
-        small.set(i, painter.upload(bitmap));
+        waiting.set(i, bitmap);
         ask();
       });
       /* The sharp pictures only for those who scroll. */
       if (window.scrollY < 1) await new Promise<void>((resolve) => window.addEventListener("scroll", () => resolve(), { once: true, passive: true }));
-      if (!gone() && still.current) still.current.src = `${folder}/end.webp`;
+      if (!gone() && still.current) still.current.src = `${folder}/end.webp?v=${VERSION}`;
       await sharpen([...sharpOrder]);
     };
     const resize = () => {
@@ -315,7 +335,7 @@ export function CarTurn() {
       stopped = true;
       cancelAnimationFrame(handle);
       for (const texture of [...small.values(), ...sharp.values()]) painter.drop(texture);
-      for (const bitmap of decoded.values()) bitmap.close();
+      for (const bitmap of [...decoded.values(), ...waiting.values()]) bitmap.close();
       window.removeEventListener("load", begin);
       resume();
       window.removeEventListener("scroll", ask);
