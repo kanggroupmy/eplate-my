@@ -191,12 +191,12 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
         {paid || ready ? null : <p className="stop"><b>No VOC (Geran) with you?</b><br />Pay first, then upload it from any phone. We order your {itemWords(item).noun} once we have it. Choose “I’ll upload it later”.</p>}
       </> : null}
       {page === "plate" ? <>
-        {field("vehicle_registration", "Plate number", "Exactly as on your car.", { ...plate, placeholder: "JB 2026 J" })}
+        {field("vehicle_registration", "Plate number", "Exactly as on your car.", { ...plate, placeholder: "JB 2027 J" })}
         {field("plate_again", "Plate number again", "Type it once more, so we get it right.", { ...plate, ...again })}
         {phone}
       </> : null}
       {page === "car" ? <>
-        {field("vehicle_registration", "Plate number", "Exactly as on your VOC (Geran).", { ...plate, placeholder: "JB 2026 J" })}
+        {field("vehicle_registration", "Plate number", "Exactly as on your VOC (Geran).", { ...plate, placeholder: "JB 2027 J" })}
         {wasRead("vehicle_registration") ? null : field("plate_again", "Plate number again", "Type it once more, so we get it right.", { ...plate, ...again })}
         {field("vehicle_brand", "Car brand", "")}
         {field("registration_date", "Registration date", "The date on the VOC (Geran), not the day you bought the car.", { type: "date", min: "1990-01-01", max: today() })}

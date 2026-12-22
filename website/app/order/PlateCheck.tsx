@@ -26,7 +26,7 @@ export function PlateCheck({ email, back }: { email: () => void; back: ReactNode
     <div className="row"><button className="btn alt" type="button" onClick={email}>Use my email address</button><button className="btn alt" type="button" onClick={() => setAsked(false)}>Try another plate</button></div></div>;
   return <form onSubmit={(event) => void submit(event)} noValidate>
     <div className={`f${error ? " bad" : ""}`}><label className="l" htmlFor="check-plate">Plate number</label>
-      <input id="check-plate" className="num" value={plate} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="JB 2026 J" aria-invalid={Boolean(error)} aria-describedby="check-plate-note" onChange={(event) => { setPlate(event.target.value); setPlateNumber(event.target.value); setError(""); }} />
+      <input id="check-plate" className="num" value={plate} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="JB 2027 J" aria-invalid={Boolean(error)} aria-describedby="check-plate-note" onChange={(event) => { setPlate(event.target.value); setPlateNumber(event.target.value); setError(""); }} />
       <p className={error ? "err" : "h"} id="check-plate-note" role={error ? "alert" : undefined}>{error || "We email a link to the address used to order. We never show who ordered."}</p></div>
     <div className="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <div className="row act">{back}<Go busy={busy}>{busy ? "Sending…" : "Email me the link"}</Go></div>

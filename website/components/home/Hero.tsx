@@ -13,7 +13,7 @@ export function Hero() {
   const number = usePlateNumber();
   const [text, setText] = useState(() => prettyNumber(number));
   const note = [
-    !number ? "Showing a sample number." : isPlausibleNumber(number) ? "" : "A plate number needs letters, then numbers. For example JB 2026.",
+    !number ? "Showing a sample number." : isPlausibleNumber(number) ? "" : "A plate number needs letters, then numbers. For example JB 2027.",
     number.length > 8 ? "Numbers with 9 to 13 characters use smaller lettering." : "",
     "Illustration only. Final plate follows JPJ’s format."
   ].filter(Boolean).join(" ");
