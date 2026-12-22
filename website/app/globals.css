@@ -2010,6 +2010,19 @@ input[type="radio"] {
 .links a:hover {
   background: #dcdfe2;
 }
+/* Marks a section as our view, not JPJ news. */
+.art .opin {
+  display: inline-block;
+  margin: 52px 0 0;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: #fff1cc;
+  color: #5c4300;
+  font: 500 15px var(--disp);
+}
+.art .opin + h2 {
+  margin-top: 12px;
+}
 .langs {
   display: flex;
   flex-wrap: wrap;

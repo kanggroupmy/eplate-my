@@ -69,9 +69,10 @@ export default async function BlogPostPage({ params }: Props) {
           <p className="mute" style={{ marginTop: 14 }}><time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time></p>
           <div className="ans"><p>{post.answer}</p></div>
           {post.image ? <figure><Image src={post.image.src} alt={post.image.alt} width={post.image.width} height={post.image.height} sizes="(max-width: 860px) 100vw, 840px" /><figcaption>{post.image.caption}</figcaption></figure> : null}
-          {post.plate ? <figure><Plate /><figcaption>Illustration only. Final plate follows JPJ’s format.</figcaption></figure> : null}
+          {post.plate ? <figure>{post.plate === "taxi" ? <Plate kind="taxi" number="GET1234" /> : <Plate />}<figcaption>{post.plate === "taxi" ? "Our drawing of the taxi plate, with a sample number." : "Illustration only. Final plate follows JPJ’s format."}</figcaption></figure> : null}
           {post.sections.map((section, index) => (
             <section key={section.heading || "intro"}>
+              {section.opinion ? <p className="opin">Our opinion</p> : null}
               {section.heading ? <h2 id={anchor(index)}>{section.heading}</h2> : null}
               <SectionBody section={section} />
             </section>
@@ -79,6 +80,7 @@ export default async function BlogPostPage({ params }: Props) {
           {post.faqs ? <section><h2>Common questions</h2><div className="faqlist">{post.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section> : null}
           <h2>Source</h2>
           <p>{post.citation ? <><a href={post.citation} target="_blank" rel="noopener noreferrer">{post.citationLabel || "Background reading on RFID and TID"}</a>{post.secondaryCitation ? <>, <a href={post.secondaryCitation} target="_blank" rel="noopener noreferrer">{post.secondaryCitationLabel || post.secondaryCitation}</a></> : null}{post.moreSources?.map((source) => <span key={source.url}>, <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></span>)}, <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">official JPJePlate website</a></> : <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">Official JPJePlate website</a>}</p>
+          {post.notOrderable ? <p style={{ marginTop: 34 }}><b>Have an electric car?</b> You can order its JPJePlate today.</p> : null}
           <OrderButtons />
           <h2>Read next</h2>
           <GuideCards posts={next} />

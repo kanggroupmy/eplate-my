@@ -43,7 +43,7 @@ export const translatedPosts: TranslatedPost[] = [
     title: "Apa itu JPJePlate? Plat nombor EV Malaysia",
     description: "JPJePlate ialah plat nombor standard JPJ untuk kereta elektrik. Ketahui rupa, fungsi RFID, saiz, waranti dan kereta yang wajib memakainya.",
     summary: "Rupa, saiz, waranti dan kereta yang wajib memakainya.",
-    answer: "JPJePlate ialah plat nombor standard daripada JPJ yang mempunyai cip RFID. Buat masa ini, ia hanya untuk kereta elektrik bateri dan kereta hidrogen. Ramai orang memanggilnya eplate atau plat EV.",
+    answer: "JPJePlate ialah plat nombor standard daripada JPJ yang mempunyai cip RFID. Bagi kereta persendirian, buat masa ini ia hanya untuk kereta elektrik bateri dan kereta hidrogen. Ramai orang memanggilnya eplate atau plat EV.",
     sections: [
       { heading: "Siapa yang perlu memakai JPJePlate?", body: "Ia bergantung pada jenis kereta dan tarikh pendaftaran.", table: { head: ["Kereta anda", "JPJePlate"], rows: [["Elektrik atau hidrogen, didaftarkan pada atau selepas 9 September 2024", "Wajib"], ["Elektrik atau hidrogen, didaftarkan sebelum tarikh itu", "Pilihan, sehingga diberitahu kelak"], ["Petrol, diesel, hibrid dan hibrid plug-in", "Belum boleh"], ["Motosikal elektrik", "Belum termasuk"]] } },
       { heading: "Apa bezanya dengan plat biasa?", body: "Plat biasa dibuat oleh banyak kedai, jadi tulisan dan jaraknya boleh berbeza. JPJePlate mempunyai satu format yang tetap.", bullets: ["Plat aluminium putih dengan huruf hitam timbul.", "Jalur hijau yang menunjukkan kereta itu tidak mengeluarkan asap.", "Bendera Malaysia dan tulisan MAL.", "Permukaan yang memantulkan cahaya, jadi nombor lebih jelas pada waktu malam."] },
@@ -106,7 +106,7 @@ export const translatedPosts: TranslatedPost[] = [
     title: "什么是 JPJePlate？马来西亚电动车车牌",
     description: "JPJePlate 是马来西亚陆路交通局（JPJ）的标准电子车牌。了解它的外观、RFID 功能、尺寸、保修，以及哪些电动车必须安装。",
     summary: "外观、尺寸、保修，以及哪些车必须安装。",
-    answer: "JPJePlate 是陆路交通局（JPJ）推出的标准车牌，内置 RFID 芯片。目前只适用于纯电动车和氢能车。很多人也叫它 eplate、电子车牌或 EV 车牌。",
+    answer: "JPJePlate 是陆路交通局（JPJ）推出的标准车牌，内置 RFID 芯片。私家车方面，目前只适用于纯电动车和氢能车。很多人也叫它 eplate、电子车牌或 EV 车牌。",
     sections: [
       { heading: "哪些车需要安装 JPJePlate？", body: "这取决于车辆类型和注册日期。", table: { head: ["您的车", "JPJePlate"], rows: [["纯电动车或氢能车，2024 年 9 月 9 日或之后注册", "必须安装"], ["纯电动车或氢能车，在该日期之前注册", "自愿安装，直到另行通知"], ["汽油车、柴油车、混合动力车和插电式混合动力车", "暂时不能使用"], ["电动摩托车", "暂不包括"]] } },
       { heading: "它和普通车牌有什么不同？", body: "普通车牌由不同店铺制作，字体和间距可能不一样。JPJePlate 只有一种统一格式。", bullets: ["白色铝制车牌，配凸起的黑色字体。", "左侧绿色条纹，表示零排放车辆。", "印有马来西亚国旗和 MAL 字样。", "表面会反光，晚上更容易看清。"] },

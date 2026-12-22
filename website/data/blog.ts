@@ -16,9 +16,11 @@ export type BlogPost = {
   answer: string;
   datePublished: string;
   dateModified: string;
-  sections: Array<{ heading?: string; body: string; bullets?: string[]; table?: SectionTable; link?: { href: string; label: string } }>;
-  /** Shows the sample plate under the short answer. */
-  plate?: boolean;
+  sections: Array<{ heading?: string; body: string; bullets?: string[]; table?: SectionTable; link?: { href: string; label: string }; /** Our view, not something JPJ has said. */ opinion?: boolean }>;
+  /** The guide is about cars we can’t take orders for, so the order button says who it is for. */
+  notOrderable?: boolean;
+  /** Shows the sample plate, or the taxi plate, under the short answer. */
+  plate?: boolean | "taxi";
   citation?: string;
   citationLabel?: string;
   secondaryCitation?: string;
@@ -66,80 +68,79 @@ export const blogPosts: BlogPost[] = [
     ]
   },
   {
-    slug: "jpjeplate-ice-hybrid-malaysia-rollout",
+    slug: "taxi-jpjeplate-get-number-plate",
+    notOrderable: true,
     category: "News",
-    title: "JPJePlate for petrol, diesel and hybrid cars: what the new JPJ RFP means",
-    description: "JPJ is seeking proposals for special plates covering ICE, hybrid, ZEV, OKU and trade vehicles. See what is confirmed and when it could start.",
-    summary: "JPJ is looking at more vehicle types. There is no public launch date yet.",
-    answer: "Not yet. JPJ has asked companies for proposals covering petrol, diesel, hybrid and other vehicles, but it has not announced a start date, price or ordering process.",
+    title: "Taxi JPJePlate: Malaysia’s new plate with red letters",
+    description: "Malaysia’s new taxis use a white JPJePlate with red letters, a grey strip and GET numbers. See what it means and which taxis have it.",
+    summary: "What the red letters and GET numbers mean.",
+    answer: "Malaysia’s new taxi plate is a JPJePlate with red letters on a white background and a grey strip. It launched on 3 July 2026 with the Teksi Madani programme, on numbers that start with GET.",
+    datePublished: "2026-12-23",
+    dateModified: "2026-12-23",
+    plate: "taxi",
+    citation: "https://paultan.org/2026/07/03/teksi-madani-gets-new-ev-style-jpjeplate-get-series-with-white-plate-red-lettering-and-grey-tag/",
+    citationLabel: "Paul Tan on the taxi plate",
+    secondaryCitation: "https://soyacincau.com/2026/07/03/malaysia-taxi-jpjeplate-standard-design/",
+    secondaryCitationLabel: "SoyaCincau on the design",
+    moreSources: [
+      { url: "https://autobuzz.my/2026/07/03/after-evs-taxis-are-next-to-get-the-jpjeplate/", label: "AutoBuzz on taxis getting JPJePlate" },
+      { url: "https://www.malaymail.com/news/malaysia/2026/08/07/taxi-drivers-can-replace-vehicles-with-models-other-than-proton-s70-says-apad/230497", label: "Malay Mail on existing taxis" }
+    ],
+    sections: [
+      { heading: "Is the taxi plate red?", body: "The letters and the edge are red, but the plate itself is white. The first Teksi Madani cars are also painted red, which may be why it gets called the red plate." },
+      { heading: "How is it different from the EV plate?", body: "The size, lettering style and format are the same. The colours tell you what kind of vehicle it is.", table: { head: ["", "Taxi plate", "EV plate"], rows: [["Background", "White", "White"], ["Letters", "Red", "Black"], ["Strip on the left", "Grey", "Green"], ["Numbers", "Start with GET", "The car’s own number"]] } },
+      { heading: "What does GET mean?", body: "News reports say it stands for Gabungan E-hailing dan Teksi, or combined e-hailing and taxi. Older taxis have black letters on a white plastic plate, with numbers that start with H." },
+      { heading: "Which taxis have it?", body: "It was launched on the Proton S70 used for Teksi Madani, the government’s taxi renewal programme. The programme reached Sarawak and Sabah in September 2026. Taxi drivers may also pick other car models, but we found no news on whether those cars get GET numbers too." },
+      { heading: "Do older taxis have to change plates?", body: "We found no rule that says so. The transport agency APAD says taxis that are not replaced can keep running until they reach their age limit." },
+      { heading: "How much does it cost?", body: "No price for taxis had been announced when the plate launched. The RM98 official price is for the EV plate set." },
+      { heading: "Can a private car use this plate?", body: "No. It is made for taxis. Private electric cars use the version with black letters and a green strip.", link: { href: "/blog/ev-number-plate-malaysia/", label: "EV number plate rules and price" } },
+      { heading: "What does it mean for petrol cars?", body: "The Teksi Madani Proton S70 runs on petrol, so JPJePlate is no longer only for electric cars. Private petrol, diesel and hybrid cars still can’t get one.", link: { href: "/blog/jpjeplate-ice-hybrid-malaysia-rollout/", label: "When normal cars could get JPJePlate" } }
+    ],
+    faqs: [
+      { question: "Can I order a taxi JPJePlate from eplate.my?", answer: "No. We only take orders for battery-electric and hydrogen cars. Taxi drivers should ask APAD or their Teksi Madani dealer." },
+      { question: "Do e-hailing cars need the GET plate?", answer: "We found no rule that says private cars used for e-hailing must change to it." }
+    ]
+  },
+  {
+    slug: "jpjeplate-ice-hybrid-malaysia-rollout",
+    notOrderable: true,
+    category: "News",
+    title: "JPJePlate for petrol, diesel and hybrid cars: what we know and what we expect",
+    description: "Can normal cars get JPJePlate? Not yet. See what JPJ has confirmed for petrol, diesel and hybrid cars, and our view on dates, colours and price.",
+    summary: "What is confirmed for normal cars, and our guess at what comes next.",
+    answer: "Not yet. JPJ plans to add more vehicle types, and asked companies for proposals in September 2026. It has not announced a start date, price or design for petrol, diesel or hybrid cars.",
     datePublished: "2026-09-04",
     dateModified: "2026-12-23",
     citation: "https://www.facebook.com/share/p/19U51VF8TS/",
-    citationLabel: "Official JPJ RFP announcement on Facebook",
-    secondaryCitation: "https://paultan.org/2026/09/03/jpj-eplate-new-request-for-proposal-rfp-issued-for-ice-hybrid-oku-and-trade-vehicle-licence-plates/",
-    secondaryCitationLabel: "Paul Tan's Automotive News report",
+    citationLabel: "JPJ’s request for proposals on Facebook",
+    secondaryCitation: "https://jpjeplate.jpj.gov.my/faqs/",
+    secondaryCitationLabel: "JPJePlate official questions and answers",
+    moreSources: [
+      { url: "https://paultan.org/2026/09/03/jpj-eplate-new-request-for-proposal-rfp-issued-for-ice-hybrid-oku-and-trade-vehicle-licence-plates/", label: "Paul Tan on the plan for all new cars" },
+      { url: "https://paultan.org/2025/02/07/jpjeplate-for-evs-plate-design-being-replicated-and-used-on-ice-vehicles-which-is-not-legally-allowed/", label: "Paul Tan on copied plates" }
+    ],
     image: {
       src: "/images/blog/jpj-rfp-special-plates-2026.png",
       alt: "Official JPJ 2026 request for proposal notice for special number plates covering ZEV, ICE, hybrid, OKU and trade plate vehicles",
-      caption: "JPJ's official RFP notice for the proposed Rekaan Plat Khas programme. Image: Jabatan Pengangkutan Jalan Malaysia.",
+      caption: "JPJ's official notice for the proposed Rekaan Plat Khas programme. Image: Jabatan Pengangkutan Jalan Malaysia.",
       width: 1179,
       height: 725
     },
     sections: [
-      {
-        body: "JPJ opened a request for proposal (RFP) for special plates in September 2026, called Rekaan Plat Khas. It covers zero-emission (ZEV), petrol and diesel (ICE), hybrid, OKU and trade plate vehicles. JPJ has asked companies for proposals. You can’t order one of these plates yet."
-      },
-      {
-        heading: "What JPJ has confirmed",
-        body: "JPJ's notice ran from 1 to 11 September 2026, with a briefing for companies on 10 September. Proposals were due by 12 noon on 30 October 2026. JPJ has not announced a start date, design, price or way to order for non-EV cars.",
-        bullets: [
-          "It covers ICE, hybrid, ZEV, OKU and trade plate vehicles.",
-          "It is for companies that want to make and run the plate system.",
-          "It does not make the new plate compulsory for anyone."
-        ]
-      },
-      {
-        heading: "Which cars could receive the expanded JPJePlate?",
-        body: "Newly registered petrol, diesel and hybrid cars could be next, if the plan goes ahead. Battery-electric and hydrogen cars can already use JPJePlate. JPJ still has to announce the exact rules."
-      },
-      {
-        heading: "Will every existing car need to change its number plate?",
-        body: "No such rule has been announced. Earlier statements said the change would start with newly registered cars, and cars already on the road could keep their plates. Motorcycles were not part of that plan. Wait for JPJ's final rules before you buy anything."
-      },
-      {
-        heading: "What might the new plate look like?",
-        body: "Today's JPJePlate is a white aluminium plate with raised black characters and a green strip. The Teksi Madani plate uses a similar format. Some reports mention silver, black or yellow strips for other cars, but JPJ has not confirmed any colours."
-      },
-      {
-        heading: "When could JPJePlate become available for all new cars?",
-        body: "JPJ has not given a date. We think 2027 is the earliest. The first JPJePlate tender began in 2023 and the EV plate launched in September 2024, about a year later. This plan covers many more cars, so it could take longer."
-      },
-      {
-        heading: "Why Malaysia is standardising vehicle plates",
-        body: "One standard plate is easier to read and harder to copy. It also cuts down on fancy plates that break the rules and on cloned cars."
-      },
-      {
-        heading: "Can you order an ICE or hybrid JPJePlate from eplate.my now?",
-        body: "Not yet. We only take orders for battery-electric and hydrogen cars. eplate.my is an independent service, not JPJ or a government website."
-      }
+      { heading: "What is confirmed", body: "These points come from JPJ or from plates already on the road.", bullets: ["JPJ says other types of vehicles will be added, and it will announce when.", "Its September 2026 notice covers petrol, diesel, hybrid, electric, OKU and trade plate vehicles.", "Companies had until 30 October 2026 to send proposals.", "The colour on the left of the plate shows what the vehicle runs on.", "New Teksi Madani taxis, which run on petrol, already use a JPJePlate."], link: { href: "/blog/taxi-jpjeplate-get-number-plate/", label: "The taxi plate with red letters" } },
+      { heading: "Will older cars have to change plates?", body: "No such rule has been announced. The transport minister has said cars already on the road can keep their plates, so owners don’t pay extra. Motorcycles are not part of the plan." },
+      { heading: "Can I put an EV-style plate on a petrol car now?", body: "No. The current plate with a green strip is only for electric and hydrogen cars. Copies on petrol cars are not legal, and they don’t have a real RFID chip or serial number." },
+      { opinion: true, heading: "When could normal cars get it?", body: "Our guess is late 2027 at the earliest. JPJ’s first request to companies came out in 2023, and the EV plate launched in September 2024, about a year later. This plan covers many more cars, so it could easily run into 2028." },
+      { opinion: true, heading: "What could it look like?", body: "We expect the same white plate with black letters, and a different strip colour for each type of car. Only the first two rows are in use today. The rest are rumours in news reports.", table: { head: ["Vehicle", "Strip", "Status"], rows: [["Electric and hydrogen", "Green", "In use"], ["Teksi Madani taxi", "Grey, with red letters", "In use"], ["Petrol", "Silver", "Rumour"], ["Hybrid", "Yellow", "Rumour"], ["Diesel", "Black", "Rumour"]] } },
+      { opinion: true, heading: "How much could it cost?", body: "The EV set is RM98 today, so we would expect something close to that. More suppliers could change the price. JPJ has not said anything about it." },
+      { opinion: true, heading: "Who would get it first?", body: "Most likely newly registered cars, fitted by the dealer before you collect the car. That is how the EV plate started. Owners of older cars could get the choice later, as EV owners did in November 2024." },
+      { heading: "What should you do now?", body: "Keep your current plates. Don’t pay anyone a deposit for a petrol, diesel or hybrid JPJePlate, because nobody can supply one yet. We don’t take orders or bookings for them either." }
     ],
     faqs: [
-      {
-        question: "Is JPJePlate available for petrol or diesel cars in Malaysia now?",
-        answer: "No. JPJ has only asked companies for proposals. You can't order one for a petrol or diesel car yet."
-      },
-      {
-        question: "When will JPJePlate be available for hybrid cars?",
-        answer: "JPJ has not confirmed a date. We think 2027 is the earliest, but it could take longer."
-      },
-      {
-        question: "Will existing cars have to replace their current number plates?",
-        answer: "No such rule has been announced. Earlier government statements said cars already on the road could keep their plates."
-      },
-      {
-        question: "Is eplate.my an official JPJ website?",
-        answer: "No. eplate.my is an independent service that helps eligible customers order a JPJePlate and have it fitted."
-      }
+      { question: "Is JPJePlate available for petrol or diesel cars in Malaysia now?", answer: "Not for private cars. Only the new Teksi Madani taxis use it so far." },
+      { question: "When will JPJePlate be available for hybrid cars?", answer: "JPJ has not given a date. Our own guess is late 2027 at the earliest." },
+      { question: "Will existing cars have to replace their current number plates?", answer: "No such rule has been announced. The transport minister has said cars already on the road can keep their plates." },
+      { question: "Is eplate.my an official JPJ website?", answer: "No. eplate.my is an independent service that helps owners of electric and hydrogen cars order a JPJePlate and have it fitted." }
     ]
   },
   {
@@ -213,14 +214,14 @@ export const blogPosts: BlogPost[] = [
     title: "What is JPJePlate? Malaysia’s electronic number plate",
     description: "JPJePlate is JPJ’s standard number plate for electric cars. See what the parts are for, its size and warranty, and which cars must have it.",
     summary: "What it looks like, its size and warranty, and which cars need it.",
-    answer: "JPJePlate is JPJ’s standard number plate, with an RFID chip built in. Today it is only for battery-electric and hydrogen cars. Many people call it an eplate, a JPJ plate or an EV plate.",
+    answer: "JPJePlate is JPJ’s standard number plate, with an RFID chip built in. For private cars, it is only for battery-electric and hydrogen models today. Many people call it an eplate, a JPJ plate or an EV plate.",
     datePublished: "2026-05-03",
     dateModified: "2026-12-23",
     plate: true,
     citation: "https://jpjeplate.jpj.gov.my/faqs/",
     citationLabel: "JPJePlate official questions and answers",
     sections: [
-      { heading: "Which cars use JPJePlate?", body: "It depends on what powers your car and when it was registered.", table: { head: ["Your car", "JPJePlate"], rows: [["Battery-electric or hydrogen, registered on or after 9 September 2024", "Compulsory"], ["Battery-electric or hydrogen, registered before that date", "Optional until further notice"], ["Petrol, diesel, hybrid and plug-in hybrid", "Not available yet"], ["Electric motorcycles", "Not included yet"]] } },
+      { heading: "Which cars use JPJePlate?", body: "It depends on what powers your car and when it was registered.", table: { head: ["Your car", "JPJePlate"], rows: [["Battery-electric or hydrogen, registered on or after 9 September 2024", "Compulsory"], ["Battery-electric or hydrogen, registered before that date", "Optional until further notice"], ["New Teksi Madani taxis", "Their own version, with red letters"], ["Private petrol, diesel, hybrid and plug-in hybrid", "Not available yet"], ["Electric motorcycles", "Not included yet"]] } },
       { heading: "How is it different from an ordinary plate?", body: "Ordinary plates come from many shops, so the lettering and spacing can vary. JPJePlate has one fixed format, which is easier to read and harder to copy.", table: { head: ["Ordinary plate", "JPJePlate"], rows: [["Black, with white characters", "White, with raised black characters and a green strip"], ["Made by many plate shops", "Ordered and fitted by an authorised installer"], ["No electronic chip", "RFID chip built in"], ["No standard security features", "QR code, hologram strip and laser-engraved serial number"]] } },
       { heading: "What are the RFID chip and QR code for?", body: "They help show that a plate is genuine. The RFID chip lets the car be identified electronically, and the serial number and QR code tie each plate to its record. A set also comes with an RFID sticker for your windscreen.", link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "Every JPJePlate feature explained" } },
       { heading: "Is it the same as the Touch ’n Go RFID sticker?", body: "No. The sticker in a JPJePlate set is for identifying your car. A Touch ’n Go RFID tag is a separate product for paying tolls, so keep it if you use one." },

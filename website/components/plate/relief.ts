@@ -5,7 +5,8 @@
  */
 import { ARIAL, arialStretch, arialWidth } from "./arial";
 
-export type PlateKind = "front" | "rear" | "old";
+/* "taxi" is the Teksi Madani plate: red characters and rim, and a grey strip. */
+export type PlateKind = "front" | "rear" | "old" | "taxi";
 /* Stroke paths for each character, 75 mm tall. */
 const GL: Record<string, string> = {
   A: "M3.6 81L15 6H25L36.4 81M9.5 52H30.5",
@@ -105,6 +106,7 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
     w = Math.round(W * S),
     h = Math.round(H * S),
     old = kind === "old",
+    taxi = kind === "taxi",
     n = w * h;
   /* lettering mask */
   const m = mk(w, h),
@@ -208,7 +210,7 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
     c.restore();
   }
   if (!old) {
-    c.fillStyle = "#a3d020";
+    c.fillStyle = taxi ? "#bdbdb8" : "#a3d020";
     c.fillRect(0, 0, 53.5, H);
     /* holographic strip */
     c.save();
@@ -416,9 +418,9 @@ export function relief(parts: string[], kind: PlateKind, S: number) {
           const hat = fo && rim === 0 && px > 64 ? (fo[j + 3] / 255) * 0.26 + 0.02 : 0,
             q = Math.max(k * (px < 54 ? 0.9 : 1), rim),
             bl = 0.028 + hat;
-          r += (bl - r) * q;
-          G += (bl - G) * q;
-          b += (bl * 1.05 - b) * q;
+          r += ((taxi ? 0.86 : bl) - r) * q;
+          G += ((taxi ? 0.13 : bl) - G) * q;
+          b += ((taxi ? 0.1 : bl * 1.05) - b) * q;
           k = q;
         }
         lit = (amb + (1 - amb) * df) * (0.955 + 0.06 * env);

@@ -3,7 +3,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { relief, type PlateKind } from "./relief";
 import { SAMPLE_NUMBER, prettyNumber, splitNumber, usePlateNumber } from "./number";
 
-const LABEL: Record<PlateKind, string> = { front: "Front JPJePlate", rear: "Rear JPJePlate", old: "Ordinary plastic plate" };
+const LABEL: Record<PlateKind, string> = { front: "Front JPJePlate", rear: "Rear JPJePlate", old: "Ordinary plastic plate", taxi: "Taxi JPJePlate" };
 const cache = new Map<string, HTMLCanvasElement>();
 
 function draw(value: string, kind: PlateKind) {
@@ -39,11 +39,12 @@ function addStudioLight(context: CanvasRenderingContext2D, plate: HTMLCanvasElem
   context.drawImage(plate, 0, 0);
 }
 
-/* `delay` lets pictures further down the page wait until typing pauses. */
-export function Plate({ kind = "front", studio = false, delay = 0, style }: { kind?: PlateKind; studio?: boolean; delay?: number; style?: CSSProperties }) {
+/* `number` shows a fixed number instead of the one the visitor typed. `delay` lets pictures further down the page wait until typing pauses. */
+export function Plate({ kind = "front", studio = false, delay = 0, number, style }: { kind?: PlateKind; number?: string; studio?: boolean; delay?: number; style?: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const typed = usePlateNumber();
-  const value = typed || SAMPLE_NUMBER;
+  const visitor = usePlateNumber();
+  const typed = number ? "" : visitor;
+  const value = number || typed || SAMPLE_NUMBER;
   useEffect(() => {
     const paint = () => {
       const canvas = ref.current;
