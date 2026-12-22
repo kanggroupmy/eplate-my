@@ -40,7 +40,7 @@ export const Loading = ({ children = "Loading…" }: { children?: ReactNode }) =
 export function OpeningPay({ doing, url }: { doing: string; url: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const timer = window.setTimeout(() => setSlow(true), 8000); return () => window.clearTimeout(timer); }, [url]);
-  return <div className="cover"><div role="status"><p className="loading big" /><h2>Opening ToyyibPay</h2><p>{doing}</p><p className="mute">{slow ? "Still working. ToyyibPay can be slow at busy times." : "This takes a few seconds. Please keep this page open."}</p>{url && slow ? <a className="btn" href={url}>Open ToyyibPay</a> : null}</div></div>;
+  return <div className="cover"><div role="status"><p className="loading big" /><h2>Opening ToyyibPay</h2><p>{doing}</p><p className="mute">{slow ? "Still loading. Please wait." : "Please keep this page open."}</p>{url && slow ? <a className="btn" href={url}>Open ToyyibPay</a> : null}</div></div>;
 }
 
 export const Summary = ({ rows }: { rows: (string | undefined)[][] }) => <dl className="sum">{rows.filter(([, value]) => value).map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;

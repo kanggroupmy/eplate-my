@@ -69,11 +69,11 @@ export const blogPosts: BlogPost[] = [
     slug: "jpjeplate-ice-hybrid-malaysia-rollout",
     category: "News",
     title: "JPJePlate for petrol, diesel and hybrid cars: what the new JPJ RFP means",
-    description: "JPJ is seeking proposals for special plates covering ICE, hybrid, ZEV, OKU and trade vehicles. Here is what is confirmed, what remains unknown and when a wider JPJePlate rollout could happen.",
+    description: "JPJ is seeking proposals for special plates covering ICE, hybrid, ZEV, OKU and trade vehicles. See what is confirmed and when it could start.",
     summary: "JPJ is looking at more vehicle types. There is no public launch date yet.",
     answer: "Not yet. JPJ has asked companies for proposals covering petrol, diesel, hybrid and other vehicles, but it has not announced a start date, price or ordering process.",
     datePublished: "2026-09-04",
-    dateModified: "2026-09-04",
+    dateModified: "2026-12-23",
     citation: "https://www.facebook.com/share/p/19U51VF8TS/",
     citationLabel: "Official JPJ RFP announcement on Facebook",
     secondaryCitation: "https://paultan.org/2026/09/03/jpj-eplate-new-request-for-proposal-rfp-issued-for-ice-hybrid-oku-and-trade-vehicle-licence-plates/",
@@ -87,54 +87,54 @@ export const blogPosts: BlogPost[] = [
     },
     sections: [
       {
-        body: "JPJePlate may be moving beyond battery-electric vehicles. JPJ has opened a request for proposal (RFP) for a wider Rekaan Plat Khas, or special plate design, covering zero-emission vehicles, internal-combustion vehicles, hybrids, vehicles used by people with disabilities (OKU) and trade plates. This is a procurement step, not a public launch, but it is the clearest sign yet that Malaysia is preparing a standardised plate system for more vehicle categories."
+        body: "JPJ opened a request for proposal (RFP) for special plates in September 2026, called Rekaan Plat Khas. It covers zero-emission (ZEV), petrol and diesel (ICE), hybrid, OKU and trade plate vehicles. JPJ has asked companies for proposals. You can’t order one of these plates yet."
       },
       {
         heading: "What JPJ has confirmed",
-        body: "The RFP scope is wider than the current EV-focused JPJePlate programme. JPJ's official notice states that the advertisement runs from 1 to 11 September 2026, eligible companies must attend a briefing at 10am on 10 September, and proposals are due by 12 noon on 30 October 2026. JPJ has not announced a consumer launch date, final design, retail price or ordering process for non-EV vehicles.",
+        body: "JPJ's notice ran from 1 to 11 September 2026, with a briefing for companies on 10 September. Proposals were due by 12 noon on 30 October 2026. JPJ has not announced a start date, design, price or way to order for non-EV cars.",
         bullets: [
-          "The proposed scope includes ICE, hybrid, ZEV, OKU and trade-plate categories.",
-          "The exercise is for qualified companies to propose how the programme could be developed and operated.",
-          "An RFP does not by itself make the new plate available or compulsory for motorists."
+          "It covers ICE, hybrid, ZEV, OKU and trade plate vehicles.",
+          "It is for companies that want to make and run the plate system.",
+          "It does not make the new plate compulsory for anyone."
         ]
       },
       {
         heading: "Which cars could receive the expanded JPJePlate?",
-        body: "If the programme proceeds as reported, future coverage could include newly registered petrol and diesel cars, hybrid vehicles and other defined vehicle-use categories. Battery EVs already use the current JPJePlate, while the broader ZEV wording may also accommodate technologies such as hydrogen fuel-cell vehicles. The exact eligibility rules must still come from JPJ."
+        body: "Newly registered petrol, diesel and hybrid cars could be next, if the plan goes ahead. Battery-electric and hydrogen cars can already use JPJePlate. JPJ still has to announce the exact rules."
       },
       {
         heading: "Will every existing car need to change its number plate?",
-        body: "There is no announcement requiring owners of existing petrol, diesel or hybrid cars to replace their current plates. Earlier statements about national plate standardisation pointed to a gradual rollout for newly registered vehicles, allowing vehicles already on the road to retain their existing plates. Motorcycles were also not part of the earlier expansion plan. Motorists should wait for JPJ's final rules before making any purchase decision."
+        body: "No such rule has been announced. Earlier statements said the change would start with newly registered cars, and cars already on the road could keep their plates. Motorcycles were not part of that plan. Wait for JPJ's final rules before you buy anything."
       },
       {
         heading: "What might the new plate look like?",
-        body: "The current EV JPJePlate uses an aluminium plate with embossed black characters on a white background and a green identifier strip. The Teksi Madani plate suggests that the same broad format can be adapted for other vehicle classes. Reports have mentioned possible silver, black or yellow identifiers for different powertrains, but JPJ has not confirmed those colours. Treat all proposed colour combinations as speculation until official specifications are published."
+        body: "Today's JPJePlate is a white aluminium plate with raised black characters and a green strip. The Teksi Madani plate uses a similar format. Some reports mention silver, black or yellow strips for other cars, but JPJ has not confirmed any colours."
       },
       {
         heading: "When could JPJePlate become available for all new cars?",
-        body: "Our best estimate is that 2027 is the earliest realistic watch window, not a confirmed launch date. The first JPJePlate procurement exercise began in 2023 and the EV plate launched in September 2024, roughly a year later. If the new RFP follows a similar path after proposals close in October 2026, a phased introduction during 2027 is plausible. A broader programme is more complex, however, so testing, supplier selection, dealer readiness, production capacity and final regulations could push implementation later."
+        body: "JPJ has not given a date. We think 2027 is the earliest. The first JPJePlate tender began in 2023 and the EV plate launched in September 2024, about a year later. This plan covers many more cars, so it could take longer."
       },
       {
         heading: "Why Malaysia is standardising vehicle plates",
-        body: "A consistent plate format can improve legibility and enforcement while reducing non-compliant decorative plates and opportunities for vehicle cloning. The current JPJePlate also combines controlled production with security and identification features. Expanding that framework would give JPJ a common standard across more newly registered vehicles."
+        body: "One standard plate is easier to read and harder to copy. It also cuts down on fancy plates that break the rules and on cloned cars."
       },
       {
         heading: "Can you order an ICE or hybrid JPJePlate from eplate.my now?",
-        body: "Not yet. eplate.my is an independent service and is not JPJ or a government website. We currently accept orders only for eligible ZEV/EV vehicles under the existing JPJePlate programme. We will update this guide when JPJ confirms the launch date, eligibility, pricing and ordering rules for petrol, diesel and hybrid vehicles."
+        body: "Not yet. We only take orders for battery-electric and hydrogen cars. eplate.my is an independent service, not JPJ or a government website."
       }
     ],
     faqs: [
       {
         question: "Is JPJePlate available for petrol or diesel cars in Malaysia now?",
-        answer: "No public ordering launch has been announced for petrol or diesel cars. JPJ's RFP is an early procurement step for a possible wider rollout."
+        answer: "No. JPJ has only asked companies for proposals. You can't order one for a petrol or diesel car yet."
       },
       {
         question: "When will JPJePlate be available for hybrid cars?",
-        answer: "JPJ has not confirmed a date. Based on the earlier EV rollout, 2027 is a plausible earliest watch window, but this is only an estimate and implementation could take longer."
+        answer: "JPJ has not confirmed a date. We think 2027 is the earliest, but it could take longer."
       },
       {
         question: "Will existing cars have to replace their current number plates?",
-        answer: "No such requirement has been announced. Earlier government statements indicated that standardisation would focus on newly registered vehicles and existing vehicles could retain their current plates."
+        answer: "No such rule has been announced. Earlier government statements said cars already on the road could keep their plates."
       },
       {
         question: "Is eplate.my an official JPJ website?",
@@ -150,12 +150,12 @@ export const blogPosts: BlogPost[] = [
     summary: "How a chip’s own identity makes a copied plate easier to spot.",
     answer: "Every RFID chip carries its own fixed identity, called a TID. When that identity is matched to the plate and vehicle record, copying the printed number alone is not enough.",
     datePublished: "2026-05-19",
-    dateModified: "2026-05-19",
+    dateModified: "2026-12-23",
     citation: "https://www.timeteccloud.com/blog/how-the-unique-tid-secures-jpj-eplate-rfid-technology/",
     sections: [
-      { body: "JPJePlate is not only a different-looking plate. Its security model depends on a controlled plate set, RFID identity, QR-linked serial information, and installation through the official channel." },
-      { heading: "What TID means", body: "TID is a chip identity used in RFID systems. For drivers, the practical point is that the plate identity should match the vehicle record rather than being treated as a decorative accessory." },
-      { heading: "Why authorised installation matters", body: "A plate that looks right can still fail the official process if the RFID and records are not correctly matched. Avoid unofficial replacements or shortcuts." }
+      { body: "A JPJePlate set has an RFID chip, a QR code and a serial number. All of them must match your car's record." },
+      { heading: "What TID means", body: "TID is the RFID chip's own number, set when the chip is made. Copying a plate doesn't copy this number." },
+      { heading: "Why authorised installation matters", body: "A plate can look right and still fail a check if its chip doesn't match your car's record. Only an authorised installer can order a genuine set." }
     ]
   },
   {
@@ -169,7 +169,7 @@ export const blogPosts: BlogPost[] = [
     dateModified: "2026-12-22",
     sections: [
       { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
-      { heading: "How to order", body: "Enter your email, upload your VOC (Geran), fill in your car details and pay online. If it is not with you, pay first and upload it later. We check everything against it before we submit your order." },
+      { heading: "How to order", body: "Upload your VOC (Geran), fill in your car details and pay online. If it is not with you, pay first and upload it later." },
       { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your VOC (Geran).", "The owner’s IC or company (SSM) number."] },
       { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]
@@ -201,9 +201,9 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-05-03",
     dateModified: "2026-12-22",
     sections: [
-      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["VOC (Geran): confirms the plate number, owner and car.", "IC or SSM number: JPJePlate checks it against the registered owner."] },
+      { heading: "Why each one is needed", body: "JPJePlate needs to know the plates belong to your car.", bullets: ["VOC (Geran): confirms the plate number, owner and car.", "IC or SSM number: JPJePlate checks it against the registered owner."] },
       { heading: "Taking a clear photo", body: "Lay the document flat in good light. Avoid glare and check that every word is readable. Blurry photos are a common cause of delay." },
-      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, you upload your VOC (Geran) in the order form, or through a link we email you. Only you and our authorised staff can open it, and we never ask for a copy of your MyKad." },
+      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, you upload your VOC (Geran) on this website, and we never ask for a copy of your MyKad." },
       { heading: "Keep records", body: "Keep your invoice and our emails in one place. They help if you ever need a replacement." }
     ]
   },
@@ -212,7 +212,7 @@ export const blogPosts: BlogPost[] = [
     category: "Basics",
     title: "What is JPJePlate? Malaysia’s electronic number plate",
     description: "JPJePlate is JPJ’s standard number plate for electric cars. See what the parts are for, its size and warranty, and which cars must have it.",
-    summary: "Malaysia’s standard electronic number plate, in plain words.",
+    summary: "What it looks like, its size and warranty, and which cars need it.",
     answer: "JPJePlate is JPJ’s standard number plate, with an RFID chip built in. Today it is only for battery-electric and hydrogen cars. Many people call it an eplate, a JPJ plate or an EV plate.",
     datePublished: "2026-05-03",
     dateModified: "2026-12-23",
@@ -291,7 +291,7 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-05-03",
     dateModified: "2026-12-16",
     sections: [
-      { heading: "Questions to ask", body: "You should get a straight answer to each of these:", bullets: ["What is included in the price?", "Is my car eligible today?", "How will you handle my grant and MyKad?", "Where are the plates fitted, and by whom?", "How will I know when they arrive?"] },
+      { heading: "Questions to ask", body: "Ask these before you pay:", bullets: ["What is included in the price?", "Is my car eligible today?", "How will you handle my grant and MyKad?", "Where are the plates fitted, and by whom?", "How will I know when they arrive?"] },
       { heading: "Warning signs", body: "Be careful if someone offers a JPJePlate for a petrol, diesel or hybrid car, or offers to post you plates to fit yourself." },
       { heading: "Keep proof", body: "Keep your payment receipt, invoice and messages about the fitting." }
     ]

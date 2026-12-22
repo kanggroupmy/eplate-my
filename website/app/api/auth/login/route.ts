@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (!db) throw new Error('Unavailable');
     // Vercel sets this header itself, so a visitor cannot choose it.
     const address = request.headers.get('x-real-ip') || 'unknown';
-    if (!await withinLimit(db, fingerprint(`email:${email}`), 3, 900) || !await withinLimit(db, fingerprint(`address:${address}`), 20, 900)) return NextResponse.json({ error: 'Please wait 15 minutes before asking for another link.' }, { status: 429 });
+    if (!await withinLimit(db, fingerprint(`email:${email}`), 3, 900) || !await withinLimit(db, fingerprint(`address:${address}`), 20, 900)) return NextResponse.json({ error: 'Please check your email for the link we sent, or try again later.' }, { status: 429 });
     const link = `${siteOrigin()}/auth/callback/${staff ? '?to=staff' : ''}#${await createSignInToken(db, email, name)}`;
     if (process.env.EMAIL_PROVIDER_MODE === 'fake' && process.env.NODE_ENV !== 'production') console.info(`Local sign-in link: ${link}`);
     await sendEmail({ id: newId(), to: email, content: signInEmail(link, LINK_MINUTES) });

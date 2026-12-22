@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     if (!db) throw new Error('Unavailable');
     // Vercel sets this header itself, so a visitor cannot choose it.
     const address = request.headers.get('x-real-ip') || 'unknown';
-    if (!await withinLimit(db, fingerprint(`find:${address}`), 10, 900)) return NextResponse.json({ error: 'Please wait 15 minutes before checking another plate, or use your email address.' }, { status: 429 });
+    if (!await withinLimit(db, fingerprint(`find:${address}`), 10, 900)) return NextResponse.json({ error: 'Please try again later, or use your email address.' }, { status: 429 });
     // `website` is a hidden box that people never see. Only robots fill it in.
     if (!data?.website) after(() => send(db, plate));
     return NextResponse.json({ received: true }, { headers: { 'Cache-Control': 'no-store' } });

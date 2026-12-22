@@ -21,13 +21,13 @@ export function PlateCheck({ email, back }: { email: () => void; back: ReactNode
     finally { setBusy(false); }
   }
   if (asked) return <div className="stop" role="status"><h2>Check your email</h2>
-    <p style={{ marginTop: 14 }}>If we have an order for <b>{plate.toUpperCase()}</b>, we’ll send a link to the email address used to order. Open it within 15 minutes.</p>
-    <p className="small mute">Nothing there? Look in your spam folder. We send at most one link every 15 minutes and three a day for each plate.</p>
+    <p style={{ marginTop: 14 }}>If we have an order for <b>{plate.toUpperCase()}</b>, we’ll email a link to the address you ordered with. Open it within 15 minutes.</p>
+    <p className="small mute">Nothing there? Check your spam folder.</p>
     <div className="row"><button className="btn alt" type="button" onClick={email}>Use my email address</button><button className="btn alt" type="button" onClick={() => setAsked(false)}>Try another plate</button></div></div>;
   return <form onSubmit={(event) => void submit(event)} noValidate>
     <div className={`f${error ? " bad" : ""}`}><label className="l" htmlFor="check-plate">Plate number</label>
       <input id="check-plate" className="num" value={plate} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="JB 2027 J" aria-invalid={Boolean(error)} aria-describedby="check-plate-note" onChange={(event) => { setPlate(event.target.value); setPlateNumber(event.target.value); setError(""); }} />
-      <p className={error ? "err" : "h"} id="check-plate-note" role={error ? "alert" : undefined}>{error || "We email a link to the address used to order. We never show who ordered."}</p></div>
+      <p className={error ? "err" : "h"} id="check-plate-note" role={error ? "alert" : undefined}>{error || "We’ll email a link to the address you ordered with."}</p></div>
     <div className="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <div className="row act">{back}<Go busy={busy}>{busy ? "Sending…" : "Email me the link"}</Go></div>
     <p style={{ marginTop: 28 }}>Or <button className="lk" type="button" onClick={email}>use my email address</button></p>

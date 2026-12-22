@@ -18,7 +18,7 @@ export async function requireOperations(request?: Request) {
   if (!db) throw new OperationError('Ordering is temporarily unavailable.', 503);
   const user = await sessionUser(db, await readSession());
   if (!user) throw new OperationError('Please sign in to continue.', 401);
-  if (request && request.method !== 'GET' && !await withinLimit(db, fingerprint(`operations:${user.id}`), 60, 60)) throw new OperationError('Please wait a minute before trying again.', 429);
+  if (request && request.method !== 'GET' && !await withinLimit(db, fingerprint(`operations:${user.id}`), 60, 60)) throw new OperationError('Please wait a minute, then try again.', 429);
   // The order pages always ask as a customer, so staff can order and pay for their own car too.
   const role = (await headers()).get('x-view') === 'customer' ? 'customer' : user.role;
   const actor: Actor = { id: user.id, role, email: user.guest ? undefined : user.email };
@@ -31,7 +31,7 @@ export const isStaff = (context: OperationsContext) => context.role === 'admin' 
 export async function limitDaily({ db, user }: OperationsContext, what: string, perPerson: number, perAddress: number) {
   // Vercel sets this header itself, so a visitor cannot choose it.
   const address = (await headers()).get('x-real-ip') || 'unknown';
-  if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError(`You have reached today’s limit. Please call us on ${site.phoneDisplay}.`, 429);
+  if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError(`Please call us on ${site.phoneDisplay} and we’ll help you.`, 429);
 }
 
 /** Checks the parts of an order form that depend on our own lists. The rest is checked in orders.ts. */
@@ -57,7 +57,7 @@ export async function authorizeOrder(context: OperationsContext, id: string, all
 export function operationFailure(error: unknown) {
   const known = error instanceof OperationError || error instanceof OrderError;
   if (!known) logEvent('operation', 'failed');
-  return Response.json({ error: known ? error.message : 'Unable to complete this request. Please try again.' }, { status: error instanceof OperationError ? error.status : error instanceof OrderError ? 409 : 500, headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ error: known ? error.message : 'Something went wrong. Please try again.' }, { status: error instanceof OperationError ? error.status : error instanceof OrderError ? 409 : 500, headers: { 'Cache-Control': 'no-store' } });
 }
 export function orderFilters(url: URL) {
   const status = url.searchParams.get('status') || '';

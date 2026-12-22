@@ -61,10 +61,10 @@ const TIDY = ["owner_id_number", "id_again", "owner_phone"];
 /** Typed twice when typed by hand. When read from the VOC, comparing it with the picture is the check instead. */
 const AGAIN: Values = { vehicle_registration: "plate_again", owner_id_number: "id_again" };
 const same = (value = "") => value.toUpperCase().replace(/[\s-]/g, "");
-const COMPARE = "Compare this with the picture of your VOC (Geran), then tick the box.";
+const COMPARE = "Compare this with your VOC (Geran), then tick the box.";
 /** After this long, let them type instead. */
 const READING_MS = 40_000;
-const KEEP_FILE = "Show the whole page, flat and in good light, so every word can be read.";
+const KEEP_FILE = "Show the whole page, flat and in good light.";
 
 /* The same details the JPJePlate dealer portal asks for, so staff can compare them with the geran and copy them across.
  * `choice` is set while what they are buying can still change: the item to start with, or "" to ask first.
@@ -109,7 +109,11 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
     setShown(Object.fromEntries(Object.keys(shown).map((key) => [key, shown[key] && found[key]])));
     if (name === "vehicle_registration") setPlateNumber(event.target.value);
   };
-  const leave = (name: string) => () => { if (values[name]) setShown({ ...shown, [name]: check(values)[name] }); };
+  const leave = (name: string) => () => {
+    const found = check(values)[name];
+    /* Asking for the tick waits for Continue: they may be on their way to it, and a new line would move it away. */
+    if (values[name] && found !== COMPARE) setShown({ ...shown, [name]: found });
+  };
   /** Reads the file on this device and fills in what it is sure of. It never replaces what the customer typed, but shows
    *  the spot on the VOC beside it, so a difference is easy to see. */
   async function fillFrom(file: Blob) {
@@ -127,7 +131,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
     if (used.vehicle_registration) setPlateNumber(used.vehicle_registration.value);
     setValues(kept); setRead(found); setReading(null);
     const count = Object.keys(found).length;
-    setOutcome(count ? `We read ${count === 1 ? "1 detail" : `${count} details`} from your VOC (Geran). Check each one in the next steps${count < 5 ? ", and type the rest" : ""}.` : stop.signal.aborted ? "Please type your details in the next steps." : "We could not read the details from this file. Please type them in the next steps.");
+    setOutcome(count ? `We filled in ${count < 5 ? "some of " : ""}your details from your VOC (Geran). Please check them in the next steps.` : stop.signal.aborted ? "Please type your details in the next steps." : "We couldn’t read this one. Please type your details in the next steps.");
   }
   const typeInstead = () => stopReading.current?.abort();
   async function choose(event: ChangeEvent<HTMLInputElement>) {
@@ -159,7 +163,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
         {/* eslint-disable-next-line @next/next/no-img-element -- cut from the customer's own photo, on their device */}
         <img src={spot.picture} alt={`${title}, as printed on your VOC (Geran)`} /></figure> : null}
       {name === "vehicle_brand" ? <select {...common}><option value="">Choose a brand</option>{VEHICLE_BRANDS.map((brand) => <option key={brand}>{brand}</option>)}</select> : <input {...common} autoComplete="off" {...props} />}
-      <p className={shown[name] ? "err" : "h"} id={`order-${name}-note`} role={shown[name] ? "alert" : tidied[name] ? "status" : undefined}>{shown[name] || (tidied[name] ? <b>No spaces or hyphens needed. We removed them for you.</b> : compare ? `We read this ${name === "registration_date" ? `as ${longDate(values[name])}` : "from the picture above"}. Correct it if anything is different.` : spot && values[name] ? <b>This is not the same as the picture above. Check which one is right.</b> : hint)}</p>
+      <p className={shown[name] ? "err" : "h"} id={`order-${name}-note`} role={shown[name] ? "alert" : tidied[name] ? "status" : undefined}>{shown[name] || (tidied[name] ? <b>No spaces or hyphens needed.</b> : compare ? `${name === "registration_date" ? `${longDate(values[name])}. ` : ""}Change it if it’s different.` : spot && values[name] ? <b>This is different from your VOC (Geran). Please check it.</b> : hint)}</p>
       {compare ? <label className="tick"><input type="checkbox" aria-label={`${title} matches my VOC (Geran)`} checked={Boolean(seen[name])} onChange={(event) => { setSeen({ ...seen, [name]: event.target.checked }); setShown({ ...shown, [name]: "" }); }} /> It matches my VOC (Geran)</label> : null}
     </div>;
   };
@@ -180,37 +184,37 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
     {step === 0 && picked !== undefined ? <p className="stop buying"><span><b>{itemTitle(item)}</b><br />RM{price}, {item === "set" ? "installed" : "fitting included"}</span><button className="lk" type="button" onClick={() => setPicking("all")}>Change</button></p> : null}
     {page !== "check" ? <form onSubmit={next} noValidate ref={form}>
       {page === "geran" ? <>
-        {reading !== null ? <div className="stop" role="status"><b>Reading your VOC (Geran) for you…</b><progress max={1} value={reading || undefined} /><span className="small mute">This happens on your own device. Usually less than half a minute.</span></div> : outcome ? <p className="stop" role="status"><b>{outcome}</b></p> : null}
-        <p>Add a photo or PDF of your VOC (Geran). We read your details from it on this device, so you type less. Our staff check them before we order.</p>
+        {reading !== null ? <div className="stop" role="status"><b>Reading your VOC (Geran)…</b><progress max={1} value={reading || undefined} /><span className="small mute">This can take up to half a minute.</span></div> : outcome ? <p className="stop" role="status"><b>{outcome}</b></p> : null}
+        <p>Add a photo or PDF of your VOC (Geran). We’ll fill in your details from it.</p>
         {photo}
         {ready && !picture ? <p className="stop"><b>Your VOC (Geran) is attached.</b></p> : null}
         {preview ? <p>Can you read every word? If not, take a new photo.</p> : null}
         <label className="upload"><input name="geran" type="file" accept="image/jpeg,image/png,application/pdf" onClick={warmUp} onChange={(event) => void choose(event)} aria-invalid={geranProblem ? true : undefined} aria-describedby="order-geran-note" />{ready ? "Choose a different file" : "Take a photo or choose a file"}</label>
         <p className={geranProblem ? "err" : "small mute"} id="order-geran-note" role={geranProblem ? "alert" : undefined}>{geranProblem || KEEP_FILE}</p>
         <p className="small mute">Only you and our staff can see it. We delete it 30 days after your fitting.</p>
-        {paid || ready ? null : <p className="stop"><b>No VOC (Geran) with you?</b><br />Pay first, then upload it from any phone. We order your {itemWords(item).noun} once we have it. Choose “I’ll upload it later”.</p>}
+        {paid || ready ? null : <p className="stop"><b>No VOC (Geran) with you?</b><br />You can pay first and upload it later. We order your {itemWords(item).noun} once we have it.</p>}
       </> : null}
       {page === "plate" ? <>
         {field("vehicle_registration", "Plate number", "Exactly as on your car.", { ...plate, placeholder: "JB 2027 J" })}
-        {field("plate_again", "Plate number again", "Type it once more, so we get it right.", { ...plate, ...again })}
+        {field("plate_again", "Plate number again", "Type it once more.", { ...plate, ...again })}
         {phone}
       </> : null}
       {page === "car" ? <>
         {field("vehicle_registration", "Plate number", "Exactly as on your VOC (Geran).", { ...plate, placeholder: "JB 2027 J" })}
-        {wasRead("vehicle_registration") ? null : field("plate_again", "Plate number again", "Type it once more, so we get it right.", { ...plate, ...again })}
+        {wasRead("vehicle_registration") ? null : field("plate_again", "Plate number again", "Type it once more.", { ...plate, ...again })}
         {field("vehicle_brand", "Car brand", "")}
         {field("registration_date", "Registration date", "The date on the VOC (Geran), not the day you bought the car.", { type: "date", min: "1990-01-01", max: today() })}
       </> : null}
       {page === "owner" ? <>
         {field("owner_name", "Owner’s full name", "Exactly as on the VOC (Geran).", { maxLength: 150 })}
         {field("owner_id_number", "Owner’s IC or SSM number", "Don’t use spaces or hyphens. Use the SSM number if a company owns the car.", { maxLength: 20, placeholder: "901010101010" })}
-        {wasRead("owner_id_number") ? null : field("id_again", "IC or SSM number again", "Type it once more, so we get it right.", again)}
+        {wasRead("owner_id_number") ? null : field("id_again", "IC or SSM number again", "Type it once more.", again)}
         {phone}
       </> : null}
       {buttons}
     </form> : <form onSubmit={(event) => { event.preventDefault(); save({ ...values, item, workshop_key: FITMENT_KEY, geran_later: later || undefined, details_confirmed: true, fee_agreed: true, no_change_of_mind: true }, geran); }}>
       {later ? <p>Check your plate number and phone. After you pay, upload your VOC (Geran) to start your order.</p> : <><p>Compare each line with your VOC (Geran). JPJ rejects the order if one letter or number is wrong.</p>
-        {photo || <p className="small mute">Your VOC (Geran) is attached. Open your own copy to compare.</p>}</>}
+        {photo || <p className="small mute">Compare with your own copy.</p>}</>}
       <Summary rows={later ? [["Order", itemTitle(item)], ["Plate", values.vehicle_registration.toUpperCase()], ["Mobile", values.owner_phone], ["VOC (Geran)", "Upload after you pay"], ["Fitting at", site.workshop.address], ["Price", `RM${price}, ${item === "set" ? "installed" : "fitting included"}`]] : [["Order", itemTitle(item)], ["Plate", values.vehicle_registration.toUpperCase()], ["Brand", values.vehicle_brand], ["Registered", longDate(values.registration_date)], ["Owner", values.owner_name], ["IC or SSM", values.owner_id_number], ["Mobile", values.owner_phone || "The number you gave us"], ["Fitting at", site.workshop.address], ["Price", `RM${price}, ${item === "set" ? "installed" : "fitting included"}`]]} />
       {contact}
       <label className="tick"><input type="checkbox" required /> {later ? "My plate number is right" : "Every line matches my VOC (Geran)"}, and my electric or hydrogen car is already registered and on the road.</label>

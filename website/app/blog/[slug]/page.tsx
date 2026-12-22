@@ -67,7 +67,7 @@ export default async function BlogPostPage({ params }: Props) {
           {topic ? <Languages topic={topic} current="en" /> : null}
           <h1>{post.title}</h1>
           <p className="mute" style={{ marginTop: 14 }}><time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time></p>
-          <div className="ans"><p><b>Short answer:</b> {post.answer}</p></div>
+          <div className="ans"><p>{post.answer}</p></div>
           {post.image ? <figure><Image src={post.image.src} alt={post.image.alt} width={post.image.width} height={post.image.height} sizes="(max-width: 860px) 100vw, 840px" /><figcaption>{post.image.caption}</figcaption></figure> : null}
           {post.plate ? <figure><Plate /><figcaption>Illustration only. Final plate follows JPJ’s format.</figcaption></figure> : null}
           {post.sections.map((section, index) => (

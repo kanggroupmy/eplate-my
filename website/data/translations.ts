@@ -20,8 +20,8 @@ export const LANGUAGES: Record<Language, { tag: string; name: string }> = {
 const ENGLISH: Record<Topic, string> = { what: "/blog/what-is-jpjeplate/", price: "/jpjeplate-price-malaysia/", ev: "/blog/ev-number-plate-malaysia/" };
 
 export const LABELS = {
-  ms: { locale: "ms-MY", home: "Laman utama", updated: "Dikemas kini", short: "Jawapan ringkas:", illustration: "Gambar contoh sahaja. Plat sebenar mengikut format JPJ.", questions: "Soalan lazim", source: "Sumber", next: "Baca seterusnya", contents: "Kandungan", language: "Bahasa", order: "Pesan plat saya", call: "Telefon", note: "Borang pesanan adalah dalam bahasa Inggeris." },
-  zh: { locale: "zh-CN", home: "首页", updated: "更新于", short: "简短回答：", illustration: "图片仅供参考，实际车牌以 JPJ 规格为准。", questions: "常见问题", source: "资料来源", next: "继续阅读", contents: "本页内容", language: "语言", order: "订购车牌", call: "致电", note: "订购表格目前只有英文版。" }
+  ms: { locale: "ms-MY", home: "Laman utama", updated: "Dikemas kini", illustration: "Gambar contoh sahaja. Plat sebenar mengikut format JPJ.", questions: "Soalan lazim", source: "Sumber", next: "Baca seterusnya", contents: "Kandungan", language: "Bahasa", order: "Pesan plat saya", call: "Telefon", note: "Borang pesanan adalah dalam bahasa Inggeris." },
+  zh: { locale: "zh-CN", home: "首页", updated: "更新于", illustration: "图片仅供参考，实际车牌以 JPJ 规格为准。", questions: "常见问题", source: "资料来源", next: "继续阅读", contents: "本页内容", language: "语言", order: "订购车牌", call: "致电", note: "订购表格目前只有英文版。" }
 } as const;
 
 const price = `RM${site.pricing.packagePrice}`;
@@ -42,7 +42,7 @@ export const translatedPosts: TranslatedPost[] = [
     ...ms, topic: "what", slug: "apa-itu-jpjeplate", plate: true,
     title: "Apa itu JPJePlate? Plat nombor EV Malaysia",
     description: "JPJePlate ialah plat nombor standard JPJ untuk kereta elektrik. Ketahui rupa, fungsi RFID, saiz, waranti dan kereta yang wajib memakainya.",
-    summary: "Plat nombor elektronik Malaysia, dalam bahasa mudah.",
+    summary: "Rupa, saiz, waranti dan kereta yang wajib memakainya.",
     answer: "JPJePlate ialah plat nombor standard daripada JPJ yang mempunyai cip RFID. Buat masa ini, ia hanya untuk kereta elektrik bateri dan kereta hidrogen. Ramai orang memanggilnya eplate atau plat EV.",
     sections: [
       { heading: "Siapa yang perlu memakai JPJePlate?", body: "Ia bergantung pada jenis kereta dan tarikh pendaftaran.", table: { head: ["Kereta anda", "JPJePlate"], rows: [["Elektrik atau hidrogen, didaftarkan pada atau selepas 9 September 2024", "Wajib"], ["Elektrik atau hidrogen, didaftarkan sebelum tarikh itu", "Pilihan, sehingga diberitahu kelak"], ["Petrol, diesel, hibrid dan hibrid plug-in", "Belum boleh"], ["Motosikal elektrik", "Belum termasuk"]] } },
@@ -105,7 +105,7 @@ export const translatedPosts: TranslatedPost[] = [
     ...zh, topic: "what", slug: "what-is-jpjeplate", plate: true,
     title: "什么是 JPJePlate？马来西亚电动车车牌",
     description: "JPJePlate 是马来西亚陆路交通局（JPJ）的标准电子车牌。了解它的外观、RFID 功能、尺寸、保修，以及哪些电动车必须安装。",
-    summary: "简单了解马来西亚的电子车牌。",
+    summary: "外观、尺寸、保修，以及哪些车必须安装。",
     answer: "JPJePlate 是陆路交通局（JPJ）推出的标准车牌，内置 RFID 芯片。目前只适用于纯电动车和氢能车。很多人也叫它 eplate、电子车牌或 EV 车牌。",
     sections: [
       { heading: "哪些车需要安装 JPJePlate？", body: "这取决于车辆类型和注册日期。", table: { head: ["您的车", "JPJePlate"], rows: [["纯电动车或氢能车，2024 年 9 月 9 日或之后注册", "必须安装"], ["纯电动车或氢能车，在该日期之前注册", "自愿安装，直到另行通知"], ["汽油车、柴油车、混合动力车和插电式混合动力车", "暂时不能使用"], ["电动摩托车", "暂不包括"]] } },

@@ -30,7 +30,7 @@ export function SendGeran({ id }: { id: string }) {
   }
   if (!owed) return <OrderShell title={error ? "We can’t open this link" : "Upload your VOC (Geran)"}>{error ? <><p className="notice failed" role="alert">{error}</p><p>Enter your plate number to get a new link, or call us on <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a>.</p><Link className="btn" href="/check/">Check my order</Link></> : <Loading />}</OrderShell>;
   if (sent || !owed.due) return <OrderShell title={sent ? "Thank you. We have your VOC (Geran)" : "We already have your VOC (Geran)"} item={owed.item} price={owed.price}>
-    <p className="lead">We compare it with your details, then order your {itemWords(owed.item).noun} within 1 working day. We email you at each step.</p><Link className="btn alt" href="/check/">Check my order</Link></OrderShell>;
+    <p className="lead">We’ll check it and order your {itemWords(owed.item).noun} within 1 working day.</p><Link className="btn alt" href="/check/">Check my order</Link></OrderShell>;
   return <VehicleOrderForm paid title="Upload your VOC (Geran) to start your order" last="Check and send" button="Send my VOC (Geran)" busy={busy} save={(details, geran) => void send(details, geran)}
     order={{ id, vehicle_registration: owed.plate, vehicle_brand: "", owner_name: "", owner_phone: "", hidden: true, item: owed.item, package_price: owed.price }}
     after={error ? <p className="notice failed" role="alert">{error}</p> : null} />;

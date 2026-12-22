@@ -13,12 +13,12 @@ export type EmailOrder = { id: string; plate: string; item?: Item; geranToken: s
 export type EmailContent = { subject: string; text: string; html: string };
 
 const customerCopy = ({ noun, are, have, them, reach }: ReturnType<typeof itemWords>): Record<typeof customerEvents[number], { subject: string; body: string[]; button: string; fitting?: boolean; geran?: boolean }> => ({
-  order_received: { subject: 'We have your order', body: ['Thanks for your order. We will email you at each step.', 'If you have not paid yet, you can do that on your order page.'], button: 'Open my order' },
-  details_needed: { subject: 'Please fix your order details', body: ['Something in your details needs fixing before we can submit your order. Your order page shows what to change.'], button: 'Fix my details' },
-  payment_confirmed: { subject: 'Payment received', body: ['We have your payment. Next, we check your details and submit your order.'], button: 'Open my order' },
-  geran_needed: { subject: 'Upload your VOC (Geran) to start your order', body: [`You have paid, thank you. We can only order your ${noun} once we have a photo of your VOC (Geran).`, 'This link works on any phone. You do not need to sign in.'], button: 'Upload my VOC (Geran)', geran: true },
-  geran_reminder: { subject: 'We still need your VOC (Geran)', body: [`You have paid, but we can’t order your ${noun} until you upload a photo of your VOC (Geran). It takes about 2 minutes.`, 'If we do not have it 30 days after you paid, we cancel your order and refund you in full.'], button: 'Upload my VOC (Geran)', geran: true },
-  submitted_for_production: { subject: `Your ${noun} ${are} being made`, body: [`Your order has been submitted to JPJePlate. We will email you when your ${noun} ${reach} our workshop.`], button: 'Open my order' },
+  order_received: { subject: 'We have your order', body: ['Thank you for your order.', 'If you have not paid yet, you can do that on your order page.'], button: 'Open my order' },
+  details_needed: { subject: 'Please fix your order details', body: ['Something in your details needs fixing before we can place your order. Please open your order to see what to change.'], button: 'Fix my details' },
+  payment_confirmed: { subject: 'Payment received', body: ['We have your payment, thank you. We will check your details and order your ${noun} within 1 working day.'], button: 'Open my order' },
+  geran_needed: { subject: 'Upload your VOC (Geran) to start your order', body: [`You have paid, thank you. Please send us a photo of your VOC (Geran) so we can order your ${noun}.`], button: 'Upload my VOC (Geran)', geran: true },
+  geran_reminder: { subject: 'We still need your VOC (Geran)', body: [`We can’t order your ${noun} until you send us a photo of your VOC (Geran).`, 'If we do not have it 30 days after you paid, we cancel your order and refund you in full.'], button: 'Upload my VOC (Geran)', geran: true },
+  submitted_for_production: { subject: `Your ${noun} ${are} being made`, body: [`We have ordered your ${noun} from JPJePlate. We will email you when your ${noun} ${reach} our workshop.`], button: 'Open my order' },
   plate_arrived: { subject: `Your ${noun} ${are} here. Choose a fitting time`, body: [`Your ${noun} ${have} reached our workshop. Please choose a time to have ${them} fitted.`], button: 'Choose a time' },
   appointment_confirmed: { subject: 'Your fitting is booked', body: ['Your fitting is booked.'], button: 'See or change my booking', fitting: true },
   appointment_changed: { subject: 'Your fitting time has changed', body: ['Your fitting time has been changed.'], button: 'See or change my booking', fitting: true },
@@ -26,7 +26,7 @@ const customerCopy = ({ noun, are, have, them, reach }: ReturnType<typeof itemWo
 });
 const STAFF_COPY: Record<typeof staffEvents[number], { subject: string; body: string[]; fitting?: boolean; geran?: boolean }> = {
   staff_order_paid: { subject: 'New paid order', body: ['A customer has ordered and paid. Please check their details and submit the order to JPJePlate.'] },
-  staff_paid_no_geran: { subject: 'New paid order, waiting for the VOC (Geran)', body: ['A customer has paid and will upload their VOC (Geran) later. There is nothing to do yet. We remind them, and email you when it arrives.'] },
+  staff_paid_no_geran: { subject: 'New paid order, waiting for the VOC (Geran)', body: ['A customer has paid and will upload their VOC (Geran) later. There is nothing to do yet. We will email you when it arrives.'] },
   staff_details_updated: { subject: 'Ready to check', body: ['A paid customer has sent their VOC (Geran) or corrected their details. Please check them and submit the order.'] },
   staff_fitting_booked: { subject: 'Fitting booked', body: ['A customer has booked or changed their fitting.'], fitting: true }
 };
@@ -51,7 +51,7 @@ export function emailContent(event: string, order: EmailOrder): EmailContent {
   const link = staff ? `${order.origin}/admin/orders/${order.id}/` : copy.geran ? `${order.origin}/order/geran/?order=${order.id}#${order.geranToken}` : `${order.origin}/order/?order=${order.id}`;
   if (item !== 'set') paragraphs.push(`Order: ${itemTitle(item)}`);
   const plate = `Plate number: ${order.plate}`;
-  const footer = staff ? 'Sent to the workshop by eplate.my.' : `You are getting this because you ordered on eplate.my, an independent service by ${order.workshop.name}`;
+  const footer = staff ? 'Sent to the workshop by eplate.my.' : `eplate.my is an independent service by ${order.workshop.name}`;
   return {
     subject: `${copy.subject} (${order.plate})`,
     text: [...paragraphs, plate, `${copy.button}: ${link}`, footer].join('\n\n'),
@@ -61,13 +61,13 @@ export function emailContent(event: string, order: EmailOrder): EmailContent {
 
 /** The sign-in link holds the token after #, so it never reaches server logs. */
 export function signInEmail(link: string, minutes: number): EmailContent {
-  const lines = [`Use this link to sign in to eplate.my. It works once and expires in ${minutes} minutes.`, 'If you did not ask for it, you can ignore this email.'];
+  const lines = [`Use this link to sign in to eplate.my. It expires in ${minutes} minutes.`, 'If you did not ask for it, you can ignore this email.'];
   return { subject: 'Your sign-in link for eplate.my', text: [lines[0], link, lines[1]].join('\n\n'), html: layout('Sign in to eplate.my', [lines[0]], 'Sign in', link, lines[1]) };
 }
 
 /** Sent when anyone types the plate, so it must make sense to an owner who did not ask. */
 export function orderLinkEmail(link: string, plate: string, minutes: number): EmailContent {
-  const lines = [`Someone asked eplate.my for the order for plate number ${plate}. If it was you, use this link to open it. It works once and expires in ${minutes} minutes.`, 'If it was not you, you can ignore this email. They cannot see your order or your email address. Do not forward this link.'];
+  const lines = [`Here is the link to the order for plate number ${plate}. It expires in ${minutes} minutes.`, 'If you did not ask for it, you can ignore this email. Please do not forward the link.'];
   return { subject: `Your order link for ${plate}`, text: [lines[0], link, lines[1]].join('\n\n'), html: layout('Open your order', [lines[0]], 'Open my order', link, lines[1]) };
 }
 

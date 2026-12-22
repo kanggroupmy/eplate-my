@@ -54,7 +54,7 @@ export function TranslatedArticle({ language, slug }: { language: TranslatedLang
           <Languages topic={post.topic} current={language} label={words.language} />
           <h1>{post.title}</h1>
           <p className="mute" style={{ marginTop: 14 }}><time dateTime={post.dateModified}>{words.updated} {updated}</time></p>
-          <div className="ans"><p><b>{words.short}</b> {post.answer}</p></div>
+          <div className="ans"><p>{post.answer}</p></div>
           {post.plate ? <figure><Plate /><figcaption>{words.illustration}</figcaption></figure> : null}
           {post.sections.map((section, index) => <section key={section.heading}><h2 id={`part-${index + 1}`}>{section.heading}</h2><SectionBody section={section} /></section>)}
           <section><h2>{words.questions}</h2><div className="faqlist">{faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section>

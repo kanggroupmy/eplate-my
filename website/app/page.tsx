@@ -19,7 +19,7 @@ export const metadata: Metadata = pageMetadata(
 
 const steps = [
   ["Day 1, online", "You order", "Fill in your car details, upload your VOC (Geran) and pay online. You can also upload it after you pay."],
-  ["Within 1 working day", "We submit", "Once we have your VOC (Geran), we check your details against it and place your order with JPJePlate."],
+  ["Within 1 working day", "We submit", "We check your VOC (Geran) and place your order with JPJePlate."],
   ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
 ];
@@ -42,9 +42,9 @@ export default function HomePage() {
         <ul className="ticks">
           <li><b>Full JPJePlate set</b>Front and rear plates, RFID sticker and security screws.</li>
           <li><b>Order handling</b>We check your details and submit the order to JPJePlate.</li>
-          <li><b>Delivery to our workshop</b>Your plates come to us, so you don’t wait at home for a parcel.</li>
+          <li><b>Delivery to our workshop</b>Your plates come straight to us.</li>
           <li><b>Fitting in Permas Jaya</b>We fit both plates at our Johor Bahru workshop.</li>
-          <li><b>Invoice</b>Sent after your payment is confirmed.</li>
+          <li><b>Invoice</b>One for every order.</li>
         </ul>
       </div></div></section>
 
@@ -65,11 +65,11 @@ export default function HomePage() {
       <section className="band gui"><div className="in"><div className="hd"><h2>Eplate guides</h2></div><GuideCards posts={featured} /><p className="more"><Link className="btn alt" href="/blog/">See all guides</Link></p></div></section>
 
       <section className="band q" id="faq"><div className="in">
-        <div className="hd"><h2>Questions, answered</h2><p className="mute">Need more help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div>
+        <div className="hd"><h2>Common questions</h2><p className="mute">Need more help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div>
         <div className="faqs">{homeFaqs.map((faq, index) => <details key={faq.question} open={index === 0}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
       </div></section>
 
-      <section className="band end"><div className="in"><h2>Ready for your new plate?</h2><p>It takes about a minute to start.</p>
+      <section className="band end"><div className="in"><h2>Ready for your new plate?</h2><p>Order online, then visit us once for fitting.</p>
         <div className="row"><Link className="btn wh" href="/order/">Order my plate</Link><Link className="btn alt" href="/check/">Check my order</Link></div></div></section>
     </main>
   );

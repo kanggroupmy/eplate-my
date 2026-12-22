@@ -15,7 +15,7 @@ async function open(request: Request): Promise<{ db: Db; order: Order }> {
   const db = getDb();
   if (!db) throw new OperationError("Ordering is temporarily unavailable.", 503);
   const address = request.headers.get("x-real-ip") || "unknown";
-  if (!await withinLimit(db, fingerprint(`geran-link:${address}`), 60, 900)) throw new OperationError("Please wait 15 minutes, then try again.", 429);
+  if (!await withinLimit(db, fingerprint(`geran-link:${address}`), 60, 900)) throw new OperationError("Please try again later.", 429);
   const unavailable = new OperationError("This link no longer works.", 404);
   const order = await getOrder(db, requireUuid(new URL(request.url).searchParams.get("id")));
   if (!order) throw unavailable;

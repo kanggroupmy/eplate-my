@@ -103,12 +103,12 @@ export function CloserLook() {
           {body}
         </p>
         <p className="small mute fineprint">
-          Computer-made images of the plate, not official JPJ artwork. The QR code and serial number are not real. Feature details:{" "}
+          Pictures are illustrations, not official JPJ artwork. Source:{" "}
           <a target="_blank" rel="noopener" href="https://jpjeplate.jpj.gov.my">
-            official JPJePlate website
+            JPJePlate website
           </a>
           .
-         Car at the top of this page based on{" "}
+          Car:{" "}
           <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/tesla-white-car-2a4ee44439dc4b1b98f452a9ff427116">
             Tesla White car
           </a>{" "}
@@ -116,7 +116,7 @@ export function CloserLook() {
           <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">
             CC BY 4.0
           </a>
-          , repainted with badges removed.
+          , modified.
         </p>
       </div>
     </section>

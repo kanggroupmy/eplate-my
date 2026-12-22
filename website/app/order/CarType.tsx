@@ -18,6 +18,6 @@ export function CarType({ value, choose }: { value: string; choose: (type: strin
 
 export const NOT_YET = "JPJePlate isn’t open to your car yet";
 export function NotYet({ back }: { back: () => void }) {
-  return <div className="stop"><p>It is only for battery-electric and hydrogen cars today. You don’t need to pay or do anything. Your current plates stay as they are.</p>
+  return <div className="stop"><p>For now, it is only for battery-electric and hydrogen cars. Keep using your current plates.</p>
     <div className="row" style={{ marginTop: 20 }}><Link className="btn" href="/blog/jpjeplate-ice-hybrid-malaysia-rollout/">Read what JPJ has said</Link><button className="btn alt" type="button" onClick={back}>Change my car type</button></div></div>;
 }

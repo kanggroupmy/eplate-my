@@ -21,7 +21,7 @@ function stage({ status, item }: Order): [string, string] {
   /* How long replacements take is not known yet, so only new sets give a time. */
   const soon = (days: string) => item === "set" ? `They usually reach our workshop ${days}. We’ll email you to choose a fitting time.` : `We’ll email you to choose a fitting time when ${they} ${reach} our workshop.`;
   const stages: Partial<Record<CanonicalOrderStatus, [string, string]>> = {
-  admin_review: ["Paid. We’re checking your details", `You don’t need to do anything. We compare your details with your VOC (Geran), then order your ${noun} within 1 working day.`],
+  admin_review: ["Paid. We’re checking your details", `We’ll check them and order your ${noun} within 1 working day.`],
   submitted_to_jpjeplate: [`Your ${noun} ${are} ordered`, soon("in 3 to 7 working days")],
   in_production: [`Your ${noun} ${are} being made`, soon("3 to 7 working days after we order")],
   arrived_workshop: ["Choose your fitting time", `Your ${noun} ${are} at our workshop, ready for your car.`],
@@ -63,9 +63,9 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const [opening, setOpening] = useState<{ doing: string; url: string } | null>(null);
   const doing = (text: string) => setOpening({ doing: text, url: "" });
   async function pay(orderId: string) {
-    doing("Making your secure payment page…");
+    doing("Getting your payment ready…");
     const { checkoutUrl: url } = await request<{ checkoutUrl: string }>("/api/payments/", { orderId });
-    setOpening({ doing: "Waiting for ToyyibPay’s page…", url });
+    setOpening({ doing: "Taking you to ToyyibPay…", url });
     window.location.assign(url);
     await new Promise(() => {});
   }
@@ -117,7 +117,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     if (paying) doing("Saving your details…");
     const saved = await act<{ id: string }>("draft", editing?.id || null, data);
     if (geran) { if (paying) doing("Uploading your VOC (Geran)…"); await sendGeran(saved.id, geran); }
-    if (paying) doing("Making your secure payment page…");
+    if (paying) doing("Getting your payment ready…");
     setSelected(saved.id);
     if (editing?.recheck_fee_sen) return pay(saved.id);
     if (editing?.status === "details_needed") return act("transition", saved.id, { status: "admin_review" });
@@ -145,11 +145,11 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   const cover = opening ? <OpeningPay {...opening} /> : null;
   if (order?.status === "payment_pending" && !changing) return <OrderShell item={order.item} price={order.package_price} title={confirming ? "Confirming your payment" : "Ready to pay"}>
     {cover}{notice}
-    {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
+    {confirming ? <p className="stop">This usually takes less than a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
     {contact}
-    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", order.hidden ? "Hidden. Only the device that ordered shows it." : order.owner_id_number], ["VOC (Geran)", order.geran_type ? "Uploaded" : "Upload after you pay"], ["To pay", `RM${order.package_price}`]]} />
+    <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", order.hidden ? "Hidden" : order.owner_id_number], ["VOC (Geran)", order.geran_type ? "Uploaded" : "Upload after you pay"], ["To pay", `RM${order.package_price}`]]} />
     {confirming ? null : <>
-      <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}. If it is down for maintenance, your order stays saved. Come back here and pay later.</p>
+      <p>Pay by online banking{duitnowQr ? " or DuitNow QR" : ""} through ToyyibPay. If it isn’t working, your order is saved and you can pay later.</p>
       <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} aria-busy={busy} onClick={() => toPay(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
       {cancel(order.id)}
     </>}
@@ -160,7 +160,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     const after = editing?.status === "details_needed", due = Boolean(editing?.geran_due), fixing = after && !due, fee = editing?.recheck_fee_sen ? formatMYR(editing.recheck_fee_sen / 100) : "";
     return <>{cover}<VehicleOrderForm key={editing?.id || `new ${choice}`} paid={after} title={due ? "Upload your VOC (Geran) to start your order" : undefined} order={editing} contact={contact} choice={!editing ? choice : editing.status === "draft" ? editing.item : undefined} busy={busy} save={submit} before={list.count ? 0 : 2} last={after && !fee ? "Check and send" : undefined}
       button={fee ? `Pay ${fee} and send` : due ? "Send my VOC (Geran)" : fixing ? "Send corrected details" : undefined}
-      intro={due ? <><div className="stop"><p><b>You’ve paid, thank you.</b> We can order your {itemWords(editing!.item).noun} once we have your VOC (Geran).</p><p>No VOC (Geran) with you? We emailed you a link that works on any phone.</p></div>{contact}</> : fixing ? <div className="notice failed"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. Our {fee} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
+      intro={due ? <><div className="stop"><p><b>You’ve paid, thank you.</b> We can order your {itemWords(editing!.item).noun} once we have your VOC (Geran).</p><p>No VOC (Geran) with you? Use the link in our email when you have it.</p></div>{contact}</> : fixing ? <div className="notice failed"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. There is a {fee} recheck fee before we try again. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
       after={<>{notice}{editing && canTransition(editing.status, "cancelled", "customer") ? cancel(editing.id) : null}{others}</>} /></>;
   }
 

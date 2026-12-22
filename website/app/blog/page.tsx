@@ -6,7 +6,7 @@ import { GuideList } from "./GuideList";
 
 export const metadata: Metadata = pageMetadata(
   "JPJePlate Guides Malaysia | eplate.my",
-  "Plain guides to JPJePlate prices, documents, timing, security features and rules for drivers in Johor and across Malaysia.",
+  "Guides to JPJePlate prices, documents, timing, security features and rules for drivers in Johor and across Malaysia.",
   "/blog/"
 );
 
@@ -15,7 +15,7 @@ export default function BlogIndex() {
     <main className="in page">
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Guides", path: "/blog/" }]} />
       <h1>JPJePlate guides</h1>
-      <p className="lead">Short answers before you order, and help after fitting.</p>
+      <p className="lead">Prices, documents, timing and rules.</p>
       <GuideList posts={blogPosts} />
     </main>
   );

@@ -20,7 +20,7 @@ export function Contact({ email, busy, save }: { email: string; busy: boolean; s
     if (next !== email) await save?.(next);
     setText(null);
   };
-  if (text === null) return <div className="stop buying"><p>We send your receipt and updates to<br /><b className="address">{email}</b></p>{save ? <button className="lk" type="button" onClick={() => { setText(email); setError(""); }}>Change</button> : null}</div>;
+  if (text === null) return <div className="stop buying"><p>Your receipt and updates go to<br /><b className="address">{email}</b></p>{save ? <button className="lk" type="button" onClick={() => { setText(email); setError(""); }}>Change</button> : null}</div>;
   return <div className="stop"><div className={`f${error ? " bad" : ""}`}><label className="l" htmlFor="contact-email">Send my receipt and updates to</label>
     <input id="contact-email" type="email" autoComplete="email" value={text} onChange={(event) => { setText(event.target.value); setError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void done(); } }} />
     {error ? <p className="err" role="alert">{error}</p> : null}</div>

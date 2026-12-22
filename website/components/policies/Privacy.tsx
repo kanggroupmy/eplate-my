@@ -12,12 +12,12 @@ export function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>Your email address.</li>
-        <li>What you ask us to call you, so we can greet you by name.</li>
+        <li>Your name.</li>
         <li>The car owner’s name, mobile number, and IC or company (SSM) number.</li>
         <li>The car’s plate number, brand and registration date.</li>
         <li>A photo or PDF of the VOC (Geran), to check your details before we order.</li>
         <li>Your order, payment status, invoice and fitting times. You enter your bank details with the payment provider, not with us.</li>
-        <li>A record of changes to your order, and coded sign-in records that help us stop misuse.</li>
+        <li>Records of sign-ins and changes to your order, to help stop misuse.</li>
       </ul>
       <h2>Why we need it</h2>
       <ul>
@@ -41,7 +41,7 @@ export function PrivacyPage() {
         <li>Orders, invoices and payment records: <Fact value={facts.recordRetention} need="how long these are kept" /></li>
       </ul>
       <h2>How we protect it</h2>
-      <p>We do not ask for a copy of your IC. Only you and authorised staff can see your order details and VOC (Geran), after signing in.</p>
+      <p>We do not ask for a copy of your IC. Only you and authorised staff can see your VOC (Geran).</p>
       <h2>Cookies</h2>
       <p>We use one cookie to keep you signed in. We do not use advertising cookies.</p>
       <h2>Your choices</h2>

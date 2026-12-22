@@ -47,7 +47,7 @@ export const landingPages: LandingPage[] = [
     h1: "JPJePlate for Skudai drivers",
     intro: "Skudai drivers order online first, so the drive across to Permas Jaya is only needed once.",
     points: [{ title: "Order from Skudai", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
-    sections: [{ title: "Before you drive over", body: "Wait for our message that your plates are in, and agree a time with us first. Saturday hours are shorter, so a weekday gives you more choice.", bullets: ["Bring the car the plates were ordered for.", "Keep your VOC (Geran) with you.", `Check our hours: ${site.workshop.hours}.`] }],
+    sections: [{ title: "Before you drive over", body: "Wait for our email that your plates are in, then choose a time. Saturday hours are shorter, so a weekday gives you more choice.", bullets: ["Bring the car the plates were ordered for.", "Keep your VOC (Geran) with you.", `Check our hours: ${site.workshop.hours}.`] }],
     guides: areaGuides
   },
   {
@@ -92,14 +92,14 @@ export const landingPages: LandingPage[] = [
       { title: "Replacement plate and sticker prices", body: "If your car already has JPJePlate, you can replace only the part that is lost or damaged. These prices include fitting at our workshop.", table: { head: ["Part", "Price, fitted"], rows: [["Rear plate", `RM${ITEMS.rear.price}`], ["Front plate", `RM${ITEMS.front.price}`], ["Front and rear plates", `RM${ITEMS.both.price}`], ["RFID sticker", `RM${ITEMS.rfid.price}`], ["RFID sticker and rear plate", `RM${ITEMS.rfid_rear.price}`], ["RFID sticker and front plate", `RM${ITEMS.rfid_front.price}`]] }, link: { href: "/blog/lost-damaged-jpjeplate-replacement/", label: "What to do if a plate is lost or damaged" } },
       { title: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates. Ask these before you pay anyone:", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Have you checked that my car is eligible?"] },
       { title: "What the price doesn’t include", body: "It covers the plates, not a new registration number. An “EV” series number is a separate purchase through JPJ, and you don’t need one to use JPJePlate.", link: { href: "/blog/ev-number-plate-malaysia/", label: "EV numbers and EV plates explained" } },
-      { title: "When and how you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We check your details against your VOC (Geran), then submit your order within 1 working day of having your payment and correct documents." },
-      { title: "How long it takes", body: "Plates usually reach our workshop 3 to 7 working days after we submit your order. We email you when they arrive, and you choose a fitting time." }
+      { title: "When and how you pay", body: "You pay on this website when you order, by online banking or DuitNow QR." },
+      { title: "How long it takes", body: "We submit your order within 1 working day of getting your payment and VOC (Geran). Plates usually reach our workshop 3 to 7 working days later, then you choose a fitting time." }
     ],
     faqs: [
       priceQuestion,
       { question: "Is the price the same for every electric car?", answer: `Yes. It is ${price} for any eligible battery-electric or hydrogen car, whatever the brand or model.` },
       { question: "Does a long registration number cost more?", answer: "No. Longer numbers use smaller lettering on the same size of plate, at the same price." },
-      { question: "Is there a charge if my details are wrong?", answer: `We compare your details with your VOC (Geran) first. If JPJ’s check still fails because of a detail you gave, our recheck fee is RM${RECHECK_FEE_MYR}. It is our own fee, not a JPJ charge.` }
+      { question: "Is there a charge if my details are wrong?", answer: `If JPJ’s check fails because of a detail you gave, our recheck fee is RM${RECHECK_FEE_MYR}. It is our own fee, not a JPJ charge.` }
     ],
     guides: ["eplate-price-malaysia-rm150", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
   },
@@ -111,7 +111,7 @@ export const landingPages: LandingPage[] = [
     intro: "We order your plates, receive them at our workshop and fit them for you. Fitting takes minutes.",
     points: [{ title: "We submit within 1 working day", body: "Once we have your payment and documents." }, waiting, fitting],
     sections: [
-      { title: "What happens at your visit", body: "Come at the time we agreed, with the car the plates were ordered for.", bullets: ["We match the plates to your car.", "We remove the old plates and fit the new front and rear plates.", "The RFID sticker goes on your windscreen.", "You check the number before you leave."] },
+      { title: "What happens at your visit", body: "Come at your booked time, with the car the plates were ordered for.", bullets: ["We match the plates to your car.", "We remove the old plates and fit the new front and rear plates.", "The RFID sticker goes on your windscreen.", "You check the number before you leave."] },
       { title: "Why you shouldn’t fit them yourself", body: "JPJePlate uses one-way security screws, and it needs to be fitted by an authorised installer. Fitting is already part of our price." }
     ],
     guides: ["jpjeplate-delivery-installation-timeline", "lost-damaged-jpjeplate-replacement", "documents-needed-for-jpjeplate"]
@@ -123,7 +123,7 @@ export const landingPages: LandingPage[] = [
     h1: "Eplate installer in Johor Bahru",
     intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
     points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `${site.phoneDisplay}, before and after fitting.` }],
-    sections: [{ title: "On JPJ’s authorised installer list", body: "One Auto Motoring Sdn. Bhd., Permas Jaya, is on JPJ’s list of JPJePlate authorised installers for new and on-the-road vehicles. You can check it yourself: open the list and search for “One Auto”.", link: { href: site.workshop.jpjListUrl, label: "Open JPJ’s list" } }, { title: "Before you choose any installer", body: "Good answers to these questions save trouble later:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
+    sections: [{ title: "On JPJ’s authorised installer list", body: "One Auto Motoring Sdn. Bhd., Permas Jaya, is on JPJ’s list of JPJePlate authorised installers for new and on-the-road vehicles. You can check it yourself: open the list and search for “One Auto”.", link: { href: site.workshop.jpjListUrl, label: "Open JPJ’s list" } }, { title: "Before you choose any installer", body: "Ask these questions first:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
     guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
   },
   {
@@ -131,7 +131,7 @@ export const landingPages: LandingPage[] = [
     title: "JPJePlate Permas Jaya Workshop | eplate.my",
     description: "Where to get your JPJePlate fitted in Permas Jaya: address, map and opening hours for One Auto Motoring.",
     h1: "JPJePlate fitting in Permas Jaya",
-    intro: "All our fittings are done here. Come after we confirm that your plates have arrived.",
+    intro: "All our fittings are done here. Come once your plates have arrived.",
     points: [{ title: site.workshop.name, body: `${site.workshop.address}.` }, { title: "Monday to Friday", body: "9am to 6pm." }, { title: "Saturday", body: "9am to 1pm. Closed on Sunday." }],
     sections: [{ title: "Please don’t walk in to buy", body: "Plates are made for your number, so we don’t keep them in stock. Order first, then visit once they are here." }],
     guides: areaGuides
@@ -143,7 +143,7 @@ export const landingPages: LandingPage[] = [
     h1: "JPJePlate near you in Johor",
     intro: "Order from anywhere in Johor. Fitting is at one workshop, in Permas Jaya.",
     points: [{ title: "Order from where you are", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
-    sections: [{ title: "Coming from further away?", body: "You only need to visit once. Tell us how far you are travelling and we will agree a time before you set off." }],
+    sections: [{ title: "Coming from further away?", body: "You only need to visit once. Choose your fitting time before you set off." }],
     guides: areaGuides
   }
 ];

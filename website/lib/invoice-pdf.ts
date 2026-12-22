@@ -13,11 +13,10 @@ export function invoicePdf(input: { number: string; orderId: string; registratio
     '0.8 G 0.5 w 48 540 m 547 540 l S',
     ...input.items.flatMap(([description, amount], index) => [line(description, 48, 515 - index * 22), line(amount, 428, 515 - index * 22)]),
     '48 478 m 547 478 l S', line('TOTAL (MYR)', 48, 450, 14), line(input.amount, 428, 450, 14),
-    line(input.paid ? 'Payment confirmed.' : 'Payment status is available in your account.', 48, 412),
+    line(input.paid ? 'Payment confirmed.' : 'Payment not received yet.', 48, 412),
     line('INSTALLATION LOCATION', 48, 338, 11), line(input.workshop, 48, 313),
     line(input.address.slice(0, 80), 48, 292, 9), line(input.address.slice(80), 48, 271, 9),
     line('Keep this document with your order records.', 48, 112, 10),
-    line('Account holder details are available securely in your ePlate.my account.', 48, 94, 9),
     line('1 / 1', 510, 48, 9)
   ].join('\n');
   const objects = [
