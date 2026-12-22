@@ -11,7 +11,7 @@ SITE_ORIGIN = "https://eplate.my"
 [[d1_databases]]
 binding = "DB"
 database_name = "eplate-orders"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "3c441dde-b000-4bff-ad5d-04d2e74a2ec6"
 
 [triggers]
 crons = ["*/5 * * * *"]
