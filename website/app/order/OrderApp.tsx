@@ -5,6 +5,7 @@ import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, RECHECK_FEE_MYR, ST
 import { site } from "@/data/site";
 import { malaysiaDate } from "@/lib/fitting";
 import { canUsePlate, CarType, NOT_YET, NotYet } from "./CarType";
+import { ChangePassword, StaffPassword } from "./StaffPassword";
 import { OrderShell, Summary } from "./OrderShell";
 import { Facts, longDate, readableId, VehicleOrderForm } from "./VehicleOrderForm";
 
@@ -25,10 +26,13 @@ type Detail = {
 };
 type List = { role: AppRole; orders: Order[]; count: number; counts?: Record<string, number>; slots?: { id: string; starts_at: string }[] };
 
+/* Order pages ask as a customer even when staff are signed in, so staff can order and pay for their own car. */
+let view = "customer";
 const when = (value: string) => new Date(value).toLocaleString("en-MY", { timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const fields = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); return Object.fromEntries(new FormData(event.currentTarget)); };
 async function request<T>(path: string, data?: unknown): Promise<T> {
-  const response = await fetch(path, data === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const headers = { "X-View": view };
+  const response = await fetch(path, data === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(data) });
   const body = await response.json().catch(() => ({})) as T & { error?: string };
   if (response.status === 401) throw new SignedOut(body.error);
   if (!response.ok) throw new Error(body.error || "Please try again.");
@@ -37,7 +41,7 @@ async function request<T>(path: string, data?: unknown): Promise<T> {
 class SignedOut extends Error {}
 const act = <T,>(action: string, orderId: string | null, data: Record<string, unknown> = {}) => request<{ result: T }>("/api/operations/", { action, orderId, data }).then((body) => body.result);
 const sendGeran = async (orderId: string, file: Blob) => {
-  const response = await fetch(`/api/operations/geran/?id=${orderId}`, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+  const response = await fetch(`/api/operations/geran/?id=${orderId}`, { method: "POST", headers: { "X-View": view, "Content-Type": file.type }, body: file });
   if (response.status === 401) throw new SignedOut();
   if (!response.ok) throw new Error((await response.json().catch(() => ({})) as { error?: string }).error || "Your geran did not upload. Please try again.");
 };
@@ -59,6 +63,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   const [returned, setReturned] = useState("");
 
   const load = useCallback(async () => {
+    view = mode;
     try {
       const [orders, order] = await Promise.all([
         request<List>(`/api/operations/?q=${encodeURIComponent(search)}&status=${status}&page=${page}`),
@@ -89,10 +94,12 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     finally { setBusy(false); }
   }
 
-  if (signedOut) return mode === "customer" ? <Start returning={Boolean(initialId)} /> : <div className="panel"><h2>Sign in with your email</h2><EmailForm /></div>;
+  const signOutNow = () => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign(mode === "customer" ? "/order/?account=1" : "/admin/"); }, "Signed out.");
+  if (signedOut) return mode === "customer" ? <Start returning={Boolean(initialId)} /> : <div className="panel"><h2>Sign in with your email</h2><EmailForm staff /></div>;
   if (!list || (selected && !detail && mode === "customer" && !message)) return mode === "customer" ? <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell> : <p role="status">Loading…</p>;
   const { role } = list, staff = role === "admin" || role === "operator";
-  if ((mode === "admin" && !staff) || (mode === "installer" && role === "customer")) return <p className="notice">Your account does not have access to this page.</p>;
+  if (mode !== "customer" && role === "customer") return <StaffPassword signOut={signOutNow} done={() => { setMessage(""); setFailed(false); void load(); }} />;
+  if (mode === "admin" && !staff) return <p className="notice">Your account does not have access to this page.</p>;
 
   const order = detail?.order;
   const customer = mode === "customer" && role === "customer";
@@ -111,7 +118,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     await pay(saved.id);
   }, editing?.status === "details_needed" && !editing.recheck_fee_sen ? "Thank you. We will check your details again." : "Opening ToyyibPay…");
 
-  const signOut = <p><button className="btn-light" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>;
+  const signOut = <p><button className="btn-light" disabled={busy} onClick={signOutNow}>Sign out</button></p>;
   const notice = <p role="status" aria-live="polite" className={message ? `notice${failed ? " failed" : ""}` : undefined}>{message}</p>;
   const payment = order && role !== "installer" && (order.payments?.length || staff) ? <section className="panel">
       <h3>Payment</h3>
@@ -142,7 +149,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
         <div className="grid">{list.orders.map((item) => <button className="btn-light" key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setChanging(false); setSelected(item.id); setMessage(""); }}>{item.vehicle_registration} · {STATUS_LABELS[item.status]}</button>)}</div>
         {selected ? <button className="btn-light" onClick={() => { setAnother(true); setSelected(""); setMessage(""); setPlateNumber(""); }}>Order for another car</button> : null}
       </section> : null}
-      <p style={{ marginTop: 28 }}><button className="lk" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>
+      <p style={{ marginTop: 28 }}><button className="lk" disabled={busy} onClick={signOutNow}>Sign out</button></p>
     </>;
     if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell title={confirming ? "Confirming your payment" : "Ready to pay"}>
       {notice}
@@ -235,6 +242,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     </section> : null}
 
     {staff ? <SlotPanel slots={list.slots} busy={busy} run={run} /> : null}
+    <ChangePassword />
   </div>;
   return mode === "customer" ? <main className="section"><h1>Orders</h1>{work}</main> : work;
 }
@@ -268,11 +276,11 @@ function Start({ returning }: { returning: boolean }) {
   </OrderShell>;
 }
 
-function EmailForm({ back }: { back?: ReactNode }) {
+function EmailForm({ back, staff }: { back?: ReactNode; staff?: boolean }) {
   const [message, setMessage] = useState(""), [busy, setBusy] = useState(false), [sent, setSent] = useState("");
   if (sent) return <div className="stop"><p><b>Check your email</b></p><p>{message}</p><button className="btn alt" type="button" onClick={() => { setSent(""); setMessage(""); }}>Use another email</button></div>;
-  return <form onSubmit={(event) => { const { email } = fields(event); setBusy(true); setMessage(""); void request<{ message: string }>("/api/auth/login/", { email }).then((body) => { setMessage(body.message); setSent(String(email)); }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Please try again.")).finally(() => setBusy(false)); }}>
-    <div className="f"><label className="l" htmlFor="order-email">Email address</label><input id="order-email" name="email" type="email" autoComplete="email" required aria-describedby="order-email-note" /><p className="h" id="order-email-note">We send you a link to sign in, and updates about your order. No password needed.</p></div>
+  return <form onSubmit={(event) => { const { email } = fields(event); setBusy(true); setMessage(""); void request<{ message: string }>("/api/auth/login/", { email, staff }).then((body) => { setMessage(body.message); setSent(String(email)); }).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Please try again.")).finally(() => setBusy(false)); }}>
+    <div className="f"><label className="l" htmlFor="order-email">Email address</label><input id="order-email" name="email" type="email" autoComplete="email" required aria-describedby="order-email-note" /><p className="h" id="order-email-note">We send you a link to sign in, and updates about your order. {staff ? "Then you enter your password." : "No password needed."}</p></div>
     <div className="row">{back}<button className="btn" disabled={busy}>Send my link</button></div>
     <p className="err" role="alert">{message}</p>
   </form>;

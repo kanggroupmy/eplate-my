@@ -1,15 +1,20 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { newId, nowIso, sql, type Db } from './db.ts';
 import type { AppRole } from './domain.ts';
 
 /* Sign-in by emailed link. Only hashes of links and sessions are stored, so a copy of the database cannot sign anyone in. */
 export const LINK_MINUTES = 15;
 export const SESSION_DAYS = 14;
+export const STAFF_HOURS = 12;
+export const PASSWORD_MIN = 12;
+const PASSWORD_MAX = 200;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 const token = () => randomBytes(32).toString('base64url');
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
 const isToken = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{43}$/.test(value);
-export type User = { id: string; email: string; role: AppRole };
+/** `role` is what this session may do now: staff stay customers until they enter their password. `staffRole` is what they could be. */
+export type User = { id: string; email: string; role: AppRole; staffRole: Exclude<AppRole, 'customer'> | null; hasPassword: boolean };
 
 export async function createSignInToken(db: Db, email: string): Promise<string> {
   const link = token();
@@ -33,8 +38,47 @@ export async function signIn(db: Db, link: unknown): Promise<string | null> {
 
 export async function sessionUser(db: Db, session: unknown): Promise<User | null> {
   if (!isToken(session)) return null;
-  const [rows] = await db.batch([sql("SELECT u.id,u.email,coalesce(s.role,'customer') AS role FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", hash(session), nowIso())]);
-  return rows[0] as User | undefined || null;
+  const [rows] = await db.batch([sql("SELECT u.id,u.email,s.role AS staff_role,s.password_hash IS NOT NULL AS has_password,s.password_hash IS NOT NULL AND coalesce(x.staff_until,'')>? AS unlocked FROM sessions x JOIN users u ON u.id=x.user_id LEFT JOIN staff s ON s.user_id=u.id WHERE x.token_hash=? AND x.expires_at>?", nowIso(), hash(session), nowIso())]);
+  if (!rows[0]) return null;
+  const { id, email, staff_role: staffRole, has_password: hasPassword, unlocked } = rows[0] as { id: string; email: string; staff_role: User['staffRole']; has_password: number; unlocked: number };
+  return { id, email, role: staffRole && unlocked ? staffRole : 'customer', staffRole, hasPassword: Boolean(hasPassword) };
+}
+
+const derive = promisify<string, Buffer, number, { N: number; r: number; p: number; maxmem: number }, Buffer>(scrypt);
+const stretch = (password: string, salt: Buffer) => derive(password.normalize('NFKC'), salt, 32, { N: 2 ** 16, r: 8, p: 1, maxmem: 2 ** 27 });
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  return `${salt.toString('base64url')}.${(await stretch(password, salt)).toString('base64url')}`;
+}
+async function matches(password: string, stored: string): Promise<boolean> {
+  const [salt, expected] = stored.split('.').map(part => Buffer.from(part, 'base64url'));
+  return timingSafeEqual(await stretch(password, salt), expected);
+}
+export function passwordProblem(password: unknown): string | null {
+  if (typeof password !== 'string' || password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  if (password.length > PASSWORD_MAX) return 'That password is too long.';
+  return new Set(password).size < 5 || /eplate|automotoring|password|12345/i.test(password) ? 'That password is too easy to guess.' : null;
+}
+const unlock = (session: string) => sql('UPDATE sessions SET staff_until=? WHERE token_hash=?', later(STAFF_HOURS * 3600), hash(session));
+
+/** Opens the staff pages for this session. The caller limits how often it can be tried. */
+export async function enterPassword(db: Db, user: User, session: string, password: unknown): Promise<boolean> {
+  if (typeof password !== 'string' || password.length > PASSWORD_MAX) return false;
+  const [rows] = await db.batch([sql('SELECT password_hash FROM staff WHERE user_id=? AND password_hash IS NOT NULL', user.id)]);
+  if (!rows[0] || !await matches(password, String(rows[0].password_hash))) return false;
+  await db.batch([unlock(session)]);
+  return true;
+}
+/**
+ * Sets the first password, or replaces it when the current one is right. There is no reset by email on purpose:
+ * someone inside the mailbox could then open the staff pages alone. See "Add staff" in docs/OPERATIONS.md.
+ */
+export async function choosePassword(db: Db, user: User, session: string, password: string, current: unknown): Promise<boolean> {
+  if (!user.staffRole || (user.hasPassword && !await enterPassword(db, user, session, current))) return false;
+  const [saved] = await db.batch([sql(`UPDATE staff SET password_hash=? WHERE user_id=? AND password_hash IS ${user.hasPassword ? 'NOT ' : ''}NULL RETURNING user_id`, await hashPassword(password), user.id)]);
+  if (!saved[0]) return false;
+  await db.batch([sql('UPDATE sessions SET staff_until=NULL WHERE user_id=?', user.id), unlock(session)]);
+  return true;
 }
 
 export async function signOut(db: Db, session: unknown): Promise<void> {

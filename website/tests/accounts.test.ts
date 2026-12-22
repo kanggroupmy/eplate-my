@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
-import { createSignInToken, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
+import { choosePassword, createSignInToken, enterPassword, passwordProblem, sessionUser, signIn, signOut, withinLimit } from '../lib/accounts.ts';
 import { claimMessages, finishMessage, MAX_ATTEMPTS, retryDelay } from '../lib/outbox.ts';
 
 test('a sign-in link works once, then the session identifies the user until sign-out', async () => {
@@ -11,13 +11,45 @@ test('a sign-in link works once, then the session identifies the user until sign
   assert.equal(sessions.filter(Boolean).length, 1);
   const user = await sessionUser(db, session);
   assert.equal(user?.role, 'customer');
-  db.raw.prepare("INSERT INTO staff(user_id,role) VALUES(?,'admin')").run(user!.id);
-  assert.equal((await sessionUser(db, session))?.role, 'admin');
   const again = await signIn(db, await createSignInToken(db, 'a@example.test'));
   assert.equal((await sessionUser(db, again))?.id, user?.id);
   await signOut(db, session);
   assert.equal(await sessionUser(db, session), null);
   assert.ok(await sessionUser(db, again));
+});
+test('staff need the emailed link and the password, on every device', async () => {
+  const db = testDb(), open = async () => (await signIn(db, await createSignInToken(db, 'a@example.test')))!;
+  const first = await open(), who = async (session: string) => (await sessionUser(db, session))!;
+  assert.equal(await choosePassword(db, await who(first), first, 'green kettle on tuesday', undefined), false, 'customers cannot set one');
+  db.raw.prepare("INSERT INTO staff(user_id,role) VALUES(?,'admin')").run((await who(first)).id);
+  assert.deepEqual([(await who(first)).role, (await who(first)).staffRole, (await who(first)).hasPassword], ['customer', 'admin', false]);
+  assert.equal(await enterPassword(db, await who(first), first, ''), false, 'no password yet opens nothing');
+  const unset = await who(first);
+  assert.equal(await choosePassword(db, unset, first, 'green kettle on tuesday', undefined), true);
+  assert.equal((await who(first)).role, 'admin');
+  assert.equal(await choosePassword(db, unset, first, 'someone else was slower', undefined), false, 'the first password is set only once');
+  assert.ok(!JSON.stringify(db.raw.prepare('SELECT * FROM staff').all()).includes('kettle'));
+
+  const second = await open();
+  assert.equal((await who(second)).role, 'customer', 'the link alone is not enough');
+  for (const wrong of ['Green kettle on tuesday', '', null, 'x'.repeat(500)]) assert.equal(await enterPassword(db, await who(second), second, wrong), false);
+  assert.equal((await who(second)).role, 'customer');
+  assert.equal(await enterPassword(db, await who(second), second, 'green kettle on tuesday'), true);
+  assert.equal((await who(second)).role, 'admin');
+
+  assert.equal(await choosePassword(db, await who(second), second, 'blue teapot on friday', 'wrong'), false);
+  assert.equal(await choosePassword(db, await who(second), second, 'blue teapot on friday', 'green kettle on tuesday'), true);
+  assert.deepEqual([(await who(first)).role, (await who(second)).role], ['customer', 'admin'], 'a new password locks other devices');
+  assert.equal(await enterPassword(db, await who(first), first, 'green kettle on tuesday'), false);
+
+  db.raw.exec("UPDATE sessions SET staff_until='2020-01-01T00:00:00.000Z'");
+  assert.equal((await who(second)).role, 'customer', 'asks again after some hours');
+  db.raw.exec('UPDATE staff SET password_hash=NULL');
+  assert.equal(await enterPassword(db, await who(second), second, 'blue teapot on friday'), false);
+});
+test('weak passwords are refused', () => {
+  for (const weak of ['', 'short', 'aaaaaaaaaaaaaaaa', 'eplate1234567', '1automotoring!', 'x'.repeat(201), null]) assert.ok(passwordProblem(weak));
+  assert.equal(passwordProblem('green kettle on tuesday'), null);
 });
 test('expired, altered and missing tokens are refused, and only hashes are stored', async () => {
   const db = testDb(), link = await createSignInToken(db, 'a@example.test');

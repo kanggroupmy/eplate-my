@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { requireOrigin, fingerprint, logEvent } from './security';
 import { getDb } from './dataApi';
 import { readSession } from './session';
@@ -15,7 +16,9 @@ export async function requireOperations(request?: Request) {
   const user = await sessionUser(db, await readSession());
   if (!user) throw new OperationError('Please sign in to continue.', 401);
   if (request && request.method !== 'GET' && !await withinLimit(db, fingerprint(`operations:${user.id}`), 60, 60)) throw new OperationError('Please wait a minute before trying again.', 429);
-  return { db, user, role: user.role, actor: { id: user.id, role: user.role } };
+  // The order pages always ask as a customer, so staff can order and pay for their own car too.
+  const role = (await headers()).get('x-view') === 'customer' ? 'customer' : user.role;
+  return { db, user, role, actor: { id: user.id, role } };
 }
 export type OperationsContext = Awaited<ReturnType<typeof requireOperations>>;
 export const isStaff = (context: OperationsContext) => context.role === 'admin' || context.role === 'operator';
