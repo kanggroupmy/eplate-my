@@ -54,6 +54,8 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [another, setAnother] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [returned, setReturned] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -70,6 +72,14 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
     }
   }, [search, status, page, selected, mode, another]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setReturned(new URLSearchParams(window.location.search).get("status_id") || ""); }, []);
+  /* ToyyibPay tells our server about a payment moments after it sends the customer back, so keep looking for a while. */
+  const confirming = mode === "customer" && returned === "1" && detail?.order.id === initialId && detail.order.status === "payment_pending";
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = window.setInterval(() => void load(), 4000);
+    return () => window.clearInterval(timer);
+  }, [confirming, load]);
 
   async function run(work: () => Promise<unknown>, done = "Saved.") {
     setBusy(true); setMessage("");
@@ -128,15 +138,26 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
   if (customer) {
     const others = <>
       {list.count ? <section className="panel" style={{ marginTop: 40 }}><h3>Your orders</h3>
-        <div className="grid">{list.orders.map((item) => <button className="btn-light" key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setSelected(item.id); setMessage(""); }}>{item.vehicle_registration} · {STATUS_LABELS[item.status]}</button>)}</div>
+        <div className="grid">{list.orders.map((item) => <button className="btn-light" key={item.id} aria-pressed={item.id === selected} onClick={() => { setAnother(false); setChanging(false); setSelected(item.id); setMessage(""); }}>{item.vehicle_registration} · {STATUS_LABELS[item.status]}</button>)}</div>
         {selected ? <button className="btn-light" onClick={() => { setAnother(true); setSelected(""); setMessage(""); setPlateNumber(""); }}>Order for another car</button> : null}
       </section> : null}
       <p style={{ marginTop: 28 }}><button className="lk" disabled={busy} onClick={() => void run(async () => { await request("/api/auth/logout/", {}); window.location.assign("/order/?account=1"); }, "Signed out.")}>Sign out</button></p>
     </>;
+    if (order?.status === "payment_pending" && order.geran_type && !changing) return <OrderShell title={confirming ? "Confirming your payment" : "Ready to pay"}>
+      {notice}
+      {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="stop"><b>Your payment did not go through.</b> You can try again.</p> : null}
+      <Summary rows={[["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["Price", `RM${site.pricing.packagePrice}, installed`]]} />
+      {confirming ? null : <>
+        <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>
+        <div className="row" style={{ marginTop: 24 }}><button className="btn alt" disabled={busy} onClick={() => { setMessage(""); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{site.pricing.packagePrice}</button></div>
+        <p style={{ marginTop: 28 }}><button className="lk" disabled={busy} onClick={() => void run(() => act("transition", order.id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button></p>
+      </>}
+      {others}
+    </OrderShell>;
     if (!order || editing) {
       const fixing = editing?.status === "details_needed", fee = editing?.recheck_fee_sen ? formatMYR(editing.recheck_fee_sen / 100) : "";
       return <VehicleOrderForm key={editing?.id || "new"} order={editing} busy={busy} save={submit} before={list.count ? 0 : 2} last={fixing && !fee ? "Check and send" : undefined}
-        button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : `Pay by online banking${duitnowQr ? " or DuitNow QR" : ""}`}
+        button={fee ? `Pay ${fee} and send` : fixing ? "Send corrected details" : `Pay RM${site.pricing.packagePrice}`}
         intro={fixing ? <div className="stop"><p><b>Please fix this:</b> {reason}</p>{fee ? <p>JPJ’s check failed because of these details. Our {fee} recheck fee covers another check and our time. This is our fee, not a JPJ charge.</p> : null}</div> : undefined}
         after={<>{notice}{editing && canTransition(editing.status, "cancelled", role) ? <p style={{ marginTop: 22 }}><button className="lk" disabled={busy} onClick={() => void run(() => act("transition", editing.id, { status: "cancelled" }), "Order cancelled.")}>Cancel this order</button></p> : null}{others}</>} />;
     }
