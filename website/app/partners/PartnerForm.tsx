@@ -5,7 +5,7 @@ import { Suggestion } from "@/app/order/Contact";
 import { Go } from "@/app/order/OrderShell";
 import { site } from "@/data/site";
 import { suggestEmail } from "@/lib/email-address";
-import { checkPartner, STATES, WEEKLY, type PartnerField } from "@/lib/partners";
+import { checkPartner, STATES, type PartnerField } from "@/lib/partners";
 
 type Problem = { field?: PartnerField; error: string };
 
@@ -42,18 +42,15 @@ export function PartnerForm() {
     <label className="l" htmlFor={`partner-${name}`}>{label}</label>
     {box({ id: `partner-${name}`, name, "aria-invalid": Boolean(wrong(name)), "aria-describedby": wrong(name) ? `partner-${name}-error` : undefined })}
     {wrong(name) ? <p className="err" id={`partner-${name}-error`} role="alert">{wrong(name)}</p> : null}</div>;
-  const choices = (list: readonly string[]) => <><option value="">Choose</option>{list.map((item) => <option key={item}>{item}</option>)}</>;
 
   return <form ref={form} className="apply" onSubmit={(event) => void submit(event)} onChange={(event) => { if (problem?.field === (event.target as unknown as HTMLInputElement).name) setProblem(null); }} noValidate>
     <h2>Apply to be a partner</h2>
     {field("workshop", "Workshop name", (props) => <input {...props} autoComplete="organization" maxLength={100} />)}
-    {field("state", "State", (props) => <select {...props} defaultValue="">{choices(STATES)}</select>)}
+    {field("state", "State", (props) => <select {...props} defaultValue=""><option value="">Choose</option>{STATES.map((item) => <option key={item}>{item}</option>)}</select>)}
     {field("town", "Town or city", (props) => <input {...props} autoComplete="address-level2" maxLength={80} />)}
-    {field("ssm", "SSM number", (props) => <input {...props} autoComplete="off" maxLength={20} />)}
     <fieldset className={`pick two${wrong("onJpjList") ? " bad" : ""}`}><legend>Is your workshop on JPJ’s list of authorised installers?</legend>
       <label><input type="radio" name="onJpjList" value="yes" />Yes</label><label><input type="radio" name="onJpjList" value="no" />Not yet</label>
       {wrong("onJpjList") ? <p className="err" role="alert">{wrong("onJpjList")}</p> : null}</fieldset>
-    {field("weekly", "How many cars could you fit in a week?", (props) => <select {...props} defaultValue="">{choices(WEEKLY)}</select>)}
     {field("contact", "Your name", (props) => <input {...props} autoComplete="name" maxLength={80} />)}
     {field("phone", "Mobile number", (props) => <input {...props} type="tel" autoComplete="tel" maxLength={24} />)}
     {field("email", "Email address", (props) => <input {...props} type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => { setEmail(event.target.value); setSuggestion(""); }} />)}

@@ -42,7 +42,7 @@ export function PrivacyPage() {
         <li>Orders, invoices and payment records: <Fact value={facts.recordRetention} need="how long these are kept" /></li>
       </ul>
       <h2>If you apply to be a partner</h2>
-      <p>We collect your workshop’s name, area and SSM number, your name, mobile number and email, and your answers on the form. We use them only to contact you about fitting for eplate.my. We delete them {KEEP_MONTHS} months after you apply, or sooner if you ask.</p>
+      <p>We collect your workshop’s name and area, your name, mobile number and email, and your answers on the form. We use them only to contact you about fitting for eplate.my. We delete them {KEEP_MONTHS} months after you apply, or sooner if you ask.</p>
       <h2>How we protect it</h2>
       <p>We do not ask for a copy of your IC. Only you and authorised staff can see your VOC (Geran).</p>
       <h2>Cookies</h2>

@@ -7,9 +7,7 @@ CREATE TABLE partner_applications (
   email TEXT NOT NULL,
   state TEXT NOT NULL,
   town TEXT NOT NULL,
-  ssm TEXT NOT NULL,
   on_jpj_list INTEGER NOT NULL CHECK (on_jpj_list IN (0,1)),
-  weekly TEXT NOT NULL,
   created_at TEXT NOT NULL,
   contacted_at TEXT
 );

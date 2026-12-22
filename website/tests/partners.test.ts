@@ -4,12 +4,12 @@ import { testDb } from './sqlite.ts';
 import { checkPartner, KEEP_MONTHS, listApplications, markContacted, removeApplication, saveApplication, STATES } from '../lib/partners.ts';
 import { partnerEmail } from '../lib/providers/email.ts';
 
-const form = { workshop: '  Kedai  Tayar Ali ', contact: 'Ali bin Abu', phone: '012-345 6789', email: 'Ali@Example.test', state: 'Penang', town: 'Butterworth', ssm: '123456-x', onJpjList: 'yes', weekly: '6 to 10' };
+const form = { workshop: '  Kedai  Tayar Ali ', contact: 'Ali bin Abu', phone: '012-345 6789', email: 'Ali@Example.test', state: 'Penang', town: 'Butterworth', onJpjList: 'yes' };
 const field = (change: Record<string, unknown>) => { const checked = checkPartner({ ...form, ...change }); return 'field' in checked ? checked.field : ''; };
 
 test('an application is tidied, and each wrong answer is named', () => {
-  assert.deepEqual(checkPartner(form), { partner: { ...form, workshop: 'Kedai Tayar Ali', phone: '60123456789', email: 'ali@example.test', ssm: '123456X', onJpjList: true } });
-  for (const [name, values] of Object.entries({ workshop: ['', 'see www.spam.test', 'https://spam.test', '<b>x</b>', 'x'.repeat(101), 5], contact: [''], phone: ['', '123', 'abc'], email: ['', 'ali'], state: ['', 'Johor', 'Singapore'], town: [''], ssm: ['', '901010101010', '12'], onJpjList: [undefined, true, 'maybe'], weekly: ['', '7'] }))
+  assert.deepEqual(checkPartner(form), { partner: { ...form, workshop: 'Kedai Tayar Ali', phone: '60123456789', email: 'ali@example.test', onJpjList: true } });
+  for (const [name, values] of Object.entries({ workshop: ['', 'see www.spam.test', 'https://spam.test', '<b>x</b>', 'x'.repeat(101), 5], contact: [''], phone: ['', '123', 'abc'], email: ['', 'ali'], state: ['', 'Johor', 'Singapore'], town: [''], onJpjList: [undefined, true, 'maybe'] }))
     for (const value of values) assert.equal(field({ [name]: value }), name, `${name}: ${value}`);
 });
 test('Johor Bahru stays ours, the rest of Johor can apply', () => {

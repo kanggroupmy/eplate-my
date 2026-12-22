@@ -15,9 +15,7 @@ export function Partners({ list, busy, run }: { list: Application[] | null; busy
       <dl><div><dt>Contact</dt><dd>{item.contact}</dd></div>
         <div><dt>Mobile</dt><dd><a href={`tel:+${item.phone}`}>{item.phone.replace(/^60/, "0")}</a></dd></div>
         <div><dt>Email</dt><dd><a href={`mailto:${item.email}`}>{item.email}</a></dd></div>
-        <div><dt>SSM number</dt><dd>{item.ssm}</dd></div>
-        <div><dt>On JPJ’s list</dt><dd>{item.on_jpj_list ? "Says yes" : "Not yet"}</dd></div>
-        <div><dt>Cars a week</dt><dd>{item.weekly}</dd></div></dl>
+        <div><dt>On JPJ’s list</dt><dd>{item.on_jpj_list ? "Says yes" : "Not yet"}</dd></div></dl>
       <div className="row">{item.contacted_at ? <button className="btn alt" disabled={busy} onClick={() => void run(() => change(item.id, "new"), "Moved back to new.")}>Move back to new</button>
         : <button className="btn" disabled={busy} onClick={() => void run(() => change(item.id, "contacted"), "Marked as contacted.")}>Mark as contacted</button>}
         <details className="fold"><summary>Delete</summary><div><button className="btn alt" disabled={busy} onClick={() => void run(() => change(item.id, "remove"), "Application deleted.")}>Delete this application</button></div></details></div>
