@@ -15,9 +15,7 @@ export const privacyFacts = {
 export const refundFacts = {
   effectiveDate: null,
   contact: null,
-  beforeSubmission: null,
-  afterSubmission: null,
-  failedCheck: null,
+  cannotSupply: null,
   refundTime: null
 } satisfies Policy as Policy;
 

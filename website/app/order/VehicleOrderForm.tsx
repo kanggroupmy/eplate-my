@@ -89,7 +89,7 @@ export function VehicleOrderForm({ order, busy, button, save }: { order?: OrderD
   const picture = preview || (!geran && order?.geran_type && order.geran_type !== "application/pdf" ? `/api/operations/geran/?id=${order.id}` : "");
 
   return <>
-    {review ? <form onSubmit={(event) => { event.preventDefault(); save({ ...review, details_confirmed: true, fee_agreed: true }, geran); }}>
+    {review ? <form onSubmit={(event) => { event.preventDefault(); save({ ...review, details_confirmed: true, fee_agreed: true, no_change_of_mind: true }, geran); }}>
       <h3>Check each line against your geran</h3>
       <p>JPJ rejects the order if one letter or number is wrong.</p>
       {/* eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser */}
@@ -97,6 +97,7 @@ export function VehicleOrderForm({ order, busy, button, save }: { order?: OrderD
       <Facts rows={[["Plate number", review.vehicle_registration.toUpperCase()], ["Brand", review.vehicle_brand], ["Registration date", longDate(review.registration_date)], ["Owner", review.owner_name], ["IC or SSM number", readableId(review.owner_id_number)], ["Mobile", review.owner_phone]]} />
       <label className="tick"><input type="checkbox" required /> Every line matches my geran, and my electric or hydrogen car is already registered and on the road.</label>
       <label className="tick"><input type="checkbox" required /> If JPJ’s check fails because of a detail I gave, I agree to pay eplate.my a {formatMYR(RECHECK_FEE_MYR)} recheck fee before you try again.</label>
+      <label className="tick"><input type="checkbox" required /> Once I pay, I can’t cancel or get a refund because I changed my mind.</label>
       <p className="buttons"><button className="btn" disabled={busy}>{button}</button> <button className="btn-light" type="button" disabled={busy} onClick={() => setReview(null)}>Change something</button></p>
     </form> : null}
     <form hidden={!!review} onSubmit={next} onBlur={(event) => look(event, true)} onInput={(event) => look(event, false)}>
