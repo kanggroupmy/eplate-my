@@ -29,7 +29,7 @@ How it fits together:
 - The form asks for what the JPJePlate dealer portal asks: plate, brand, registration date, owner's name, mobile and IC or SSM number. Staff copy these into the portal by hand. Fitting proof is uploaded to the portal, not here. The portal's optional RM150 screw bit set is left out; the owner has not decided on it.
 - Against wrong details: `lib/details.ts` checks plates and IC or SSM numbers as they are typed and again on the server; plate and IC are typed twice; the customer compares a summary with their geran and agrees to the recheck fee, and that a change of mind is never refunded after paying (owner's decision, 22 December 2026), before paying. Staff see the geran beside the details and must tick every line before an order can be marked submitted. A second open order for the same plate is refused.
 - Recheck fee: `RECHECK_FEE_MYR` in `lib/domain.ts`. It is our own fee, never call it a JPJ charge. Staff add it when asking for a fix; the customer pays it online and the order returns to checking. Moving the order on waives it.
-- Geran files are let go 30 days after an order is fitted, cancelled or left unpaid, then deleted by the Worker's daily run (3 am Malaysia time). The owner has not confirmed the 30 days yet; the number is in `apps/data-api/src/index.ts`.
+- Geran files are let go 30 days after an order is fitted, cancelled or left unpaid, then deleted by the Worker's daily run (3 am Malaysia time). The owner approved the 30 days; the number is in `apps/data-api/src/index.ts`.
 - Steps: not finished, waiting for payment, paid and being checked, (details need fixing), submitted, being made, ready to book, fitting booked, fitted.
 - Sign-in is an emailed link that works once for 15 minutes. All email goes through Resend. Customers hear about each step; the workshop hears about paid orders, corrected details and booked fittings.
 - Installers find orders by exact plate and never see IC numbers or contacts. Lists and CSV files leave IC numbers out.
@@ -43,8 +43,8 @@ Each needs the owner's go-ahead.
 1. Database `eplate-orders` and bucket `eplate-geran` were created on 22 December 2026 with the owner's approval. Deploy the Worker (`apps/data-api/README.md`).
 2. Set the variables in `.env.example` on Vercel. Resend needs its own sending-only key.
 3. ToyyibPay: live account, category code and secret key. Ask them to activate DuitNow QR, then set `TOYYIBPAY_DUITNOW_QR=true`.
-4. Fill in `data/policies.ts`. Until then `/privacy/` and `/refunds/` are 404 on the live site and out of the footer. Then add both to `app/sitemap.ts` and to the root static `sitemap.xml` tree that `test:seo` compares. Have the wording checked against the PDPA, including a Malay version of the privacy notice.
-5. Deploy the Worker again so that its daily run also empties IC and SSM numbers, 90 days after an order is fitted, cancelled or left unpaid. The 90 days are suggested, not yet confirmed by the owner.
+4. Done 22 December 2026: the owner approved the privacy and refund facts in `data/policies.ts`. The pages are linked from the footer and the order form, and left out of the sitemap because `test:seo` would then want copies in the retired static pages. Still to do: have the wording checked against the PDPA, including a Malay version of the privacy notice.
+5. Deploy the Worker again so that its daily run also empties IC and SSM numbers, 90 days after an order is fitted, cancelled or left unpaid. The owner approved the 90 days.
 6. Merge `claude/online-ordering-text`, which changes public text that says orders go through WhatsApp or need a MyKad copy. Publish it together with step 8, not before.
 7. Sign in once as the owner, add the admin role (`docs/OPERATIONS.md`), open fitting times, and run one real order with a small payment and refund.
 8. Set `ONLINE_ORDERS_ENABLED=true`.
