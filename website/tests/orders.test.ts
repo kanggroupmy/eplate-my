@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { malaysiaDate, usualTimes } from '../lib/fitting.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
 const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true, fee_agreed: true, no_change_of_mind: true };
@@ -126,6 +127,21 @@ test('a fitting time cannot be overbooked, and changing it frees the old one', a
   await assert.rejects(bookFitting(db, loser, customer, b));
   await closeSlot(db, admin, a);
   await assert.rejects(bookFitting(db, winner, customer, a));
+});
+test('usual fitting times are every 30 minutes, Monday to Saturday noon, and never in the past', () => {
+  // Friday 1 January 2027, 4:10 pm in Malaysia.
+  const times = usualTimes(Date.parse('2027-01-01T16:10:00+08:00')).map(time => new Date(Date.parse(time) + 8 * 3600000).toISOString().slice(0, 16));
+  assert.deepEqual(times.slice(0, 10), ['2027-01-01T16:30', '2027-01-01T17:00', ...['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00'].map(time => `2027-01-02T${time}`), '2027-01-04T09:00']);
+  assert.equal(times.filter(time => time.startsWith('2027-01-04')).length, 17);
+});
+test('usual times open by themselves, and a closed day stays closed', async () => {
+  const db = setup(), id = await arrived(db), read = async () => (await orderDetail(db, id, false))!.slots.map(slot => String(slot.starts_at));
+  const before = await read(), day = malaysiaDate(Date.parse(before.at(-1)!));
+  assert.deepEqual(before, usualTimes());
+  await assert.rejects(closeDay(db, customer, day));
+  await closeDay(db, admin, day);
+  const after = await read();
+  assert.ok(after.length && after.length < before.length && after.every(time => malaysiaDate(Date.parse(time)) !== day));
 });
 test('installers find only exact plates and never see IC numbers or contacts', async () => {
   const db = setup(), id = await arrived(db, 'bill77');

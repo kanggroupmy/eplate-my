@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { canTransition, EDITABLE, formatMYR, ORDER_STATUSES, PRICE_MYR, RECHECK_FEE_MYR, STATUS_LABELS, TIME_ZONE, TRANSITIONS, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
 import { site } from "@/data/site";
+import { malaysiaDate } from "@/lib/fitting";
 import { Facts, longDate, readableId, VehicleOrderForm } from "./VehicleOrderForm";
 
 type Order = {
@@ -152,7 +153,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
       {booked ? <p><b>{when(booked.scheduled_at)}</b></p> : null}
       <p>{site.workshop.name}<br />{site.workshop.address}</p>
       {role === "installer" ? null : detail?.slots?.length ? <form onSubmit={(event) => { const data = fields(event); void run(() => act("book", order.id, data), "Fitting booked. We have emailed you the time."); }}>
-        <label className="field">{booked ? "Change to" : "Choose a time"}<select name="slot_id" required>{detail.slots.map((slot) => <option key={slot.id} value={slot.id}>{when(slot.starts_at)}</option>)}</select></label>
+        <label className="field">{booked ? "Change to" : "Choose a time"}<select name="slot_id" required>{byDay(detail.slots).map(([day, times]) => <optgroup key={day} label={day}>{times.map((slot) => <option key={slot.id} value={slot.id}>{shortWhen(slot.starts_at)}</option>)}</optgroup>)}</select></label>
         <button className="btn" disabled={busy}>{booked ? "Change time" : "Book this time"}</button>
       </form> : <p>No {booked ? "other " : ""}times are open right now.</p>}
       {role !== "customer" && order.status === "appointment_scheduled" ? <form onSubmit={(event) => { const data = fields(event); void run(async () => { await act("fitted", order.id, { ...data, matched: data.matched === "on" }); if (role === "installer") setSelected(""); }, "Marked as fitted."); }}>
@@ -201,9 +202,23 @@ function SignInPanel() {
     <p role="status">{message}</p></div>;
 }
 
-function SlotPanel({ slots, busy, run }: { slots?: { id: string; starts_at: string }[]; busy: boolean; run: (work: () => Promise<unknown>, done?: string) => Promise<void> }) {
+type Slot = { id: string; starts_at: string };
+const dayOf = (value: string) => new Date(value).toLocaleDateString("en-MY", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long" });
+const shortWhen = (value: string) => new Date(value).toLocaleString("en-MY", { timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const timeOf = (value: string) => new Date(value).toLocaleTimeString("en-MY", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
+const byDay = (slots: Slot[]) => {
+  const days = new Map<string, Slot[]>();
+  for (const slot of slots) days.set(dayOf(slot.starts_at), [...(days.get(dayOf(slot.starts_at)) || []), slot]);
+  return [...days];
+};
+
+function SlotPanel({ slots = [], busy, run }: { slots?: Slot[]; busy: boolean; run: (work: () => Promise<unknown>, done?: string) => Promise<void> }) {
   return <section className="panel"><h3>Fitting times you offer</h3>
-    {slots?.map((slot) => <p key={slot.id}>{when(slot.starts_at)} <button disabled={busy} onClick={() => void run(() => act("slot", null, { slot_id: slot.id }), "Time closed.")}>Close</button></p>)}
+    <p>Your usual times open by themselves for the next 3 weeks. Close the days you are away, such as public holidays. Fittings already booked stay booked.</p>
+    {byDay(slots).map(([day, times]) => <details key={day}><summary>{day} ({times.length} free)</summary>
+      <p><button disabled={busy} onClick={() => void run(() => act("close_day", null, { date: malaysiaDate(Date.parse(times[0].starts_at)) }), `${day} closed.`)}>Close this day</button></p>
+      {times.map((slot) => <p key={slot.id}>{timeOf(slot.starts_at)} <button disabled={busy} onClick={() => void run(() => act("slot", null, { slot_id: slot.id }), "Time closed.")}>Close</button></p>)}
+    </details>)}
     <form onSubmit={(event) => { const data = fields(event); void run(() => act("slot", null, { starts_at: `${data.starts_at}:00+08:00`, capacity: Number(data.capacity) }), "Time added."); }}>
       <label className="field">Date and time<input type="datetime-local" name="starts_at" required /></label>
       <label className="field">How many cars<input type="number" name="capacity" min={1} max={20} defaultValue={1} required /></label>
