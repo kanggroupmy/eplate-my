@@ -66,11 +66,7 @@ export function OrderApp({ initialId = "", returning = false, duitnowQr = false 
     return () => window.clearInterval(timer);
   }, [confirming, load]);
 
-<<<<<<< HEAD
   if (signedOut) return <Start returning={returning} />;
-  if (!list || (selected && !detail && !message)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
-=======
-  if (signedOut) return <Start returning={Boolean(initialId)} />;
   /* Never show an empty form when we could not load: they would fill it in for nothing. */
   if (failed && (!list || (selected && !detail))) return <OrderShell title={list ? "We can’t open this order" : "Something went wrong"}>
     <p className="notice failed" role="alert">{message}</p>
@@ -78,7 +74,6 @@ export function OrderApp({ initialId = "", returning = false, duitnowQr = false 
     <div className="row act"><button className="btn" disabled={busy} onClick={() => { clear(); if (list) setSelected(""); else void load(); }}>{list ? "See my orders" : "Try again"}</button>{list ? <button className="btn alt" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button> : null}</div>
   </OrderShell>;
   if (!list || (selected && !detail)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
->>>>>>> claude/email-updates-and-policies
 
   const order = detail?.order;
   const editing = order && EDITABLE.includes(order.status) ? order : undefined;
