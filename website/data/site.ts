@@ -7,6 +7,8 @@ export const site = {
   email: "1automotoring@gmail.com",
   workshop: {
     name: "One Auto Motoring Sdn. Bhd.",
+    /* SSM: new number, then the old one. */
+    registration: "202101004424 (1404723-X)",
     label: "eplate.my at One Auto Motoring Sdn. Bhd.",
     address: "34, Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru, Johor",
     mapUrl: "https://maps.app.goo.gl/BHhva4J4mbhUKzDeA",

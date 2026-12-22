@@ -1,14 +1,14 @@
 /** Small, dependency-free PDF for an order invoice; contains no identity documents. */
-export function invoicePdf(input: { number: string; orderId: string; registration: string; date: string; items: [description: string, amount: string][]; amount: string; paid: boolean; workshop: string; address: string }): Uint8Array {
+export function invoicePdf(input: { number: string; orderId: string; registration: string; date: string; items: [description: string, amount: string][]; amount: string; paid: boolean; company: string; workshop: string; address: string }): Uint8Array {
   const literal = (value: string) => value.replace(/[^\x20-\x7e]/g, ' ').replace(/[\\()]/g, '\\$&');
   const line = (text: string, x: number, y: number, size = 12) => `BT /F1 ${size} Tf ${x} ${y} Td (${literal(text)}) Tj ET`;
   const title = input.paid ? 'RECEIPT' : 'INVOICE';
   const stream = [
     '0.08 0.14 0.20 rg', line('ePlate.my', 48, 786, 28), line(title, 420, 790, 16),
     '0.6 0.8 0.2 RG 2 w 48 764 m 547 764 l S',
-    line(`Number: ${input.number}`, 48, 735), line(`Issued: ${input.date}`, 48, 711),
-    line('ORDER DETAILS', 48, 664, 14), line(input.orderId, 48, 638, 11),
-    line(`Vehicle: ${input.registration}`, 48, 614),
+    line(`Number: ${input.number}`, 48, 738), line(`Issued: ${input.date}`, 48, 716), line(`Issued by: ${input.company}`, 48, 694),
+    line('ORDER DETAILS', 48, 650, 14), line(input.orderId, 48, 626, 11),
+    line(`Vehicle: ${input.registration}`, 48, 604),
     line('DESCRIPTION', 48, 552, 11), line('AMOUNT', 438, 552, 11),
     '0.8 G 0.5 w 48 540 m 547 540 l S',
     ...input.items.flatMap(([description, amount], index) => [line(description, 48, 515 - index * 22), line(amount, 428, 515 - index * 22)]),
