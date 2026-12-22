@@ -10,8 +10,8 @@ export const priceQuestion = {
 export const homeFaqs = [
   { question: "What is an eplate?", answer: "An eplate, officially JPJePlate, is Malaysia’s electronic number plate for electric cars. It has embossed numbers, an RFID chip and a reflective surface." },
   { question: "Can my car use JPJePlate?", answer: "Yes, if it is a battery-electric or hydrogen car. Petrol, diesel and hybrid cars, including plug-in hybrids, can’t use it yet. Eligible cars registered from 9 September 2024 must have it. Older ones can switch through an authorised installer." },
-  { question: "How do I order?", answer: "Upload your VOC (Geran), fill in your car details and pay online. No VOC (Geran) with you? Pay first and upload it later." },
-  { question: "What documents do I need?", answer: "A clear photo or PDF of your VOC (Geran), and the owner’s IC or company (SSM) number. You can send them after you pay. We don’t need a copy of your MyKad." },
+  { question: "How do I order?", answer: "Upload your VOC (Geran), fill in your car details and pay online." },
+  { question: "What documents do I need?", answer: "A clear photo or PDF of your VOC (Geran), and the owner’s IC or company (SSM) number. We don’t need a copy of your MyKad." },
   { question: "How long does it take?", answer: "We submit your order within 1 working day of having your payment and documents. Plates usually reach our workshop 3 to 7 working days later, then you choose a fitting time." },
   { question: "How do I pay?", answer: `Pay on this website by online banking or DuitNow QR when you order. The price is RM${site.pricing.packagePrice} per car, and you get an invoice.` },
   priceQuestion,

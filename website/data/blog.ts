@@ -169,7 +169,7 @@ export const blogPosts: BlogPost[] = [
     dateModified: "2026-12-22",
     sections: [
       { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
-      { heading: "How to order", body: "Upload your VOC (Geran), fill in your car details and pay online. If it is not with you, pay first and upload it later." },
+      { heading: "How to order", body: "Upload your VOC (Geran), fill in your car details and pay online." },
       { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your VOC (Geran).", "The owner’s IC or company (SSM) number."] },
       { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]

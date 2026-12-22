@@ -18,7 +18,7 @@ export const metadata: Metadata = pageMetadata(
 );
 
 const steps = [
-  ["Day 1, online", "You order", "Fill in your car details, upload your VOC (Geran) and pay online. You can also upload it after you pay."],
+  ["Day 1, online", "You order", "Fill in your car details, upload your VOC (Geran) and pay online."],
   ["Within 1 working day", "We submit", "We check your VOC (Geran) and place your order with JPJePlate."],
   ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
