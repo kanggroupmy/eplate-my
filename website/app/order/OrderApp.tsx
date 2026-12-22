@@ -34,7 +34,7 @@ function Track({ order }: { order: Order }) {
   })}</ol>;
 }
 
-export function OrderApp({ initialId = "", duitnowQr = false }: { initialId?: string; duitnowQr?: boolean }) {
+export function OrderApp({ initialId = "", returning = false, duitnowQr = false }: { initialId?: string; returning?: boolean; duitnowQr?: boolean }) {
   const [list, setList] = useState<List | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [selected, setSelected] = useState(initialId);
@@ -62,7 +62,7 @@ export function OrderApp({ initialId = "", duitnowQr = false }: { initialId?: st
     return () => window.clearInterval(timer);
   }, [confirming, load]);
 
-  if (signedOut) return <Start returning={Boolean(initialId)} />;
+  if (signedOut) return <Start returning={returning} />;
   if (!list || (selected && !detail && !message)) return <OrderShell title="Your order"><p role="status">Loading…</p></OrderShell>;
 
   const order = detail?.order;

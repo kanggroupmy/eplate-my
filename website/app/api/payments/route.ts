@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     catch (error) {
       if (error instanceof BillRefused) {
         await releasePayment(db, id, error.message);
-        throw new OperationError('We could not start your payment, and no money was taken. Your order is saved. Please WhatsApp us and we will fix it.', 503);
+        throw new OperationError('We could not start your payment, and no money was taken. Your order is saved. Please call us and we will fix it.', 503);
       }
       await db.batch([auditOnly(id, null, 'payment_bill_creation_uncertain')]);
       throw new OperationError('Payment setup requires a support check. Please do not retry payment yet.', 503);

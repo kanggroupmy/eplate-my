@@ -217,7 +217,7 @@ export const blogPosts: BlogPost[] = [
     title: "Lost or damaged JPJePlate: what should you do?",
     description: "What to do if your JPJePlate is lost, stolen, loose or damaged, and what not to try yourself.",
     summary: "What to do first, and what not to try yourself.",
-    answer: "Take photos, keep your vehicle grant nearby and WhatsApp the installer who fitted your plates.",
+    answer: "Take photos, keep your vehicle grant nearby and contact the installer who fitted your plates.",
     datePublished: "2026-05-03",
     dateModified: "2026-12-16",
     sections: [

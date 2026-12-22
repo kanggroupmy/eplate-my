@@ -63,7 +63,7 @@ export const landingPages: LandingPage[] = [
     h1: "JPJePlate for Pasir Gudang drivers",
     intro: "Working in Pasir Gudang? Order online and plan one stop at Permas Jaya for fitting.",
     points: [{ title: "Order from Pasir Gudang", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
-    sections: [{ title: "Company cars", body: "Each car needs its own plates and its own order. If you look after several electric cars, WhatsApp us the list and we will tell you what we need for each one." }],
+    sections: [{ title: "Company cars", body: "Each car needs its own plates and its own order. If you look after several electric cars, email us the list and we will tell you what we need for each one." }],
     guides: areaGuides
   },
   {
@@ -109,7 +109,7 @@ export const landingPages: LandingPage[] = [
     description: "Looking for an eplate installer in Johor Bahru? See who we are, what we do and what to ask before you choose.",
     h1: "Eplate installer in Johor Bahru",
     intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
-    points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `WhatsApp ${site.whatsappDisplay}, before and after fitting.` }],
+    points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `${site.phoneDisplay}, before and after fitting.` }],
     sections: [{ title: "Before you choose any installer", body: "Good answers to these questions save trouble later:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
     guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
   },

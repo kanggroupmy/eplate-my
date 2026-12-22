@@ -15,5 +15,5 @@ export const homeFaqs = [
   priceQuestion,
   { question: "Can I get a square plate?", answer: "No. JPJePlate comes in one long shape, 52 cm by 11 cm, for the front and rear. Long numbers with 9 to 13 characters use smaller lettering on the same plate." },
   { question: "Can I fit the plates myself?", answer: "No. An authorised installer needs to fit them. Fitting is already included in your price." },
-  { question: "What if there is a problem after fitting?", answer: "WhatsApp us with a photo. We will arrange a follow-up visit or replacement at no extra charge." }
+  { question: "What if there is a problem after fitting?", answer: "Email us a photo, or call the workshop. We will arrange a follow-up visit or replacement at no extra charge." }
 ];

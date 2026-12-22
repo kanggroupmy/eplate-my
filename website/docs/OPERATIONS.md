@@ -5,7 +5,7 @@ See `HANDOFF.md` for the design and launch steps, `PROVIDERS.md` for ToyyibPay a
 ## Run it locally
 
 1. In `apps/data-api`: `npm install`, write `DATA_API_SECRET` and `CRON_SECRET` (32 characters or more) to `.dev.vars`, then `npm run migrate:local` and `npm run dev`.
-2. In `website`: set `.env.local` from `.env.example` with the same two secrets, `DATA_API_URL=http://127.0.0.1:8787`, both site addresses as `http://localhost:3000`, fake payment and email modes, and `ONLINE_ORDERS_ENABLED=true`. Then `npm run dev`.
+2. In `website`: set `.env.local` from `.env.example` with the same two secrets, `DATA_API_URL=http://127.0.0.1:8787`, both site addresses as `http://localhost:3000`, fake payment and email modes. Then `npm run dev`.
 
 Fake checkout never marks an order paid.
 
@@ -43,6 +43,6 @@ Cancelling a paid order does not send money back. Refund it separately and add a
 - **Paid but still waiting for payment:** "Check with ToyyibPay". If the bill was never saved, an admin can enter its code from ToyyibPay.
 - **Emails not arriving:** open "Emails" on the order. `failed` rows are not retried. After fixing the cause, set `status='pending', attempts=0` on them in D1.
 - **Lost data:** D1 can be restored to any minute of the last 7 days (30 on the paid plan). Afterwards compare payments with ToyyibPay.
-- **Site trouble:** unset `ONLINE_ORDERS_ENABLED` and redeploy to bring back the WhatsApp form. Existing orders keep working.
+- **Site trouble:** revert the merge that removed WhatsApp ordering and publish, to bring back the WhatsApp form. Existing orders keep working.
 
 Never log or paste IC numbers, secrets or sign-in links. The `/api/health/` page says only whether everything is set up.
