@@ -6,7 +6,7 @@ import { client, dayOf, orderNumber, shortDate, shortWhen, timeOf, useTask, when
 import { EmailForm } from "@/app/order/EmailForm";
 import { byDay, FittingPicker } from "@/app/order/FittingPicker";
 import { longDate, readableId } from "@/app/order/VehicleOrderForm";
-import { canTransition, formatMYR, ORDER_STATUSES, RECHECK_FEE_MYR, STATUS_LABELS, type CanonicalOrderStatus } from "@/lib/domain";
+import { canTransition, formatMYR, itemTitle, itemWords, ORDER_STATUSES, RECHECK_FEE_MYR, STATUS_LABELS, type CanonicalOrderStatus } from "@/lib/domain";
 import { malaysiaDate } from "@/lib/fitting";
 
 const { request, act, signOut } = client("staff");
@@ -15,6 +15,8 @@ const TABS = [["", "To do"], ["fittings", "Fittings"], ["orders", "All orders"],
 const go = (query: string) => window.history.pushState(null, "", query || window.location.pathname);
 const open = (order: Order) => go(`?order=${order.id}`);
 const Pill = ({ status }: { status: CanonicalOrderStatus }) => <span className={`pill ${status}`}>{STATUS_LABELS[status]}</span>;
+/** Named only when it is not the usual full set. */
+const extra = (order: Order) => order.item === "set" ? "" : itemTitle(order.item);
 const phoneLink = (phone: string) => <a href={`tel:+${phone}`}>{phone.replace(/^60(\d{2})(\d{3,4})(\d{4})$/, "0$1-$2 $3")}</a>;
 
 /** The order screens for staff and installers. The address holds the open tab or order, so the Back button works. */
@@ -72,7 +74,7 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
     {tab === "" ? <>
       <Group title="Fit today" hint="Open the order and mark it fitted when the car is done." orders={due} right={(item) => malaysiaDate(Date.parse(item.fitting_at!)) < today ? `${shortWhen(item.fitting_at!)}, not marked yet` : timeOf(item.fitting_at!)} empty="No fittings left today." />
       <Group title="Check the geran" hint="Do this before you pay RM5 on the JPJePlate portal." orders={check} right={(item) => `Since ${shortWhen(item.updated_at!)}`} empty="Nothing to check." />
-      <Group title="Waiting for plates" hint="When the plates arrive, open the order so the customer can choose a time." orders={plates} right={(item) => `Since ${shortDate(item.updated_at!)}`} empty="No plates on order." />
+      <Group title="Waiting for parts" hint="When the plates or sticker arrive, open the order so the customer can choose a time." orders={plates} right={(item) => `Since ${shortDate(item.updated_at!)}`} empty="Nothing on order." />
       <Group title="Waiting for the customer" orders={customers} right={(item) => STATUS_LABELS[item.status]} empty="Nobody to chase." />
     </> : null}
 
@@ -82,8 +84,8 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
       <div className="filters">{find}
         <label className="field"><span className="sr">Status</span><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }}><option value="">Every status</option>{ORDER_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]} ({list.counts?.[value] || 0})</option>)}</select></label>
         <a className="btn alt" href={`/api/operations/export/?q=${encodeURIComponent(search)}&status=${status}`}>Download for Excel</a></div>
-      {list.orders.length ? <table className="orders"><thead><tr><th>Plate</th><th>Owner</th><th>Car</th><th>Status</th><th>Fitting</th><th>Ordered</th></tr></thead>
-        <tbody>{list.orders.map((item) => <tr key={item.id} onClick={() => open(item)}><td><button className="lk" onClick={(event) => { event.stopPropagation(); open(item); }}>{item.vehicle_registration}</button></td><td>{item.owner_name}</td><td>{item.vehicle_brand}</td><td><Pill status={item.status} /></td><td>{item.fitting_at ? shortWhen(item.fitting_at) : ""}</td><td>{shortDate(item.created_at)}</td></tr>)}</tbody></table> : <p className="empty">No matching orders.</p>}
+      {list.orders.length ? <table className="orders"><thead><tr><th>Plate</th><th>Item</th><th>Owner</th><th>Car</th><th>Status</th><th>Fitting</th><th>Ordered</th></tr></thead>
+        <tbody>{list.orders.map((item) => <tr key={item.id} onClick={() => open(item)}><td><button className="lk" onClick={(event) => { event.stopPropagation(); open(item); }}>{item.vehicle_registration}</button></td><td>{item.item === "set" ? "New set" : itemTitle(item.item)}</td><td>{item.owner_name}</td><td>{item.vehicle_brand}</td><td><Pill status={item.status} /></td><td>{item.fitting_at ? shortWhen(item.fitting_at) : ""}</td><td>{shortDate(item.created_at)}</td></tr>)}</tbody></table> : <p className="empty">No matching orders.</p>}
       {list.count > 25 ? <div className="row pages"><button className="btn alt" disabled={!page} onClick={() => setPage(page - 1)}>Newer</button><span>{page * 25 + 1} to {Math.min(list.count, page * 25 + 25)} of {list.count}</span><button className="btn alt" disabled={(page + 1) * 25 >= list.count} onClick={() => setPage(page + 1)}>Older</button></div> : null}
     </> : null}
 
@@ -97,7 +99,7 @@ export function StaffApp({ mode }: { mode: "admin" | "installer" }) {
 
 function Rows({ orders, right, empty }: { orders: Order[]; right?: (order: Order) => ReactNode; empty: string }) {
   if (!orders.length) return <p className="empty">{empty}</p>;
-  return <ul className="rows">{orders.map((order) => <li key={order.id}><button onClick={() => open(order)}><b>{order.vehicle_registration}</b><span>{[order.owner_name, order.vehicle_brand].filter(Boolean).join(" · ")}</span><small>{right ? right(order) : STATUS_LABELS[order.status]}</small></button></li>)}</ul>;
+  return <ul className="rows">{orders.map((order) => <li key={order.id}><button onClick={() => open(order)}><b>{order.vehicle_registration}</b><span>{[extra(order), order.owner_name, order.vehicle_brand].filter(Boolean).join(" · ")}</span><small>{right ? right(order) : STATUS_LABELS[order.status]}</small></button></li>)}</ul>;
 }
 const Group = ({ title, hint, orders, right, empty }: { title: string; hint?: string; orders: Order[]; right: (order: Order) => ReactNode; empty: string }) =>
   <section className="group"><h2>{title} <i>{orders.length}</i></h2>{hint && orders.length ? <p className="mute">{hint}</p> : null}<Rows orders={orders} right={right} empty={empty} /></section>;
@@ -110,7 +112,7 @@ function Fittings({ fittings, slots, busy, run }: { fittings: Order[]; slots: Sl
     const cars = booked.get(day) || [], times = free.get(day) || [], name = dayOf(`${day}T00:00:00+08:00`);
     return <section className="day" key={day}>
       <header><h2>{day === today ? "Today, " : ""}{name}</h2><p className="mute">{cars.length} booked, {times.length} free</p></header>
-      {cars.length ? <ul className="rows">{cars.map((order) => <li key={order.id}><button onClick={() => open(order)}><b>{timeOf(order.fitting_at!)}</b><span>{order.vehicle_registration} · {order.vehicle_brand} · {order.owner_name}</span><small>{order.status === "installed" ? "Fitted" : ""}</small></button></li>)}</ul> : null}
+      {cars.length ? <ul className="rows">{cars.map((order) => <li key={order.id}><button onClick={() => open(order)}><b>{timeOf(order.fitting_at!)}</b><span>{[order.vehicle_registration, extra(order), order.vehicle_brand, order.owner_name].filter(Boolean).join(" · ")}</span><small>{order.status === "installed" ? "Fitted" : ""}</small></button></li>)}</ul> : null}
       {times.length ? <details><summary>Free times</summary><div>
         <p className="mute">Close a time or the whole day if you are away. Fittings already booked stay booked.</p>
         <div className="times">{times.map((slot) => <button key={slot.id} disabled={busy} aria-label={`Close ${timeOf(slot.starts_at)}`} onClick={() => void run(() => act("slot", null, { slot_id: slot.id }), `${shortWhen(slot.starts_at)} closed.`)}>{timeOf(slot.starts_at)} <span aria-hidden="true">×</span></button>)}</div>
@@ -150,6 +152,7 @@ function OrderView({ detail, order, role, busy, run }: { detail: Detail; order: 
   const staff = role !== "installer", can = (to: CanonicalOrderStatus) => canTransition(order.status, to, role);
   const checking = staff && order.status === "admin_review", booked = order.appointments?.find((item) => item.active);
   const move = (status: CanonicalOrderStatus, data: Record<string, unknown> = {}, done?: string) => void run(() => act("transition", order.id, { ...data, status }), done);
+  const { noun, reach } = itemWords(order.item), waiting = <p>When the {noun} {reach} the workshop, tell the customer to choose a time.</p>;
   const unpaid = order.payments?.some((payment) => payment.status !== "verified");
 
   const askFix = staff && can("details_needed") ? <details className="fold"><summary>Something is wrong</summary><form onSubmit={(event) => move("details_needed", fields(event), "We have emailed the customer.")}>
@@ -160,8 +163,8 @@ function OrderView({ detail, order, role, busy, run }: { detail: Detail; order: 
     draft: ["The customer has not finished", <p key="a">Nothing to do yet.</p>],
     payment_pending: ["Waiting for payment", <p key="a">The order moves on by itself when ToyyibPay confirms the payment.</p>],
     details_needed: ["Waiting for the customer", <p key="a">We emailed them what to fix.{order.recheck_fee_sen ? ` A ${formatMYR(order.recheck_fee_sen / 100)} recheck fee is due.` : ""}</p>],
-    submitted_to_jpjeplate: ["Waiting for plates", <p key="a">When both plates reach the workshop, tell the customer to choose a time.</p>],
-    in_production: ["Waiting for plates", <p key="a">When both plates reach the workshop, tell the customer to choose a time.</p>],
+    submitted_to_jpjeplate: [`Waiting for the ${noun}`, waiting],
+    in_production: [`Waiting for the ${noun}`, waiting],
     arrived_workshop: ["Waiting for the customer to choose a time", <p key="a">We emailed them. You can also book for them.</p>],
     appointment_scheduled: [booked ? `Fitting ${shortWhen(booked.scheduled_at)}` : "Fitting", null],
     installed: ["Fitted", <p key="a">Nothing left to do. Upload the fitting proof in the JPJePlate portal if you have not yet.</p>],
@@ -182,13 +185,14 @@ function OrderView({ detail, order, role, busy, run }: { detail: Detail; order: 
 
   return <>
     <div className="top"><h1>{order.vehicle_registration}</h1><Pill status={order.status} /><p className="mute">Order {orderNumber(order.id)}, {when(order.created_at)}</p></div>
+    <p className="item"><b>{itemTitle(order.item)}</b>{order.item === "set" ? "" : ". Order and fit only this."}</p>
     {checking ? <form className="panel check" onSubmit={(event) => { event.preventDefault(); move("submitted_to_jpjeplate", { geran_matches: true }, "Submitted. We have emailed the customer."); }}>
       <h2>Check the geran before you pay RM5</h2><p>Tick each line that matches the geran, copy the details into the JPJePlate portal, then press the button.</p>
       <div className="split"><Geran order={order} /><div>{facts}<button className="btn" disabled={busy}>All match, submitted to JPJePlate</button></div></div>
     </form> : null}
     {checking ? <div className="panel plain">{askFix}</div> : <div className="split">
       <section className="panel next"><h2>{title}</h2>{about}
-        {staff && can("arrived_workshop") ? <button className="btn" disabled={busy} onClick={() => move("arrived_workshop", {}, "We have emailed the customer to choose a time.")}>Plates have arrived</button> : null}
+        {staff && can("arrived_workshop") ? <button className="btn" disabled={busy} onClick={() => move("arrived_workshop", {}, "We have emailed the customer to choose a time.")}>{noun[0].toUpperCase()}{noun.slice(1)} arrived</button> : null}
         {staff && can("in_production") ? <p style={{ marginTop: 14 }}><button className="lk" disabled={busy} onClick={() => move("in_production")}>Mark as being made</button></p> : null}
         {staff && order.status === "details_needed" ? <button className="btn alt" disabled={busy} onClick={() => move("admin_review", {}, "Back to checking.")}>{order.recheck_fee_sen ? "Waive the fee and check again" : "Check again without waiting"}</button> : null}
         {order.status === "appointment_scheduled" ? <form onSubmit={(event) => { const data = fields(event); void run(async () => { await act("fitted", order.id, { ...data, matched: data.matched === "on" }); if (!staff) go(""); }, "Marked as fitted."); }}>

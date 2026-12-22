@@ -51,3 +51,10 @@ test('email fails closed without settings, with a bad address, or in fake mode o
   await assert.rejects(sendEmail({ ...input, to: 'a@b.test, c@d.test' }, env), /INVALID_EMAIL/);
   await assert.rejects(sendEmail(input, { EMAIL_PROVIDER_MODE: 'fake', ALLOW_LOCAL_FAKE_PROVIDERS: 'true', NODE_ENV: 'production' }), /FAKE_FORBIDDEN/);
 });
+test('replacement emails name the part and read correctly', () => {
+  const say = (event: string, item: 'set' | 'rfid' | 'rfid_rear') => emailContent(event, { ...order, item });
+  assert.match(say('plate_arrived', 'rfid').subject, /^Your sticker is here/);
+  assert.match(say('plate_arrived', 'rfid_rear').text, /Your plate and sticker have reached our workshop.*have them fitted/);
+  assert.match(say('staff_order_paid', 'rfid_rear').text, /Order: Replacement RFID sticker and rear plate/);
+  assert.match(say('plate_arrived', 'set').subject, /^Your plates are here/);
+});

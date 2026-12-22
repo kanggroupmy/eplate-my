@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { TIME_ZONE, type AppRole, type CanonicalOrderStatus } from "@/lib/domain";
+import { TIME_ZONE, type AppRole, type CanonicalOrderStatus, type Item } from "@/lib/domain";
 
 /* Shared by the customer's order pages and the staff pages. */
 export type Slot = { id: string; starts_at: string };
 export type Order = {
-  id: string; status: CanonicalOrderStatus; vehicle_registration: string; vehicle_brand: string; owner_name: string; created_at: string; updated_at?: string; fitting_at?: string | null;
+  id: string; status: CanonicalOrderStatus; item: Item; package_price: number; vehicle_registration: string; vehicle_brand: string; owner_name: string; created_at: string; updated_at?: string; fitting_at?: string | null;
   owner_phone: string; email?: string; customer_name?: string | null; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null;
   payments?: { id: string; kind: string; amount: number; status: string }[];
   invoices?: { id: string; invoice_number: string }[];

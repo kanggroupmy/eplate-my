@@ -1615,6 +1615,28 @@ input[type="radio"] {
 .act {
   margin-top: 28px;
 }
+.pick.priced label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pick.priced label span {
+  flex: 1;
+}
+.pick.priced small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+}
+.pick.priced + .pick {
+  margin-top: 28px;
+}
+.buying {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
 .hello {
   margin: 0 0 18px;
   font: 500 22px/1.2 var(--disp);

@@ -1,3 +1,5 @@
+import { itemTitle, itemWords, type Item } from '../domain.ts';
+
 export class NotificationSendError extends Error {
   code: string; retryable: boolean;
   constructor(code: string, retryable: boolean) { super(code); this.code = code; this.retryable = retryable; }
@@ -7,19 +9,19 @@ export class NotificationSendError extends Error {
 export const customerEvents = ['order_received', 'details_needed', 'payment_confirmed', 'submitted_for_production', 'plate_arrived', 'appointment_confirmed', 'appointment_changed', 'installation_completed'] as const;
 export const staffEvents = ['staff_order_paid', 'staff_details_updated', 'staff_fitting_booked'] as const;
 type Env = Record<string, string | undefined>;
-export type EmailOrder = { id: string; plate: string; appointmentAt?: string | null; workshop: { name: string; address: string }; origin: string };
+export type EmailOrder = { id: string; plate: string; item?: Item; appointmentAt?: string | null; workshop: { name: string; address: string }; origin: string };
 export type EmailContent = { subject: string; text: string; html: string };
 
-const CUSTOMER_COPY: Record<typeof customerEvents[number], { subject: string; body: string[]; button: string; fitting?: boolean }> = {
+const customerCopy = ({ noun, are, have, them, reach }: ReturnType<typeof itemWords>): Record<typeof customerEvents[number], { subject: string; body: string[]; button: string; fitting?: boolean }> => ({
   order_received: { subject: 'We have your order', body: ['Thanks for your order. We will email you at each step.', 'If you have not paid yet, you can do that on your order page.'], button: 'Open my order' },
   details_needed: { subject: 'Please fix your order details', body: ['Something in your details needs fixing before we can submit your order. Your order page shows what to change.'], button: 'Fix my details' },
   payment_confirmed: { subject: 'Payment received', body: ['We have your payment. Next, we check your details and submit your order.'], button: 'Open my order' },
-  submitted_for_production: { subject: 'Your plates are being made', body: ['Your order has been submitted to JPJePlate. We will email you when your plates reach our workshop.'], button: 'Open my order' },
-  plate_arrived: { subject: 'Your plates are here. Choose a fitting time', body: ['Your plates have reached our workshop. Please choose a time to have them fitted.'], button: 'Choose a time' },
+  submitted_for_production: { subject: `Your ${noun} ${are} being made`, body: [`Your order has been submitted to JPJePlate. We will email you when your ${noun} ${reach} our workshop.`], button: 'Open my order' },
+  plate_arrived: { subject: `Your ${noun} ${are} here. Choose a fitting time`, body: [`Your ${noun} ${have} reached our workshop. Please choose a time to have ${them} fitted.`], button: 'Choose a time' },
   appointment_confirmed: { subject: 'Your fitting is booked', body: ['Your fitting is booked.'], button: 'See or change my booking', fitting: true },
   appointment_changed: { subject: 'Your fitting time has changed', body: ['Your fitting time has been changed.'], button: 'See or change my booking', fitting: true },
-  installation_completed: { subject: 'Your plates are fitted', body: ['Your new plates are on. Thank you for choosing us.', 'If you notice a problem, please contact us.'], button: 'Open my order' }
-};
+  installation_completed: { subject: `Your ${noun} ${are} fitted`, body: [`Your new ${noun} ${are} on. Thank you for choosing us.`, 'If you notice a problem, please contact us.'], button: 'Open my order' }
+});
 const STAFF_COPY: Record<typeof staffEvents[number], { subject: string; body: string[]; fitting?: boolean }> = {
   staff_order_paid: { subject: 'New paid order', body: ['A customer has ordered and paid. Please check their details and submit the order to JPJePlate.'] },
   staff_details_updated: { subject: 'Details fixed', body: ['A paid customer has corrected their details. Please check them and submit the order.'] },
@@ -35,15 +37,16 @@ const layout = (heading: string, lines: string[], button: string, link: string, 
 
 /** Never include names, phone numbers, IC or SSM numbers, payment details or rejection reasons: email is not private. */
 export function emailContent(event: string, order: EmailOrder): EmailContent {
-  const staff = isStaffEvent(event);
+  const staff = isStaffEvent(event), item = order.item || 'set';
   if (!staff && !isCustomerEvent(event)) throw new NotificationSendError('UNKNOWN_EMAIL_EVENT', false);
-  const copy = staff ? { ...STAFF_COPY[event], button: 'Open the order' } : CUSTOMER_COPY[event];
+  const copy = staff ? { ...STAFF_COPY[event], button: 'Open the order' } : customerCopy(itemWords(item))[event];
   const paragraphs = [...copy.body];
   if (copy.fitting) {
     if (order.appointmentAt) paragraphs.push(`${fittingTime(order.appointmentAt)} (Malaysia time)`);
     paragraphs.push(`${order.workshop.name}, ${order.workshop.address}`);
   }
   const link = staff ? `${order.origin}/admin/orders/${order.id}/` : `${order.origin}/order/?order=${order.id}`;
+  if (item !== 'set') paragraphs.push(`Order: ${itemTitle(item)}`);
   const plate = `Plate number: ${order.plate}`;
   const footer = staff ? 'Sent to the workshop by eplate.my.' : `You are getting this because you ordered on eplate.my, an independent service by ${order.workshop.name}`;
   return {

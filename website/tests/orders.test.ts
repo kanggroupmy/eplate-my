@@ -51,8 +51,11 @@ test('a full order: details, payment, plates, fitting', async () => {
   assert.equal(await statusOf(db, id), 'installed');
   assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid', 'submitted_for_production', 'plate_arrived', 'appointment_confirmed', 'staff_fitting_booked', 'installation_completed']);
   assert.equal((await orderDetail(db, id, false))!.order.invoices.length, 1);
-  const replacement = await requestReplacement(db, id, customer);
-  assert.deepEqual(await requestReplacement(db, id, customer), replacement);
+  const replacement = await requestReplacement(db, id, customer, 'rear');
+  assert.deepEqual(await requestReplacement(db, id, customer, 'rfid_front'), replacement);
+  const { item, price_sen } = (await getOrder(db, replacement.id))!;
+  assert.deepEqual([item, price_sen], ['rfid_front', 16800]);
+  await assert.rejects(requestReplacement(db, id, customer, 'all'), /Choose what/);
 });
 test('details are cleaned and checked as the JPJePlate portal needs them', () => {
   assert.deepEqual(readDetails(details), { plate: 'JB 2026 J', brand: 'BYD', registered: '2026-01-31', owner: 'Test Owner', phone: '60123456789', idNumber: '901010101010' });
@@ -219,4 +222,21 @@ test('staff see what is waiting, booked and paid, and can search the way people 
   for (const search of ['%', 'ZZZ', '0000000000']) assert.equal(await find(search), 0, search);
   const own = await listOrders(db, customer, none);
   assert.ok(!own.open && !own.fittings && !own.month && !own.slots, 'customers get none of this');
+});
+test('replacement parts are charged at their own price, which is fixed once the customer goes to pay', async () => {
+  const db = setup(), look = async (id: string) => { const order = (await getOrder(db, id))!; return [order.item, order.price_sen]; };
+  for (const [item, price] of [['set', 168], ['rear', 88], ['front', 128], ['both', 178], ['rfid', 78], ['rfid_rear', 128], ['rfid_front', 168]] as const) {
+    const { id } = await saveDraft(db, customer, null, { ...details, item });
+    assert.deepEqual(await look(id), [item, price * 100]);
+  }
+  const { id } = await saveDraft(db, customer, null, { ...details, item: 'rear' });
+  await assert.rejects(saveDraft(db, customer, id, { ...details, item: 'free' }), /Choose what/);
+  await transition(db, id, customer, 'payment_pending');
+  await saveDraft(db, customer, id, { ...details, item: 'rfid' });
+  assert.deepEqual(await look(id), ['rear', 8800]);
+  assert.equal((await reservePayment(db, id, customer)).payment.amount_sen, 8800);
+  await storeBill(db, id, null, 'bill88', 'live');
+  await assert.rejects(confirmPayment(db, id, 'bill88', 'ref', 16800), /match/);
+  await confirmPayment(db, id, 'bill88', 'ref', 8800);
+  assert.equal((await listOrders(db, customer, { search: '', status: '', limit: 9, offset: 0 })).orders.find((order) => order.id === id)?.item, 'rear');
 });

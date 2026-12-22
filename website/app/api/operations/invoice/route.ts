@@ -2,7 +2,7 @@ import { requireOperations, authorizeOrder, operationFailure, OperationError, re
 import { invoicePdf } from "@/lib/invoice-pdf";
 import { auditOnly } from "@/lib/orders";
 import { sql } from "@/lib/db";
-import { PLATE_MYR } from "@/lib/domain";
+import { itemTitle, PLATE_MYR } from "@/lib/domain";
 import { site } from "@/data/site";
 function escape(value: unknown) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] || c)); }
 export async function GET(request: Request) {
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const title = paid ? "Receipt" : "Invoice";
     const money = (sen: number) => new Intl.NumberFormat("en-MY",{style:"currency",currency:"MYR"}).format(sen / 100).replace(/[^0-9.,RM ]/g, " ");
     const total = Number(invoice.amount_sen), amount = money(total);
-    const items: [string, string][] = [["Official JPJePlate set", money(PLATE_MYR * 100)], ["Service and fitting", money(total - PLATE_MYR * 100)]];
+    const items: [string, string][] = order.item !== "set" ? [[`${itemTitle(order.item)}, fitting included`, amount]] : [["Official JPJePlate set", money(PLATE_MYR * 100)], ["Service and fitting", money(total - PLATE_MYR * 100)]];
     if (new URL(request.url).searchParams.get("format") !== "html") {
       const pdf = invoicePdf({ number: String(invoice.invoice_number), orderId: order.id, registration: order.vehicle_registration, date: new Date(String(invoice.created_at)).toLocaleDateString("en-MY", { timeZone: "Asia/Kuala_Lumpur" }), items, amount, paid: paid, workshop: site.workshop.name, address: site.workshop.address });
       return new Response(new Uint8Array(pdf).buffer, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="eplate-${id}.pdf"`, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });

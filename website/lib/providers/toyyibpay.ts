@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { ITEMS, type Item } from '../domain.ts';
 
 export type PaymentConfig = { mode: 'live' | 'sandbox' | 'fake'; baseUrl: string; secret: string; category: string; origin: string; duitnowQr: boolean };
 export function paymentConfig(env: Record<string, string | undefined> = process.env): PaymentConfig {
@@ -46,9 +47,10 @@ function refusal(result: unknown): string | null {
   return status === 'error' && typeof msg === 'string' ? msg.slice(0, 200) : null;
 }
 /** Online banking (FPX) always, DuitNow QR once ToyyibPay has activated it on the account. Never cards. The workshop pays the fees. */
-export async function createBill(config: PaymentConfig, order: { id: string; isFee?: boolean; amount_sen: number; owner_name: string; email: string; phone: string }) {
+export async function createBill(config: PaymentConfig, order: { id: string; isFee?: boolean; item?: Item; amount_sen: number; owner_name: string; email: string; phone: string }) {
   if (config.mode === 'fake') return { billCode: `fake${crypto.randomUUID().replaceAll('-', '')}`, checkoutUrl: `${config.origin}/order/?order=${order.id}&payment=local_test` };
-  const bill = { userSecretKey: config.secret, categoryCode: config.category, billName: order.isFee ? 'ePlate recheck fee' : 'ePlate order', billDescription: order.isFee ? 'JPJePlate recheck fee' : 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '' };
+  const what = order.isFee ? 'JPJePlate recheck fee' : order.item && order.item !== 'set' ? `JPJePlate replacement ${ITEMS[order.item].name} and fitting` : 'JPJePlate order and installation';
+  const bill = { userSecretKey: config.secret, categoryCode: config.category, billName: order.isFee ? 'ePlate recheck fee' : 'ePlate order', billDescription: what, billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '' };
   let result = await call(config, 'createBill', config.duitnowQr ? { ...bill, enableDuitNowQR: '1', chargeDuitNowQR: '0' } : bill);
   // Online banking still works while ToyyibPay has DuitNow QR switched off.
   if (config.duitnowQr && /DuitNow QR is not activated/i.test(refusal(result) || '')) result = await call(config, 'createBill', bill);

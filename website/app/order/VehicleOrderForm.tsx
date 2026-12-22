@@ -5,12 +5,13 @@ import { setPlateNumber, usePlateNumber, prettyNumber } from "@/components/plate
 import { isConfirmed, privacyFacts, refundFacts } from "@/data/policies";
 import { site } from "@/data/site";
 import { checkIdNumber, checkPlate, cleanId, cleanPlate, MAX_GERAN_BYTES } from "@/lib/details";
-import { formatMYR, RECHECK_FEE_MYR } from "@/lib/domain";
+import { formatMYR, ITEMS, itemTitle, RECHECK_FEE_MYR, type Item } from "@/lib/domain";
 import { normalizeMalaysianPhone } from "@/lib/format";
 import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
+import { ItemPicker } from "./ItemPicker";
 import { OrderShell, Summary } from "./OrderShell";
 
-export type OrderDetails = { id: string; vehicle_registration: string; vehicle_brand: string; registration_date?: string; owner_name: string; owner_phone: string; owner_id_number?: string; geran_type?: string | null };
+export type OrderDetails = { id: string; vehicle_registration: string; vehicle_brand: string; registration_date?: string; owner_name: string; owner_phone: string; owner_id_number?: string; geran_type?: string | null; item: Item; package_price: number };
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 export const longDate = (value?: string) => value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-MY", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }) : "";
 /** 901010-10-1010 is easier to compare with a card than twelve digits in a row. */
@@ -58,10 +59,12 @@ const FIELDS = [[], ["vehicle_registration", "plate_again", "vehicle_brand", "re
 const KEEP_FILE = "Show the whole page, flat and in good light, so every word can be read.";
 
 /* The same details the JPJePlate dealer portal asks for, so staff can compare them with the geran and copy them across.
+ * `choice` is set while what they are buying can still change: the item to start with, or "" to ask first.
  * `before` is how many steps came earlier, `intro` shows above the first step and `after` below every step. */
-export function VehicleOrderForm({ order, busy, button, save, before = 0, intro, after, last }: { order?: OrderDetails; busy: boolean; button: string; save: (data: Record<string, unknown>, geran: Blob | null) => void; before?: number; intro?: ReactNode; after?: ReactNode; last?: string }) {
+export function VehicleOrderForm({ order, choice, busy, button, save, before = 0, intro, after, last }: { order?: OrderDetails; choice?: Item | ""; busy: boolean; button?: string; save: (data: Record<string, unknown>, geran: Blob | null) => void; before?: number; intro?: ReactNode; after?: ReactNode; last?: string }) {
   const typed = usePlateNumber();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(0), [picked, setPicked] = useState(choice), [picking, setPicking] = useState<"" | "replace" | "all">(choice === "" ? "replace" : "");
+  const item = picked || order?.item || "set", price = picked === undefined && order ? order.package_price : ITEMS[item].price;
   const [values, setValues] = useState<Values>(() => ({
     vehicle_registration: order?.vehicle_registration || prettyNumber(typed), plate_again: order?.vehicle_registration || "", vehicle_brand: order?.vehicle_brand || "", registration_date: order?.registration_date || "",
     owner_name: order?.owner_name || "", owner_id_number: readableId(order?.owner_id_number), id_again: readableId(order?.owner_id_number), owner_phone: order?.owner_phone || ""
@@ -112,10 +115,15 @@ export function VehicleOrderForm({ order, busy, button, save, before = 0, intro,
   const ready = Boolean(geran || order?.geran_type);
   // eslint-disable-next-line @next/next/no-img-element -- a private photo that must not pass through the image optimiser
   const photo = picture ? <img className="geran" src={picture} alt="Your geran" /> : null;
-  const buttons = <div className="row act">{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : null}<button className="btn" disabled={busy}>{step === 3 ? button : "Continue"}</button></div>;
+  const buttons = <div className="row act">{step ? <button className="btn alt" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : null}<button className="btn" disabled={busy}>{step === 3 ? button || `Pay RM${price}` : "Continue"}</button></div>;
 
-  return <OrderShell title={step === 3 && last ? last : TITLES[step]} progress={{ step: before + step + 1, total: before + 4 }}>
+  if (picking) return <OrderShell title={picking === "all" ? "What do you need?" : "What do you need to replace?"} item={item}>
+    <ItemPicker value={picked} all={picking === "all"} choose={(chosen) => { setPicked(chosen); setPicking(""); }} back={picked ? <button className="btn alt" type="button" onClick={() => setPicking("")}>Back</button> : undefined} />
+    {after}
+  </OrderShell>;
+  return <OrderShell item={item} price={price} title={step === 3 && last ? last : TITLES[step]} progress={{ step: before + step + 1, total: before + 4 }}>
     {step === 0 ? intro : null}
+    {step === 0 && picked !== undefined ? <p className="stop buying"><span><b>{itemTitle(item)}</b><br />RM{price}, {item === "set" ? "installed" : "fitting included"}</span><button className="lk" type="button" onClick={() => setPicking("all")}>Change</button></p> : null}
     {step < 3 ? <form onSubmit={next} noValidate ref={form}>
       {step === 0 ? <>
         <p>Add a photo or PDF of your vehicle grant (geran or VOC). We check your details against it before we order.</p>
@@ -139,10 +147,10 @@ export function VehicleOrderForm({ order, busy, button, save, before = 0, intro,
         {field("owner_phone", "Mobile number", "", { type: "tel", autoComplete: "tel", maxLength: 20, placeholder: "012-345 6789" })}
       </> : null}
       {buttons}
-    </form> : <form onSubmit={(event) => { event.preventDefault(); save({ ...values, workshop_key: FITMENT_KEY, details_confirmed: true, fee_agreed: true, no_change_of_mind: true }, geran); }}>
+    </form> : <form onSubmit={(event) => { event.preventDefault(); save({ ...values, item, workshop_key: FITMENT_KEY, details_confirmed: true, fee_agreed: true, no_change_of_mind: true }, geran); }}>
       <p>Compare each line with your geran. JPJ rejects the order if one letter or number is wrong.</p>
       {photo || <p className="small mute">Your geran PDF is attached. Open it to compare.</p>}
-      <Summary rows={[["Plate", values.vehicle_registration.toUpperCase()], ["Brand", values.vehicle_brand], ["Registered", longDate(values.registration_date)], ["Owner", values.owner_name], ["IC or SSM", readableId(values.owner_id_number)], ["Mobile", values.owner_phone], ["Fitting at", site.workshop.address], ["Price", `RM${site.pricing.packagePrice}, installed`]]} />
+      <Summary rows={[["Order", itemTitle(item)], ["Plate", values.vehicle_registration.toUpperCase()], ["Brand", values.vehicle_brand], ["Registered", longDate(values.registration_date)], ["Owner", values.owner_name], ["IC or SSM", readableId(values.owner_id_number)], ["Mobile", values.owner_phone], ["Fitting at", site.workshop.address], ["Price", `RM${price}, ${item === "set" ? "installed" : "fitting included"}`]]} />
       <label className="tick"><input type="checkbox" required /> Every line matches my geran, and my electric or hydrogen car is already registered and on the road.</label>
       <label className="tick"><input type="checkbox" required /> If JPJ’s check fails because of a detail I gave, I agree to pay eplate.my a {formatMYR(RECHECK_FEE_MYR)} recheck fee before you try again.</label>
       <label className="tick"><input type="checkbox" required /> Once I pay, I can’t cancel or get a refund because I changed my mind.</label>

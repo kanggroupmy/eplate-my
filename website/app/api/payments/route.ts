@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     // An earlier attempt may have made a bill we never heard back about. Making another could charge the customer twice.
     if (!created) throw new OperationError('Payment setup is being checked. Please contact support before retrying.', 409);
     let bill: Awaited<ReturnType<typeof createBill>>;
-    try { bill = await createBill(config, { id, isFee: payment.kind === 'recheck', amount_sen: Number(payment.amount_sen), owner_name: order.owner_name, email: String(contacts[0].email), phone: order.owner_phone }); }
+    try { bill = await createBill(config, { id, isFee: payment.kind === 'recheck', item: order.item, amount_sen: Number(payment.amount_sen), owner_name: order.owner_name, email: String(contacts[0].email), phone: order.owner_phone }); }
     catch (error) {
       if (error instanceof BillRefused) {
         await releasePayment(db, id, error.message);

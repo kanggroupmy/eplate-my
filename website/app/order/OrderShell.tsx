@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Plate } from "@/components/plate/Plate";
 import { site, whatsappLink } from "@/data/site";
+import { ITEMS, itemTitle, type Item } from "@/lib/domain";
 
 export type Progress = { step: number; total: number };
 
@@ -9,7 +10,7 @@ export type Progress = { step: number; total: number };
 export const Hello = createContext<string | null | undefined>(null);
 
 /** The frame of every order screen: progress and one short task on the left, the visitor's plate and the price beside it. */
-export function OrderShell({ title, progress, children }: { title: string; progress?: Progress; children: ReactNode }) {
+export function OrderShell({ title, progress, item = "set", price = ITEMS[item].price, children }: { title: string; progress?: Progress; item?: Item; price?: number; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true), name = useContext(Hello);
   /* A new screen starts at the top and is read out, except the one the page opened with. */
   useEffect(() => {
@@ -26,7 +27,7 @@ export function OrderShell({ title, progress, children }: { title: string; progr
         {children}
       </div>
       <aside><div className="lift"><Plate delay={150} /></div><p className="small mute" style={{ marginTop: 20 }}>Illustration only. Final plate follows JPJ’s format.</p>
-        <div className="x"><p style={{ marginTop: 22 }}><b>RM{site.pricing.packagePrice}, installed</b><br />Front and rear plates, delivery to our workshop, fitting and invoice.</p><p style={{ margin: 0 }}>Need help? <a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a></p></div></aside>
+        <div className="x"><p style={{ marginTop: 22 }}><b>RM{price}, {item === "set" ? "installed" : "fitting included"}</b><br />{item === "set" ? "Front and rear plates, delivery to our workshop, fitting and invoice." : `${itemTitle(item)}.`}</p><p style={{ margin: 0 }}>Need help? <a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a></p></div></aside>
     </main>
   );
 }
