@@ -1,9 +1,9 @@
 import { site } from "./site";
 
-/* The official plate-only price is mentioned in FAQs only; everywhere else shows the installed price. */
+/* The official plate-only price is mentioned in FAQs only; everywhere else on the public pages shows the installed price. */
 export const priceQuestion = {
   question: `Why is it RM${site.pricing.packagePrice} when the official plate is RM${site.pricing.officialPlatePrice}?`,
-  answer: `RM${site.pricing.officialPlatePrice} is the official price for the plate set. Our RM${site.pricing.packagePrice} also covers order handling, fitting at our workshop and support.`
+  answer: `RM${site.pricing.officialPlatePrice} is the official price for the plate set, and we add nothing to it. The other RM${site.pricing.packagePrice - site.pricing.officialPlatePrice} is our fee for service and fitting: checking and placing your order, fitting at our workshop, and support.`
 };
 
 export const homeFaqs = [

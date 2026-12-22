@@ -2,7 +2,7 @@
 export const ORDER_STATUSES = ['draft','docs_pending','payment_pending','payment_review','payment_confirmed','admin_review','submitted_to_jpjeplate','in_production','arrived_workshop','appointment_scheduled','installation_proof_pending','installed','rejected','cancelled'] as const;
 export type CanonicalOrderStatus = typeof ORDER_STATUSES[number];
 export type AppRole = 'customer' | 'operator' | 'admin' | 'installer';
-export const PRICE_MYR = 150;
+export const PRICE_MYR = 168;
 export const CURRENCY = 'MYR';
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
 export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Draft',docs_pending:'Documents required',payment_pending:'Payment required',payment_review:'Payment being checked',payment_confirmed:'Payment confirmed',admin_review:'Order under review',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'In production',arrived_workshop:'Ready for appointment',appointment_scheduled:'Appointment confirmed',installation_proof_pending:'Installation in progress',installed:'Installation completed',rejected:'Action required',cancelled:'Cancelled'};

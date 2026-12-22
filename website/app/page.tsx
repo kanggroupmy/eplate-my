@@ -12,8 +12,8 @@ import { site, whatsappLink } from "@/data/site";
 import { businessSchema, faqSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(
-  "JPJePlate Johor Bahru | RM150 Installed | eplate.my",
-  "Order a JPJePlate for your electric car and have it fitted at One Auto Motoring in Permas Jaya, Johor Bahru. RM150 per car, installed.",
+  `JPJePlate Johor Bahru | RM${site.pricing.packagePrice} Installed | eplate.my`,
+  `Order a JPJePlate for your electric car and have it fitted at One Auto Motoring in Permas Jaya, Johor Bahru. RM${site.pricing.packagePrice} per car, installed.`,
   "/"
 );
 

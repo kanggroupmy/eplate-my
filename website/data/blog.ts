@@ -1,4 +1,7 @@
 import { priceQuestion } from "./faq";
+import { site } from "./site";
+
+const price = `RM${site.pricing.packagePrice}`;
 
 export type BlogPost = {
   slug: string;
@@ -120,7 +123,7 @@ export const blogPosts: BlogPost[] = [
     title: "JPJePlate in Johor Bahru: what drivers need to know",
     description: "A Johor Bahru driver guide to ordering a JPJePlate, the documents to prepare, the price and fitting in Permas Jaya.",
     summary: "How ordering online and fitting in Permas Jaya works.",
-    answer: "Order online from anywhere in Johor, then visit our Permas Jaya workshop once for fitting. It costs RM150 per car.",
+    answer: `Order online from anywhere in Johor, then visit our Permas Jaya workshop once for fitting. It costs ${price} per car.`,
     datePublished: "2026-05-03",
     dateModified: "2026-12-16",
     sections: [
@@ -134,13 +137,13 @@ export const blogPosts: BlogPost[] = [
     slug: "eplate-price-malaysia-rm150",
     category: "Price",
     title: "How much does an eplate cost in Malaysia?",
-    description: "What an installed JPJePlate costs in Johor Bahru, what RM150 covers and what to check before you pay any installer.",
+    description: `What an installed JPJePlate costs in Johor Bahru, what ${price} covers and what to check before you pay any installer.`,
     summary: "What you pay, what it covers and what to check first.",
-    answer: "With eplate.my you pay RM150 per car. That covers front and rear plates, order handling, delivery to our workshop, fitting and an invoice.",
+    answer: `With eplate.my you pay ${price} per car. That covers front and rear plates, order handling, delivery to our workshop, fitting and an invoice.`,
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-22",
     sections: [
-      { heading: "What RM150 covers", body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your vehicle grant and MyKad details.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
+      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your vehicle grant and MyKad details.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
       { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
       { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
       { heading: "When you pay", body: "We check your car and details first, then send payment instructions on WhatsApp. We submit your order within 1 working day of having your payment and documents." }
