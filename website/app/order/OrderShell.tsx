@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Plate } from "@/components/plate/Plate";
 import { site } from "@/data/site";
 import { ITEMS, itemTitle, type Item } from "@/lib/domain";
@@ -32,4 +32,15 @@ export function OrderShell({ title, progress, item = "set", price = ITEMS[item].
   );
 }
 
-export const Summary = ({ rows }: { rows: (string | undefined)[][] }) => <dl className="sum">{rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;
+/** The main button of a screen. It turns and cannot be pressed twice while we wait. */
+export const Go = ({ busy, disabled, children }: { busy: boolean; disabled?: boolean; children: ReactNode }) => <button className="btn" disabled={busy || disabled} aria-busy={busy}>{children}</button>;
+export const Loading = ({ children = "Loading…" }: { children?: ReactNode }) => <p className="loading" role="status">{children}</p>;
+
+/** Covers the page from pressing Pay until ToyyibPay opens. `doing` is what we are busy with now, `url` is set once ToyyibPay is ready. */
+export function OpeningPay({ doing, url }: { doing: string; url: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const timer = window.setTimeout(() => setSlow(true), 8000); return () => window.clearTimeout(timer); }, [url]);
+  return <div className="cover"><div role="status"><p className="loading big" /><h2>Opening ToyyibPay</h2><p>{doing}</p><p className="mute">{slow ? "Still working. ToyyibPay can be slow at busy times." : "This takes a few seconds. Please keep this page open."}</p>{url && slow ? <a className="btn" href={url}>Open ToyyibPay</a> : null}</div></div>;
+}
+
+export const Summary = ({ rows }: { rows: (string | undefined)[][] }) => <dl className="sum">{rows.filter(([, value]) => value).map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;

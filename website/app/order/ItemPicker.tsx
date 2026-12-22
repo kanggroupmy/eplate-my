@@ -2,6 +2,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { site } from "@/data/site";
 import { ITEMS, type Item } from "@/lib/domain";
+import { Go } from "./OrderShell";
 
 const REPLACEMENTS = (Object.keys(ITEMS) as Item[]).filter((item) => item !== "set");
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -16,6 +17,6 @@ export function ItemPicker({ value = "", all, busy, choose, back }: { value?: It
     <fieldset className="pick priced"><legend>{all ? "My car has JPJePlate and needs a replacement" : "Which part?"}</legend>{REPLACEMENTS.map((key) => option(key, capital(ITEMS[key].name)))}
       {error ? <p className="err" role="alert">{error}</p> : null}</fieldset>
     <p className="small mute">Fitting is included. Need both plates and the sticker? Call us on {site.phoneDisplay}.</p>
-    <div className="row act">{back}<button className="btn" disabled={busy}>Continue</button></div>
+    <div className="row act">{back}<Go busy={Boolean(busy)}>Continue</Go></div>
   </form>;
 }

@@ -32,6 +32,7 @@ Roles are `admin`, `operator` (everything except corrections and bill recovery) 
 ## Daily work
 
 1. An email says a new order is paid. Open it from the link and compare the geran with the details beside it. Do this before you open the JPJePlate portal: each check there costs RM5, even if it fails.
+   If the email says it is waiting for the VOC (Geran), there is nothing to do yet. The staff page lists who still owes one. We remind them after 1, 3 and 7 days, then call them. After 30 days, cancel the order and refund it.
 2. If a detail is wrong or the photo is unclear, open "Something is wrong" and say what. If every line matches, copy the details into the portal, tick the lines and mark it submitted. If the portal check fails because of the customer, ask for a fix and tick the RM10 recheck fee. If the mistake is ours, leave it unticked. Later, press "Plates have arrived".
 3. The usual fitting times (every 30 minutes, one car, Monday to Friday 9 am to 5 pm, Saturday 9 am to 12 noon) open by themselves for the next 3 weeks. Close holidays under Fittings: open the day's "Free times", then "Close the whole day". Add or reopen a time under Settings. To change the usual times, edit `lib/fitting.ts`; times already open keep the old pattern until staff close them.
 4. After fitting, mark the order fitted here and upload the fitting proof in the portal.

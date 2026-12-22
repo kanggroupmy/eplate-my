@@ -5,7 +5,7 @@ import { getDb } from './dataApi';
 import type { Item } from './domain';
 import { sql, type Db } from './db';
 import { claimMessages, finishMessage, type Claimed } from './outbox';
-import { logEvent, siteOrigin } from './security';
+import { geranToken, logEvent, siteOrigin } from './security';
 import { emailContent, isStaffEvent, NotificationSendError, sendEmail } from './providers/email';
 
 async function deliver(db: Db, row: Claimed): Promise<string> {
@@ -14,7 +14,7 @@ async function deliver(db: Db, row: Claimed): Promise<string> {
   if (!order) throw new NotificationSendError('ORDER_UNAVAILABLE', false);
   const to = isStaffEvent(row.event) ? process.env.STAFF_ALERT_EMAIL : String(order.email);
   if (!to) throw new NotificationSendError('PROVIDER_CONFIG', false);
-  return sendEmail({ id: row.id, to, content: emailContent(row.event, { id: row.order_id, plate: String(order.vehicle_registration), item: order.item as Item, appointmentAt: order.scheduled_at as string | null, workshop: site.workshop, origin: siteOrigin() }) });
+  return sendEmail({ id: row.id, to, content: emailContent(row.event, { id: row.order_id, plate: String(order.vehicle_registration), item: order.item as Item, appointmentAt: order.scheduled_at as string | null, workshop: site.workshop, origin: siteOrigin(), geranToken: geranToken(row.order_id, String(order.email)) }) });
 }
 
 /** Sends waiting emails. Returns null when the database is not set up. */

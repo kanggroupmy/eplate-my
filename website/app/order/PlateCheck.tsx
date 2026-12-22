@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { prettyNumber, setPlateNumber, usePlateNumber } from "@/components/plate/number";
 import { checkPlate } from "@/lib/details";
 import { client } from "./client";
+import { Go } from "./OrderShell";
 
 const { request } = client("customer");
 /** Asks for the plate and emails the order link to the address used to order. It never says whether an order exists. */
@@ -28,7 +29,7 @@ export function PlateCheck({ email, back }: { email: () => void; back: ReactNode
       <input id="check-plate" className="num" value={plate} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="JB 2026 J" aria-invalid={Boolean(error)} aria-describedby="check-plate-note" onChange={(event) => { setPlate(event.target.value); setPlateNumber(event.target.value); setError(""); }} />
       <p className={error ? "err" : "h"} id="check-plate-note" role={error ? "alert" : undefined}>{error || "We email a link to the address used to order. We never show who ordered."}</p></div>
     <div className="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-    <div className="row act">{back}<button className="btn" disabled={busy}>{busy ? "Sending…" : "Email me the link"}</button></div>
+    <div className="row act">{back}<Go busy={busy}>{busy ? "Sending…" : "Email me the link"}</Go></div>
     <p style={{ marginTop: 28 }}>Or <button className="lk" type="button" onClick={email}>use my email address</button></p>
   </form>;
 }

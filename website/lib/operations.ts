@@ -2,6 +2,8 @@ import { headers } from 'next/headers';
 import { site } from '@/data/site';
 import { requireOrigin, fingerprint, logEvent } from './security';
 import { getDb } from './dataApi';
+import { normalizeMalaysianPhone } from './format';
+import { FITMENT_KEY, VEHICLE_BRANDS } from './order-options';
 import { readSession } from './session';
 import { sessionUser, withinLimit } from './accounts';
 import { getOrder, OrderError, owns, type Actor, type Order } from './orders';
@@ -30,6 +32,13 @@ export async function limitDaily({ db, user }: OperationsContext, what: string, 
   // Vercel sets this header itself, so a visitor cannot choose it.
   const address = (await headers()).get('x-real-ip') || 'unknown';
   if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError(`You have reached today’s limit. Please call us on ${site.phoneDisplay}.`, 429);
+}
+
+/** Checks the parts of an order form that depend on our own lists. The rest is checked in orders.ts. */
+export function orderFields(data: Record<string, unknown>): Record<string, unknown> {
+  if ((data.geran_later !== true && !VEHICLE_BRANDS.some(brand => brand === data.vehicle_brand)) || data.workshop_key !== FITMENT_KEY) throw new OperationError('Choose the car brand and fitting place.');
+  if (!data.owner_phone) return data;
+  try { return { ...data, owner_phone: normalizeMalaysianPhone(data.owner_phone) }; } catch { throw new OperationError('Enter a valid Malaysian mobile number.'); }
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;

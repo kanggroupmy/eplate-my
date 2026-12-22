@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export function siteOrigin(): string {
   const value = process.env.NEXT_PUBLIC_SITE_URL;
@@ -21,6 +21,13 @@ export function fingerprint(value: string): string {
   const salt = process.env.RATE_LIMIT_SECRET;
   if (!salt || salt.length < 32) throw new Error('Rate limiting is not configured.');
   return createHash('sha256').update(salt).update(value).digest('hex');
+}
+/** For the upload link in an email. It opens nothing: it only lets its holder send the geran for this order, until we have it.
+ * It holds the address, so correcting a mistyped email stops the link sent there. */
+export function geranToken(orderId: string, email: string): string {
+  const secret = process.env.RATE_LIMIT_SECRET;
+  if (!secret || secret.length < 32) throw new Error('Upload links are not configured.');
+  return createHmac('sha256', secret).update(`geran-link:${orderId}:${email}`).digest('base64url');
 }
 // Deliberate allowlist: never serialize exceptions, request bodies, URLs or provider payloads.
 export function logEvent(event: string, outcome: 'ok' | 'failed', requestId = crypto.randomUUID()): void {

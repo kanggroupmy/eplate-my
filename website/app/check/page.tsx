@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readSession } from "@/lib/session";
 import { OrderApp } from "../order/OrderApp";
 
 export const metadata: Metadata = {
@@ -10,6 +11,6 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default function CheckPage() {
-  return <OrderApp returning duitnowQr={process.env.TOYYIBPAY_DUITNOW_QR === "true"} />;
+export default async function CheckPage() {
+  return <OrderApp known={Boolean(await readSession())} returning duitnowQr={process.env.TOYYIBPAY_DUITNOW_QR === "true"} />;
 }

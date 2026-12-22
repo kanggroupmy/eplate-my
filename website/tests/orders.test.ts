@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, hidesPapers, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, awaitsPapers, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, hidesPapers, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, remindGeran, requestReplacement, reservePayment, saveDraft as saveDetails, sendPapers, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
 import { keepGuestOrders, sessionUser, signIn, createSignInToken, startGuest, linksForPlate } from '../lib/accounts.ts';
 import { malaysiaDate, usualTimes } from '../lib/fitting.ts';
 
@@ -40,7 +40,7 @@ const soon = (hours = 48) => new Date(Date.now() + hours * 3600000).toISOString(
 test('a full order: details, payment, plates, fitting', async () => {
   const db = setup(), id = await paid(db);
   assert.equal(await statusOf(db, id), 'admin_review');
-  await assert.rejects(transition(db, id, admin, 'submitted_to_jpjeplate'), /geran/);
+  await assert.rejects(transition(db, id, admin, 'submitted_to_jpjeplate'), /Geran/);
   await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true });
   await transition(db, id, admin, 'in_production');
   await transition(db, id, admin, 'arrived_workshop');
@@ -110,6 +110,51 @@ test('a payment after cancelling is recorded but does not reopen the order', asy
   assert.equal(await statusOf(db, id), 'cancelled');
   assert.equal((await orderDetail(db, id, true))!.order.payments[0].status, 'verified');
 });
+const pick = { vehicle_registration: 'JB 7', owner_phone: '60123456789', geran_later: true, details_confirmed: true, fee_agreed: true, no_change_of_mind: true };
+async function paidWithoutGeran(db: Db) {
+  const { id } = await saveDetails(db, customer, null, pick);
+  await transition(db, id, customer, 'payment_pending');
+  await reservePayment(db, id, customer); await storeBill(db, id, null, 'bill7', 'live');
+  await confirmPayment(db, id, 'bill7', 'ref-7', 16800);
+  return id;
+}
+test('a customer can pay first and send the geran later, and nothing is ordered before it comes', async () => {
+  const db = setup();
+  await assert.rejects(saveDetails(db, customer, null, { ...pick, no_change_of_mind: false }), /cancellation/);
+  await assert.rejects(saveDetails(db, customer, null, { ...pick, vehicle_registration: '' }), /plate/);
+  const id = await paidWithoutGeran(db), order = (await getOrder(db, id))!;
+  assert.equal(order.status, 'details_needed');
+  assert.ok(awaitsPapers(order));
+  assert.equal((await listOrders(db, admin, { search: '', status: '', limit: 10, offset: 0 })).orders[0].geran_due, 1);
+  assert.deepEqual(events(db, id), ['order_received', 'geran_needed', 'staff_paid_no_geran', 'geran_reminder', 'geran_reminder', 'geran_reminder']);
+  const due = db.raw.prepare("SELECT next_attempt_at AS at FROM notification_outbox WHERE event='geran_reminder' ORDER BY rowid").all().map(row => String(row.at));
+  assert.deepEqual(due.map(at => Math.round((Date.parse(at) - Date.parse(due[0])) / 86400000)), [0, 2, 6]);
+  assert.ok(due.every(at => at.endsWith('T02:00:00.000Z') && Date.parse(at) > Date.now()));
+  for (const actor of [customer, admin]) await assert.rejects(transition(db, id, actor, 'admin_review'), /missing/);
+  await assert.rejects(saveDetails(db, customer, id, pick));
+  await saveDetails(db, customer, id, { ...details, fee_agreed: undefined, no_change_of_mind: undefined });
+  await assert.rejects(transition(db, id, customer, 'admin_review'), /missing/, 'details without the geran');
+  await setGeran(db, id, customer, `geran/${id}/file`, 'image/jpeg');
+  await transition(db, id, customer, 'admin_review');
+  assert.deepEqual(events(db, id).slice(-2), ['staff_paid_no_geran', 'staff_details_updated'], 'reminders are gone');
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true });
+});
+test('the emailed upload link sends the geran once and does nothing else', async () => {
+  const db = setup(), id = await paidWithoutGeran(db), other = await paid(db);
+  await remindGeran(db, id, admin);
+  await assert.rejects(remindGeran(db, other, admin));
+  await assert.rejects(sendPapers(db, other, details, 'k', 'image/png'), /already/);
+  await assert.rejects(sendPapers(db, id, { ...details, owner_id_number: '1' }, 'k', 'image/png'));
+  await sendPapers(db, id, { ...details, vehicle_registration: 'JB 7', owner_phone: '' }, `geran/${id}/x`, 'image/png');
+  const order = (await getOrder(db, id))!;
+  assert.deepEqual([order.status, order.owner_phone, order.geran_type], ['admin_review', '60123456789', 'image/png']);
+  await assert.rejects(sendPapers(db, id, details, 'k', 'image/png'), /already/);
+});
+test('cancelling a paid order without a geran stops the reminders', async () => {
+  const db = setup(), id = await paidWithoutGeran(db);
+  await transition(db, id, admin, 'cancelled');
+  assert.ok(!events(db, id).includes('geran_reminder'));
+});
 test('staff ask for a fix, the customer sends it back without paying again', async () => {
   const db = setup(), id = await paid(db);
   await assert.rejects(saveDraft(db, customer, id, details), OrderError, 'locked while being checked');
@@ -165,9 +210,8 @@ test('installers find only exact plates and never see IC numbers or contacts', a
   // Lists, exports and search results leave the IC number out too.
   assert.ok(!JSON.stringify(await listOrders(db, admin, { search: '', status: '', limit: 10, offset: 0 })).includes('901010101010'));
 });
-test('no geran, no payment; the file is locked while staff check it', async () => {
+test('a geran must be a photo or PDF; the file is locked while staff check it', async () => {
   const db = setup(), { id } = await saveDetails(db, customer, null, details);
-  await assert.rejects(transition(db, id, customer, 'payment_pending'), /geran/);
   await assert.rejects(setGeran(db, id, stranger, 'x', 'image/jpeg'));
   await assert.rejects(setGeran(db, id, customer, 'x', 'text/html'));
   await setGeran(db, id, customer, 'x', 'application/pdf');

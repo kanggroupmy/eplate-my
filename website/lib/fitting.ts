@@ -10,6 +10,8 @@ const MINUTES = 30, CARS = 1, DAYS_AHEAD = 21;
 const DAY = 86400000, MALAYSIA = 8 * 3600000;
 /** The Malaysian date of a moment, as 2026-12-31. */
 export const malaysiaDate = (time: number) => new Date(time + MALAYSIA).toISOString().slice(0, 10);
+/** 10 am Malaysia time, this many days from today. */
+export const morningIn = (days: number) => new Date(`${malaysiaDate(Date.now() + days * DAY)}T10:00:00+08:00`).toISOString();
 export function usualTimes(now = Date.now()): string[] {
   const times: string[] = [];
   for (let day = 0; day < DAYS_AHEAD; day++) {

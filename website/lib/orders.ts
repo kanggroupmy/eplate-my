@@ -1,6 +1,6 @@
 import { canTransition, EDITABLE, isItem, ITEMS, RECHECK_FEE_MYR, type AppRole, type Item, type CanonicalOrderStatus } from './domain.ts';
 import { checkIdNumber, checkPlate } from './details.ts';
-import { malaysiaDate, openUsualTimes } from './fitting.ts';
+import { malaysiaDate, morningIn, openUsualTimes } from './fitting.ts';
 import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 
 /*
@@ -10,7 +10,8 @@ import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
  */
 export class OrderError extends Error {}
 /** `email` is set only when they proved it is theirs, with an emailed link. */
-export type Actor = { id: string | null; role: AppRole | 'provider'; email?: string };
+/** `link` is the one order an emailed upload link was made for. */
+export type Actor = { id: string | null; role: AppRole | 'provider'; email?: string; link?: string };
 type Status = CanonicalOrderStatus;
 export type Order = { id: string; user_id: string; guest_email: string | null; status: Status; item: Item; owner_name: string; vehicle_registration: string; vehicle_brand: string; registration_date: string; owner_phone: string; owner_id_number: string; price_sen: number; replacement_for: string | null; geran_key: string | null; geran_type: string | null; recheck_fee_sen: number | null; seq: number; created_at: string };
 /** `payment` is for the order itself. `recheck` is a recheck fee that has been started but not paid. */
@@ -20,9 +21,15 @@ const NEEDS_PAYMENT: Status[] = ['admin_review', 'details_needed', 'submitted_to
 const isStaff = (actor: Actor) => actor.role === 'admin' || actor.role === 'operator';
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
 /** Their own order, or one placed by a guest who typed the address they have proved is theirs. */
-export const owns = (actor: Actor, order: Order) => order.user_id === actor.id || Boolean(actor.email && order.guest_email === actor.email);
+export const owns = (actor: Actor, order: Order) => order.user_id === actor.id || actor.link === order.id || Boolean(actor.email && order.guest_email === actor.email);
 /** The guest may have mistyped the address, so whoever has it can follow the order but not see the IC number, phone number or geran. */
 export const hidesPapers = (actor: Actor, order: Order) => actor.role === 'customer' && order.user_id !== actor.id;
+/** Customers may pay first and send their geran, and the details copied from it, afterwards. */
+const lacksPapers = (order: Order) => !order.geran_key || !order.vehicle_brand || !order.registration_date || !order.owner_name || !order.owner_id_number;
+/** Paid, but we cannot check or order anything yet. LIST has the same rule for the pages, as `geran_due`. */
+export const awaitsPapers = (order: Order) => order.status === 'details_needed' && lacksPapers(order);
+/** Days after paying. Staff call after the last one. The owner agreed to cancel and refund after 30 days. */
+const REMINDER_DAYS = [1, 3, 7];
 const ONE = 'SELECT o.*,u.guest_email FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?';
 const forbid = (): never => { throw new OrderError('This action is not available for this order.'); };
 
@@ -37,26 +44,32 @@ class Change {
 
   add(statement: string, ...params: (string | number | null)[]) { this.statements.push(sql(statement, ...params)); }
   audit(action: string, details: Record<string, unknown> = {}) { this.audits.push({ action, details }); }
-  notify(event: string) { this.add('INSERT INTO notification_outbox(id,order_id,event,next_attempt_at,created_at) VALUES(?,?,?,?,?)', newId(), this.snapshot.order.id, event, this.at, this.at); }
+  notify(event: string, sendAt = this.at) { this.add('INSERT INTO notification_outbox(id,order_id,event,next_attempt_at,created_at) VALUES(?,?,?,?,?)', newId(), this.snapshot.order.id, event, sendAt, this.at); }
 
   transition(to: Status, note = '', correction = false) {
     const from = this.status, { payment, appointment } = this.snapshot, role = this.actor.role;
-    if (to === 'details_needed' && note.length < 3) throw new OrderError('Write what the customer needs to fix.');
+    if (to === 'details_needed' && role !== 'provider' && note.length < 3) throw new OrderError('Write what the customer needs to fix.');
     if (correction) {
       if (role !== 'admin' || note.length < 10) throw new OrderError('A correction needs an administrator and a reason of at least 10 characters.');
-    } else if (role === 'provider' ? !['payment_pending', 'details_needed'].includes(from) || to !== 'admin_review' : !canTransition(from, to, role)) forbid();
-    if (role === 'customer' && (to === 'payment_pending' || to === 'admin_review') && !this.snapshot.order.geran_key) throw new OrderError('Add a photo of your geran first.');
+    } else if (role === 'provider' ? !(from === 'payment_pending' && to === 'details_needed') && (!['payment_pending', 'details_needed'].includes(from) || to !== 'admin_review') : !canTransition(from, to, role)) forbid();
+    if (!correction && role !== 'provider' && (to === 'admin_review' || to === 'submitted_to_jpjeplate') && lacksPapers(this.snapshot.order)) throw new OrderError('The VOC (Geran) and the details on it are still missing.');
     if (NEEDS_PAYMENT.includes(to) && payment?.status !== 'verified') throw new OrderError('This order has not been paid.');
     if (to === 'payment_pending' && payment?.status === 'verified') throw new OrderError('This order is already paid.');
     if (to === 'appointment_scheduled' && !appointment) throw new OrderError('Choose a fitting time first.');
     if (role === 'customer' && to === 'admin_review' && this.snapshot.order.recheck_fee_sen) throw new OrderError('Pay the recheck fee to send your corrected details.');
     this.status = to;
     // Paid, or waived by staff who moved the order on.
-    if (from === 'details_needed') this.add('UPDATE orders SET recheck_fee_sen=NULL WHERE id=?', this.snapshot.order.id);
+    if (from === 'details_needed') {
+      this.add('UPDATE orders SET recheck_fee_sen=NULL WHERE id=?', this.snapshot.order.id);
+      this.add("DELETE FROM notification_outbox WHERE order_id=? AND event='geran_reminder' AND status='pending'", this.snapshot.order.id);
+    }
     this.add('INSERT INTO order_status_events(id,order_id,status,previous_status,note,created_by,created_at) VALUES(?,?,?,?,?,?,?)', newId(), this.snapshot.order.id, to, from, note.slice(0, 2000) || null, this.actor.id, this.at);
     this.audit(correction ? 'status_correction' : 'status_transition', { from, to, reason: note || undefined });
     if (to === 'payment_pending') this.notify('order_received');
-    if (to === 'details_needed') this.notify('details_needed');
+    if (to === 'details_needed' && role === 'provider') {
+      this.notify('geran_needed'); this.notify('staff_paid_no_geran');
+      for (const days of REMINDER_DAYS) this.notify('geran_reminder', morningIn(days));
+    } else if (to === 'details_needed') this.notify('details_needed');
     if (to === 'admin_review' && role === 'provider') { this.notify('payment_confirmed'); this.notify(from === 'details_needed' ? 'staff_details_updated' : 'staff_order_paid'); }
     if (to === 'admin_review' && role === 'customer') this.notify('staff_details_updated');
     if (to === 'submitted_to_jpjeplate') this.notify('submitted_for_production');
@@ -103,7 +116,7 @@ export const transition = (db: Db, id: string, actor: Actor, to: Status, note = 
   if (!correction && (to === 'appointment_scheduled' || to === 'installed')) forbid();
   // Each check on the JPJePlate portal costs RM5, so staff compare the typed details with the geran first.
   if (!correction && to === 'submitted_to_jpjeplate') {
-    if (!geranMatches) throw new OrderError('Check every detail against the geran first.');
+    if (!geranMatches) throw new OrderError('Check every detail against the VOC (Geran) first.');
     draft.audit('geran_matched');
   }
   if (to === 'payment_pending' && actor.role === 'customer') {
@@ -120,19 +133,26 @@ export const transition = (db: Db, id: string, actor: Actor, to: Status, note = 
 
 export type Details = { plate: string; brand: string; registered: string; owner: string; phone: string; idNumber: string };
 /** Checks the details the JPJePlate portal needs. A wrong one costs the workshop a failed check, so be strict. */
-export function readDetails(input: Record<string, unknown>): Details {
+/** `later` checks only what we need before the geran comes. `paid` skips the rules they agreed to when they paid. */
+export function readDetails(input: Record<string, unknown>, stage: 'full' | 'later' | 'paid' = 'full'): Details {
   const details = { plate: text(input.vehicle_registration).toUpperCase().replace(/\s+/g, ' '), brand: text(input.vehicle_brand), registered: text(input.registration_date), owner: text(input.owner_name).replace(/\s+/g, ' '), phone: text(input.owner_phone), idNumber: text(input.owner_id_number).toUpperCase().replace(/[\s-]/g, '') };
   const registered = new Date(`${details.registered}T00:00:00+08:00`);
   const plateProblem = checkPlate(details.plate), idProblem = checkIdNumber(details.idNumber);
   if (plateProblem) throw new OrderError(plateProblem);
+  if (!/^60\d{8,10}$/.test(details.phone)) throw new OrderError('Enter a valid Malaysian mobile number.');
+  if (stage !== 'paid') {
+    if (input.fee_agreed !== true) throw new OrderError('Agree to the recheck fee first.');
+    if (input.no_change_of_mind !== true) throw new OrderError('Agree to the cancellation rule first.');
+  }
+  if (stage === 'later') {
+    if (input.details_confirmed !== true) throw new OrderError('Confirm your plate number and that the car can use JPJePlate.');
+    return { ...details, brand: '', registered: '', owner: '', idNumber: '' };
+  }
   if (!details.brand) throw new OrderError('Choose the car brand.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(details.registered) || !(registered.getTime() <= Date.now()) || registered.getFullYear() < 1990) throw new OrderError('Check the registration date. We can only order for cars already on the road.');
   if (details.owner.length < 2 || details.owner.length > 150) throw new OrderError('Enter the owner’s full name.');
-  if (!/^60\d{8,10}$/.test(details.phone)) throw new OrderError('Enter a valid Malaysian mobile number.');
   if (idProblem) throw new OrderError(idProblem);
-  if (input.fee_agreed !== true) throw new OrderError('Agree to the recheck fee first.');
-  if (input.no_change_of_mind !== true) throw new OrderError('Agree to the cancellation rule first.');
-  if (input.details_confirmed !== true) throw new OrderError('Confirm that your details match your geran and the car can use JPJePlate.');
+  if (input.details_confirmed !== true) throw new OrderError('Confirm that your details match your VOC (Geran) and the car can use JPJePlate.');
   return details;
 }
 
@@ -142,22 +162,31 @@ function readItem(value: unknown): Item {
 }
 const priceSen = (item: Item) => ITEMS[item].price * 100;
 
-/** Kept with every save, as proof of what the customer agreed to. */
+/** Kept with every save before paying, as proof of what the customer agreed to. */
 const AGREED = { agreed_recheck_fee_sen: RECHECK_FEE_MYR * 100, agreed_no_change_of_mind: true };
+function writeDetails(draft: Change, input: Record<string, unknown>, later = false) {
+  const { order } = draft.snapshot;
+  // Someone who cannot see the phone number may leave it as it is.
+  const next = readDetails({ ...input, owner_phone: input.owner_phone || order.owner_phone }, later ? 'later' : draft.status === 'details_needed' ? 'paid' : 'full');
+  if (later) return draft.add('UPDATE orders SET vehicle_registration=?,owner_phone=? WHERE id=?', next.plate, next.phone, order.id);
+  Object.assign(order, { vehicle_registration: next.plate, vehicle_brand: next.brand, registration_date: next.registered, owner_name: next.owner, owner_phone: next.phone, owner_id_number: next.idNumber });
+  draft.add('UPDATE orders SET vehicle_registration=?,vehicle_brand=?,registration_date=?,owner_name=?,owner_phone=?,owner_id_number=? WHERE id=?', next.plate, next.brand, next.registered, next.owner, next.phone, next.idNumber, order.id);
+}
 export async function saveDraft(db: Db, actor: Actor, id: string | null, input: Record<string, unknown>): Promise<{ id: string }> {
   if (!actor.id || actor.role === 'installer') forbid();
-  const { plate, brand, registered, owner, phone, idNumber } = readDetails(input);
+  const later = input.geran_later === true, agreed = { ...AGREED, ...(later ? { geran_later: true } : {}) };
   if (id) return change(db, id, actor, draft => {
-    if (!EDITABLE.includes(draft.status)) forbid();
-    draft.add('UPDATE orders SET vehicle_registration=?,vehicle_brand=?,registration_date=?,owner_name=?,owner_phone=?,owner_id_number=? WHERE id=?', plate, brand, registered, owner, phone, idNumber, id);
+    if (!EDITABLE.includes(draft.status) || (later && draft.status === 'details_needed')) forbid();
+    writeDetails(draft, input, later);
     // Once they have gone to pay, the bill is made and what they are buying is fixed.
     if (draft.status === 'draft') {
       const item = readItem(input.item ?? draft.snapshot.order.item);
       draft.add('UPDATE orders SET item=?,price_sen=? WHERE id=?', item, priceSen(item), id);
     }
-    draft.audit('details_saved', AGREED);
+    draft.audit('details_saved', draft.status === 'details_needed' ? {} : agreed);
     return { id };
   });
+  const { plate, brand, registered, owner, phone, idNumber } = readDetails(input, later ? 'later' : 'full');
   const item = readItem(input.item ?? 'set');
   const same = () => db.batch([sql("SELECT id FROM orders WHERE user_id=? AND vehicle_registration=? AND status='draft' LIMIT 1", actor.id, plate)]).then(([rows]) => rows[0] as { id: string } | undefined);
   const existing = await same();
@@ -166,7 +195,7 @@ export async function saveDraft(db: Db, actor: Actor, id: string | null, input: 
   try {
     await db.batch([
       sql("INSERT INTO orders(id,user_id,status,vehicle_registration,vehicle_brand,registration_date,owner_name,owner_phone,owner_id_number,item,price_sen,seq,created_at,updated_at) VALUES(?,?,'draft',?,?,?,?,?,?,?,?,1,?,?)", order, actor.id, plate, brand, registered, owner, phone, idNumber, item, priceSen(item), at, at),
-      sql("INSERT INTO audit_events(id,order_id,seq,actor_id,action,details,created_at) VALUES(?,?,1,?,'details_saved',?,?)", newId(), order, actor.id, JSON.stringify(AGREED), at)
+      sql("INSERT INTO audit_events(id,order_id,seq,actor_id,action,details,created_at) VALUES(?,?,1,?,'details_saved',?,?)", newId(), order, actor.id, JSON.stringify(agreed), at)
     ]);
     return { id: order };
   } catch (error) {
@@ -180,8 +209,25 @@ export async function saveDraft(db: Db, actor: Actor, id: string | null, input: 
 /** Points the order at a newly stored geran. The Worker deletes the file it replaces. */
 export const setGeran = (db: Db, id: string, actor: Actor, key: string, type: string) => change(db, id, actor, draft => {
   if (actor.role === 'installer' || !EDITABLE.includes(draft.status)) forbid();
-  draft.add('UPDATE orders SET geran_key=?,geran_type=?,geran_deleted_at=NULL WHERE id=?', key, type, id);
+  writeGeran(draft, key, type);
+});
+function writeGeran(draft: Change, key: string, type: string) {
+  Object.assign(draft.snapshot.order, { geran_key: key, geran_type: type });
+  draft.add('UPDATE orders SET geran_key=?,geran_type=?,geran_deleted_at=NULL WHERE id=?', key, type, draft.snapshot.order.id);
   draft.audit('geran_uploaded');
+}
+/** Everything at once from an emailed upload link, which can do nothing else. */
+export const sendPapers = (db: Db, id: string, input: Record<string, unknown>, key: string, type: string) => change(db, id, { id: null, role: 'customer', link: id }, draft => {
+  if (!awaitsPapers(draft.snapshot.order)) throw new OrderError('We already have your VOC (Geran).');
+  writeDetails(draft, input);
+  writeGeran(draft, key, type);
+  draft.transition('admin_review');
+});
+/** Sends the upload link again: staff press a button, or a guest corrects their email. */
+export const remindGeran = (db: Db, id: string, actor: Actor) => change(db, id, actor, draft => {
+  if (!awaitsPapers(draft.snapshot.order)) forbid();
+  draft.notify('geran_needed');
+  draft.audit('geran_link_sent');
 });
 
 export const addNote = (db: Db, id: string, actor: Actor, note: string, visible: boolean) => change(db, id, actor, draft => {
@@ -303,14 +349,14 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
   if (!isFee) { draft.snapshot.payment = { ...payment, status: 'verified' }; invoice(draft); }
   draft.audit('payment_verified', { reference });
   // A payment that lands after a cancellation is recorded, but does not reopen the order.
-  if (draft.status === (isFee ? 'details_needed' : 'payment_pending')) draft.transition('admin_review');
+  if (draft.status === (isFee ? 'details_needed' : 'payment_pending')) draft.transition(!isFee && lacksPapers(draft.snapshot.order) ? 'details_needed' : 'admin_review');
   return { duplicate: false };
 });
 
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
 const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
-const LIST = "o.id,o.status,o.item,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,coalesce(u.guest_email,u.email) AS email,u.guest_email IS NULL AS email_checked,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
+const LIST = "o.id,o.status,o.item,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,coalesce(u.guest_email,u.email) AS email,u.guest_email IS NULL AS email_checked,u.name AS customer_name,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen,(SELECT min(verified_at) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_at,o.status='details_needed' AND (o.geran_key IS NULL OR '' IN (o.vehicle_brand,o.registration_date,o.owner_name,o.owner_id_number)) AS geran_due";
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
 
@@ -375,7 +421,7 @@ export async function orderDetail(db: Db, id: string, staff: boolean, hidden = f
     openSlots(),
     sql(`SELECT id,note,created_at FROM admin_notes WHERE order_id=? ${staff ? '' : 'AND customer_visible=1'} ORDER BY created_at`, id),
     staff ? sql('SELECT id,action,created_at FROM audit_events WHERE order_id=? ORDER BY created_at DESC LIMIT 100', id) : NOTHING,
-    staff ? sql('SELECT id,event,status,attempts,last_error,created_at FROM notification_outbox WHERE order_id=? ORDER BY created_at DESC LIMIT 50', id) : NOTHING
+    staff ? sql('SELECT id,event,status,attempts,last_error,next_attempt_at,created_at FROM notification_outbox WHERE order_id=? ORDER BY next_attempt_at DESC LIMIT 50', id) : NOTHING
   ]);
   if (!orders[0]) return null;
   return { order: { ...present(orders[0]), ...(hidden ? { owner_id_number: '', owner_phone: '', hidden } : {}), payments: payments.map(ringgit), appointments: appointments.map(flag), invoices: invoices.map(ringgit), order_status_events: events }, slots, notes, ...(staff ? { audit, notifications } : {}) };

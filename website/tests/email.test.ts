@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { customerEvents, staffEvents, emailContent, NotificationSendError, sendEmail } from '../lib/providers/email.ts';
 
-const order = { id: '11111111-1111-4111-8111-111111111111', plate: 'JB 2026 J', appointmentAt: '2027-01-05T02:30:00Z', workshop: { name: 'Workshop', address: 'Johor Bahru' }, origin: 'https://eplate.my' };
+const order = { id: '11111111-1111-4111-8111-111111111111', plate: 'JB 2026 J', geranToken: 'code', appointmentAt: '2027-01-05T02:30:00Z', workshop: { name: 'Workshop', address: 'Johor Bahru' }, origin: 'https://eplate.my' };
 const env = { RESEND_API_KEY: 'test', EMAIL_FROM: 'eplate.my <noreply@eplate.my>' };
 const input = { id: 'outbox-id', to: 'customer@example.test', content: emailContent('order_received', order) };
 async function withFetch(fake: typeof fetch, run: () => Promise<void>) {
@@ -12,7 +12,7 @@ async function withFetch(fake: typeof fetch, run: () => Promise<void>) {
 }
 
 test('every event has an email that links to the right page', () => {
-  for (const event of customerEvents) assert.ok(emailContent(event, order).text.includes(`https://eplate.my/order/?order=${order.id}`), event);
+  for (const event of customerEvents) assert.ok(emailContent(event, order).text.includes(event.startsWith('geran_') ? `https://eplate.my/order/geran/?order=${order.id}#code` : `https://eplate.my/order/?order=${order.id}`), event);
   for (const event of staffEvents) assert.ok(emailContent(event, order).text.includes(`https://eplate.my/admin/orders/${order.id}/`), event);
   assert.throws(() => emailContent('other', order), /UNKNOWN_EMAIL_EVENT/);
 });

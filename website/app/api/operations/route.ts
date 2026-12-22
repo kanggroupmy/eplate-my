@@ -1,11 +1,10 @@
 import { cleanEmail, isEmail } from "@/lib/email-address";
 import { canReceiveEmail } from "@/lib/email-domain";
 import { cleanName, saveGuestEmail, saveName } from "@/lib/accounts";
-import { normalizeMalaysianPhone } from "@/lib/format";
-import { requireOperations, authorizeOrder, isStaff, limitDaily, operationFailure, OperationError, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, findForInstaller, hidesPapers, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, requestReplacement, saveDraft, transition } from "@/lib/orders";
+import { requireOperations, authorizeOrder, isStaff, limitDaily, operationFailure, OperationError, orderFields, requireUuid, orderFilters, type OperationsContext } from "@/lib/operations";
+import { addNote, addSlot, awaitsPapers, bookFitting, closeDay, closeSlot, findForInstaller, getOrder, hidesPapers, issueInvoice, listOrders, markFitted, orderDetail, orderForInstaller, remindGeran, requestReplacement, saveDraft, transition } from "@/lib/orders";
 import { ORDER_STATUSES, type CanonicalOrderStatus } from "@/lib/domain";
-import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
+import { sql } from "@/lib/db";
 import { boundedBody } from "@/lib/security";
 import { dispatchSoon } from "@/lib/notifications";
 export const dynamic = "force-dynamic";
@@ -37,12 +36,9 @@ const text = (value: unknown) => typeof value === "string" ? value : "";
 async function act(context: OperationsContext, action: string, id: string | null, data: Record<string, unknown>): Promise<unknown> {
   const { db, actor, user } = context;
   if (action === "draft") {
-    if (!VEHICLE_BRANDS.some(brand => brand === data.vehicle_brand) || data.workshop_key !== FITMENT_KEY)
-      throw new OperationError("Choose the car brand and fitting place.");
-    let phone: string;
-    try { phone = normalizeMalaysianPhone(data.owner_phone); } catch { throw new OperationError("Enter a valid Malaysian mobile number."); }
+    const fields = orderFields(data);
     if (!id) await limitDaily(context, "order", 10, 30);
-    return saveDraft(db, actor, id, { ...data, owner_phone: phone });
+    return saveDraft(db, actor, id, fields);
   }
   if (action === "name") {
     const name = cleanName(data.name);
@@ -57,6 +53,9 @@ async function act(context: OperationsContext, action: string, id: string | null
     await limitDaily(context, "email", 5, 30);
     if (!await canReceiveEmail(email)) throw new OperationError("We can’t send email there. Check the part after @.");
     await saveGuestEmail(db, actor.id!, email);
+    // The upload link went to the old address and no longer works.
+    const [owed] = await db.batch([sql("SELECT id FROM orders WHERE user_id=? AND status='details_needed'", actor.id)]);
+    for (const { id: order } of owed) if (awaitsPapers((await getOrder(db, String(order)))!)) await remindGeran(db, String(order), actor);
     return { email };
   }
   if (action === "close_day") return closeDay(db, actor, text(data.date));
@@ -69,6 +68,10 @@ async function act(context: OperationsContext, action: string, id: string | null
     }
     case "fitted": return markFitted(db, id, actor, data.matched === true, text(data.note));
     case "note": return addNote(db, id, actor, text(data.note), data.customer_visible === true);
+    case "remind": {
+      if (!isStaff(context)) throw new OperationError("Access denied.", 403);
+      return remindGeran(db, id, actor);
+    }
     case "book": return bookFitting(db, id, actor, requireUuid(data.slot_id));
     case "invoice": return issueInvoice(db, id, actor);
     case "replacement": return requestReplacement(db, id, actor, data.item);
@@ -84,7 +87,7 @@ export async function POST(request: Request) {
     if (id) await authorizeOrder(context, id, body.action === "fitted");
     if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) throw new OperationError("Invalid information.");
     const result = await act(context, text(body.action), id, body.data as Record<string, unknown>) ?? null;
-    if (["transition", "fitted", "book"].includes(text(body.action))) dispatchSoon();
+    if (["transition", "fitted", "book", "remind", "email"].includes(text(body.action))) dispatchSoon();
     return json({ result });
   } catch (error) { return operationFailure(error); }
 }

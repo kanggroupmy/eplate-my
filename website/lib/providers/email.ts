@@ -6,25 +6,28 @@ export class NotificationSendError extends Error {
 }
 
 /** Customer updates, in the order they normally happen, plus alerts to the workshop. */
-export const customerEvents = ['order_received', 'details_needed', 'payment_confirmed', 'submitted_for_production', 'plate_arrived', 'appointment_confirmed', 'appointment_changed', 'installation_completed'] as const;
-export const staffEvents = ['staff_order_paid', 'staff_details_updated', 'staff_fitting_booked'] as const;
+export const customerEvents = ['order_received', 'details_needed', 'payment_confirmed', 'geran_needed', 'geran_reminder', 'submitted_for_production', 'plate_arrived', 'appointment_confirmed', 'appointment_changed', 'installation_completed'] as const;
+export const staffEvents = ['staff_order_paid', 'staff_paid_no_geran', 'staff_details_updated', 'staff_fitting_booked'] as const;
 type Env = Record<string, string | undefined>;
-export type EmailOrder = { id: string; plate: string; item?: Item; appointmentAt?: string | null; workshop: { name: string; address: string }; origin: string };
+export type EmailOrder = { id: string; plate: string; item?: Item; geranToken: string; appointmentAt?: string | null; workshop: { name: string; address: string }; origin: string };
 export type EmailContent = { subject: string; text: string; html: string };
 
-const customerCopy = ({ noun, are, have, them, reach }: ReturnType<typeof itemWords>): Record<typeof customerEvents[number], { subject: string; body: string[]; button: string; fitting?: boolean }> => ({
+const customerCopy = ({ noun, are, have, them, reach }: ReturnType<typeof itemWords>): Record<typeof customerEvents[number], { subject: string; body: string[]; button: string; fitting?: boolean; geran?: boolean }> => ({
   order_received: { subject: 'We have your order', body: ['Thanks for your order. We will email you at each step.', 'If you have not paid yet, you can do that on your order page.'], button: 'Open my order' },
   details_needed: { subject: 'Please fix your order details', body: ['Something in your details needs fixing before we can submit your order. Your order page shows what to change.'], button: 'Fix my details' },
   payment_confirmed: { subject: 'Payment received', body: ['We have your payment. Next, we check your details and submit your order.'], button: 'Open my order' },
+  geran_needed: { subject: 'Upload your VOC (Geran) to start your order', body: [`You have paid, thank you. We can only order your ${noun} once we have a photo of your VOC (Geran).`, 'This link works on any phone. You do not need to sign in.'], button: 'Upload my VOC (Geran)', geran: true },
+  geran_reminder: { subject: 'We still need your VOC (Geran)', body: [`You have paid, but we can’t order your ${noun} until you upload a photo of your VOC (Geran). It takes about 2 minutes.`, 'If we do not have it 30 days after you paid, we cancel your order and refund you in full.'], button: 'Upload my VOC (Geran)', geran: true },
   submitted_for_production: { subject: `Your ${noun} ${are} being made`, body: [`Your order has been submitted to JPJePlate. We will email you when your ${noun} ${reach} our workshop.`], button: 'Open my order' },
   plate_arrived: { subject: `Your ${noun} ${are} here. Choose a fitting time`, body: [`Your ${noun} ${have} reached our workshop. Please choose a time to have ${them} fitted.`], button: 'Choose a time' },
   appointment_confirmed: { subject: 'Your fitting is booked', body: ['Your fitting is booked.'], button: 'See or change my booking', fitting: true },
   appointment_changed: { subject: 'Your fitting time has changed', body: ['Your fitting time has been changed.'], button: 'See or change my booking', fitting: true },
   installation_completed: { subject: `Your ${noun} ${are} fitted`, body: [`Your new ${noun} ${are} on. Thank you for choosing us.`, 'If you notice a problem, please contact us.'], button: 'Open my order' }
 });
-const STAFF_COPY: Record<typeof staffEvents[number], { subject: string; body: string[]; fitting?: boolean }> = {
+const STAFF_COPY: Record<typeof staffEvents[number], { subject: string; body: string[]; fitting?: boolean; geran?: boolean }> = {
   staff_order_paid: { subject: 'New paid order', body: ['A customer has ordered and paid. Please check their details and submit the order to JPJePlate.'] },
-  staff_details_updated: { subject: 'Details fixed', body: ['A paid customer has corrected their details. Please check them and submit the order.'] },
+  staff_paid_no_geran: { subject: 'New paid order, waiting for the VOC (Geran)', body: ['A customer has paid and will upload their VOC (Geran) later. There is nothing to do yet. We remind them, and email you when it arrives.'] },
+  staff_details_updated: { subject: 'Ready to check', body: ['A paid customer has sent their VOC (Geran) or corrected their details. Please check them and submit the order.'] },
   staff_fitting_booked: { subject: 'Fitting booked', body: ['A customer has booked or changed their fitting.'], fitting: true }
 };
 
@@ -45,7 +48,7 @@ export function emailContent(event: string, order: EmailOrder): EmailContent {
     if (order.appointmentAt) paragraphs.push(`${fittingTime(order.appointmentAt)} (Malaysia time)`);
     paragraphs.push(`${order.workshop.name}, ${order.workshop.address}`);
   }
-  const link = staff ? `${order.origin}/admin/orders/${order.id}/` : `${order.origin}/order/?order=${order.id}`;
+  const link = staff ? `${order.origin}/admin/orders/${order.id}/` : copy.geran ? `${order.origin}/order/geran/?order=${order.id}#${order.geranToken}` : `${order.origin}/order/?order=${order.id}`;
   if (item !== 'set') paragraphs.push(`Order: ${itemTitle(item)}`);
   const plate = `Plate number: ${order.plate}`;
   const footer = staff ? 'Sent to the workshop by eplate.my.' : `You are getting this because you ordered on eplate.my, an independent service by ${order.workshop.name}`;

@@ -15,7 +15,7 @@ export function PrivacyPage() {
         <li>What you ask us to call you, so we can greet you by name.</li>
         <li>The car owner’s name, mobile number, and IC or company (SSM) number.</li>
         <li>The car’s plate number, brand and registration date.</li>
-        <li>A photo or PDF of the vehicle grant (geran), to check your details before we order.</li>
+        <li>A photo or PDF of the VOC (Geran), to check your details before we order.</li>
         <li>Your order, payment status, invoice and fitting times. You enter your bank details with the payment provider, not with us.</li>
         <li>A record of changes to your order, and coded sign-in records that help us stop misuse.</li>
       </ul>
@@ -28,7 +28,7 @@ export function PrivacyPage() {
       <p>We need these details to take an online order. Without them, we can’t submit it.</p>
       <h2>Who receives it</h2>
       <ul>
-        <li>Our staff and installers, for the work they do on your order. Installers do not see your IC or SSM number or your geran.</li>
+        <li>Our staff and installers, for the work they do on your order. Installers do not see your IC or SSM number or your VOC (Geran).</li>
         <li>The JPJePlate system, which checks your details with JPJ and makes your plates. We also upload proof of fitting there.</li>
         <li>ToyyibPay, to take your payment.</li>
         <li>Companies that run our website, database and email: Vercel, Cloudflare and Resend. They may handle your data outside Malaysia.</li>
@@ -37,11 +37,11 @@ export function PrivacyPage() {
       <h2>How long we keep it</h2>
       <ul>
         <li>IC and SSM numbers: <Fact value={facts.idRetention} need="how long after fitting these are deleted" /></li>
-        <li>Geran photos: <Fact value={facts.geranRetention} need="how long after fitting these are deleted" /></li>
+        <li>VOC (Geran) photos: <Fact value={facts.geranRetention} need="how long after fitting these are deleted" /></li>
         <li>Orders, invoices and payment records: <Fact value={facts.recordRetention} need="how long these are kept" /></li>
       </ul>
       <h2>How we protect it</h2>
-      <p>We do not ask for a copy of your IC. Only you and authorised staff can see your order details and geran, after signing in.</p>
+      <p>We do not ask for a copy of your IC. Only you and authorised staff can see your order details and VOC (Geran), after signing in.</p>
       <h2>Cookies</h2>
       <p>We use one cookie to keep you signed in. We do not use advertising cookies.</p>
       <h2>Your choices</h2>

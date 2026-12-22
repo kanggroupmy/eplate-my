@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { malaysiaDate } from "@/lib/fitting";
 import { shortWhen, timeOf, type Slot } from "./client";
+import { Go } from "./OrderShell";
 
 /** Groups times by their Malaysian day, as [2026-12-31, times]. */
 export function byDay<T>(items: T[], time: (item: T) => string): [string, T[]][] {
@@ -24,6 +25,6 @@ export function FittingPicker({ slots, busy, verb, book }: { slots: Slot[]; busy
   return <form className="when" onSubmit={(event) => { event.preventDefault(); if (slot) book(slot); }}>
     <fieldset><legend>Day</legend><div className="days">{days.map(([value]) => <label key={value}><input type="radio" name="day" value={value} checked={value === day} onChange={() => { setDay(value); setId(""); }} /><span><small>{part(value, { weekday: "short" })}</small><b>{part(value, { day: "numeric" })}</b><small>{part(value, { month: "short" })}</small></span></label>)}</div></fieldset>
     <fieldset><legend>Time on {part(day, { weekday: "long", day: "numeric", month: "long" })}</legend><div className="times">{times.map((item) => <label key={item.id}><input type="radio" name="slot_id" value={item.id} checked={item.id === id} onChange={() => setId(item.id)} /><span>{timeOf(item.starts_at)}</span></label>)}</div></fieldset>
-    <button className="btn" disabled={busy || !slot}>{slot ? `${verb} ${shortWhen(slot.starts_at)}` : "Choose a time"}</button>
+    <Go busy={busy} disabled={!slot}>{slot ? `${verb} ${shortWhen(slot.starts_at)}` : "Choose a time"}</Go>
   </form>;
 }

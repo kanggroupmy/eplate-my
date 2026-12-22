@@ -28,7 +28,9 @@ export const itemWords = (item: Item) => {
 };
 export const CURRENCY = 'MYR';
 export const TIME_ZONE = 'Asia/Kuala_Lumpur';
-export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Not finished',payment_pending:'Waiting for payment',admin_review:'Paid, being checked',details_needed:'Details need fixing',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'Plates being made',arrived_workshop:'Ready to book fitting',appointment_scheduled:'Fitting booked',installed:'Fitted',cancelled:'Cancelled'};
+export const STATUS_LABELS: Record<CanonicalOrderStatus,string> = {draft:'Not finished',payment_pending:'Waiting for payment',admin_review:'Paid, being checked',details_needed:'Details needed',submitted_to_jpjeplate:'Submitted to JPJePlate',in_production:'Plates being made',arrived_workshop:'Ready to book fitting',appointment_scheduled:'Fitting booked',installed:'Fitted',cancelled:'Cancelled'};
+/** Says so when a paid customer still owes us their geran. */
+export const statusLabel = (order: { status: CanonicalOrderStatus; geran_due?: unknown }) => order.geran_due ? 'Paid, VOC (Geran) needed' : STATUS_LABELS[order.status];
 export const TRANSITIONS: Record<CanonicalOrderStatus, readonly CanonicalOrderStatus[]> = {draft:['payment_pending','cancelled'],payment_pending:['admin_review','cancelled'],admin_review:['submitted_to_jpjeplate','details_needed','cancelled'],details_needed:['admin_review','cancelled'],submitted_to_jpjeplate:['in_production','arrived_workshop','details_needed'],in_production:['arrived_workshop'],arrived_workshop:['appointment_scheduled'],appointment_scheduled:['installed'],installed:[],cancelled:[]};
 /** Steps a customer or installer can take. Staff can take any step in TRANSITIONS. Only ToyyibPay can mark an order paid. */
 const ALLOWED: Partial<Record<AppRole, Partial<Record<CanonicalOrderStatus, readonly CanonicalOrderStatus[]>>>> = {

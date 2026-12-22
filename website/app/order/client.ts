@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TIME_ZONE, type AppRole, type CanonicalOrderStatus, type Item } from "@/lib/domain";
 
 /* Shared by the customer's order pages and the staff pages. */
 export type Slot = { id: string; starts_at: string };
 export type Order = {
   id: string; status: CanonicalOrderStatus; item: Item; package_price: number; vehicle_registration: string; vehicle_brand: string; owner_name: string; created_at: string; updated_at?: string; fitting_at?: string | null;
-  owner_phone: string; email?: string; email_checked?: number; hidden?: boolean; customer_name?: string | null; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null;
+  owner_phone: string; email?: string; email_checked?: number; hidden?: boolean; customer_name?: string | null; registration_date?: string; owner_id_number?: string; geran_type?: string | null; geran_deleted_at?: string | null; recheck_fee_sen?: number | null; geran_due?: number; paid_at?: string | null;
   payments?: { id: string; kind: string; amount: number; status: string }[];
   invoices?: { id: string; invoice_number: string }[];
   appointments?: { id: string; scheduled_at: string; active: boolean }[];
@@ -15,7 +15,7 @@ export type Detail = {
   role: AppRole; order: Order; slots?: Slot[];
   notes?: { id: string; note: string; created_at: string }[];
   audit?: { id: string; action: string; created_at: string }[];
-  notifications?: { id: string; event: string; status: string; attempts: number; last_error?: string }[];
+  notifications?: { id: string; event: string; status: string; attempts: number; last_error?: string; next_attempt_at: string }[];
 };
 export type List = { role: AppRole; name?: string | null; email?: string; guest?: boolean; orders: Order[]; count: number; counts?: Record<string, number>; slots?: Slot[]; open?: Order[]; fittings?: Order[]; month?: { orders: number; amount: number } };
 
@@ -48,8 +48,10 @@ export function client(view: "customer" | "staff") {
 }
 
 /** Runs one action at a time and keeps what to tell the person about it. */
-export function useTask(reload: () => Promise<void>) {
-  const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [failed, setFailed] = useState(false), [signedOut, setSignedOut] = useState(false);
+export function useTask(reload: () => Promise<void>, out = false) {
+  const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [failed, setFailed] = useState(false), [signedOut, setSignedOut] = useState(out);
+  /* A moving line at the top of every page while we wait for the server. */
+  useEffect(() => { document.documentElement.classList.toggle("working", busy); return () => document.documentElement.classList.remove("working"); }, [busy]);
   const fail = (error: unknown) => {
     if (error instanceof SignedOut) return setSignedOut(true);
     setFailed(true); setMessage(error instanceof Error ? error.message : "Please try again.");

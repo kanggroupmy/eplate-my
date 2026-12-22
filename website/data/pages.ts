@@ -29,7 +29,7 @@ export const landingPages: LandingPage[] = [
     description: `Order a JPJePlate for your electric car in Johor Bahru. ${price} installed at One Auto Motoring in Permas Jaya.`,
     h1: "JPJePlate for Johor Bahru drivers",
     intro: "Live or work in the city? Order on your phone, then come to Permas Jaya when your plates arrive.",
-    points: [{ title: "Order from anywhere in JB", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
+    points: [{ title: "Order from anywhere in JB", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [
       { title: "One visit, not three", body: "You don’t need to come in to order or to drop off documents. The plates are delivered to our workshop, so the only trip you make is for fitting." },
       { title: "Who can order", body: "JPJePlate is for battery-electric and hydrogen cars today. Petrol, diesel and hybrid cars can’t use it yet. We check your car before we accept an order." }
@@ -42,8 +42,8 @@ export const landingPages: LandingPage[] = [
     description: `JPJePlate for Skudai EV drivers. Order first, then make one trip to our Permas Jaya workshop. ${price} installed.`,
     h1: "JPJePlate for Skudai drivers",
     intro: "Skudai drivers order online first, so the drive across to Permas Jaya is only needed once.",
-    points: [{ title: "Order from Skudai", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
-    sections: [{ title: "Before you drive over", body: "Wait for our message that your plates are in, and agree a time with us first. Saturday hours are shorter, so a weekday gives you more choice.", bullets: ["Bring the car the plates were ordered for.", "Keep your vehicle grant with you.", `Check our hours: ${site.workshop.hours}.`] }],
+    points: [{ title: "Order from Skudai", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
+    sections: [{ title: "Before you drive over", body: "Wait for our message that your plates are in, and agree a time with us first. Saturday hours are shorter, so a weekday gives you more choice.", bullets: ["Bring the car the plates were ordered for.", "Keep your VOC (Geran) with you.", `Check our hours: ${site.workshop.hours}.`] }],
     guides: areaGuides
   },
   {
@@ -52,7 +52,7 @@ export const landingPages: LandingPage[] = [
     description: `JPJePlate for Tebrau EV drivers. ${price} covers both plates, order handling and fitting in nearby Permas Jaya.`,
     h1: "JPJePlate for Tebrau drivers",
     intro: "From Tebrau, order online and choose a weekday or Saturday morning for fitting in Permas Jaya.",
-    points: [{ title: "Order from Tebrau", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
+    points: [{ title: "Order from Tebrau", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [{ title: `What your ${price} covers`, body: "The price is for one car, from order to fitting.", bullets: ["Front and rear plates, RFID sticker and security screws.", "A check of your car details and documents.", "Delivery to our workshop.", "Fitting and an invoice."] }],
     guides: ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-delivery-installation-timeline"]
   },
@@ -62,7 +62,7 @@ export const landingPages: LandingPage[] = [
     description: `JPJePlate for Pasir Gudang EV drivers. Order online and plan one stop in Permas Jaya for fitting. ${price} installed.`,
     h1: "JPJePlate for Pasir Gudang drivers",
     intro: "Working in Pasir Gudang? Order online and plan one stop at Permas Jaya for fitting.",
-    points: [{ title: "Order from Pasir Gudang", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
+    points: [{ title: "Order from Pasir Gudang", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [{ title: "Company cars", body: "Each car needs its own plates and its own order. If you look after several electric cars, email us the list and we will tell you what we need for each one." }],
     guides: areaGuides
   },
@@ -72,7 +72,7 @@ export const landingPages: LandingPage[] = [
     description: `JPJePlate for Iskandar Puteri EV drivers. Sort the order from home, then one trip to Permas Jaya. ${price} installed.`,
     h1: "JPJePlate for Iskandar Puteri drivers",
     intro: "Iskandar Puteri drivers can finish the paperwork at home and make one trip for fitting.",
-    points: [{ title: "Order from Iskandar Puteri", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
+    points: [{ title: "Order from Iskandar Puteri", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [{ title: "Your car doesn’t wait here", body: "We only need the car once the plates have arrived. Until then, keep driving with your current plates." }],
     guides: areaGuides
   },
@@ -86,7 +86,7 @@ export const landingPages: LandingPage[] = [
     sections: [
       { title: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
       { title: "What to ask before you pay anyone", body: "A lower price may leave something out. Ask these first:", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Have you checked that my car is eligible?"] },
-      { title: "When you pay", body: "When you order, by online banking or DuitNow QR on this website. We then check your details against your geran before we submit your order." }
+      { title: "When you pay", body: "When you order, by online banking or DuitNow QR on this website. We then check your details against your VOC (Geran) before we submit your order." }
     ],
     guides: ["eplate-price-malaysia-rm150", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
   },
@@ -129,7 +129,7 @@ export const landingPages: LandingPage[] = [
     description: "Find JPJePlate ordering and fitting near you in Johor. We serve Johor Bahru, Skudai, Tebrau, Pasir Gudang and Iskandar Puteri.",
     h1: "JPJePlate near you in Johor",
     intro: "Order from anywhere in Johor. Fitting is at one workshop, in Permas Jaya.",
-    points: [{ title: "Order from where you are", body: "Fill in your car details, upload your geran and pay online." }, waiting, fitting],
+    points: [{ title: "Order from where you are", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [{ title: "Coming from further away?", body: "You only need to visit once. Tell us how far you are travelling and we will agree a time before you set off." }],
     guides: areaGuides
   }

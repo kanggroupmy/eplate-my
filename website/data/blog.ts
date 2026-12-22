@@ -129,8 +129,8 @@ export const blogPosts: BlogPost[] = [
     dateModified: "2026-12-22",
     sections: [
       { heading: "One visit only", body: "You don’t need to come in to order. Your plates are delivered to our workshop, and we contact you when they arrive." },
-      { heading: "How to order", body: "Enter your email, upload your vehicle grant, fill in your car details and pay online. We check everything against your grant before we submit your order." },
-      { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your vehicle grant (geran or VOC).", "The owner’s IC or company (SSM) number."] },
+      { heading: "How to order", body: "Enter your email, upload your VOC (Geran), fill in your car details and pay online. If it is not with you, pay first and upload it later. We check everything against it before we submit your order." },
+      { heading: "What to have ready", body: "Keep these beside you when you order:", bullets: ["Your plate number.", "A clear photo or PDF of your VOC (Geran).", "The owner’s IC or company (SSM) number."] },
       { heading: "Where to go", body: "One Auto Motoring Sdn. Bhd., 34 Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru. We open Monday to Friday 9am to 6pm and Saturday 9am to 1pm." }
     ]
   },
@@ -144,7 +144,7 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-05-03",
     dateModified: "2026-12-22",
     sections: [
-      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your vehicle grant.", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
+      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your VOC (Geran).", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
       { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
       { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
       { heading: "When you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We submit your order within 1 working day of having your payment and correct details." }
@@ -157,13 +157,13 @@ export const blogPosts: BlogPost[] = [
     title: "Documents needed to order a JPJePlate",
     description: "The documents and car details you need to order a JPJePlate in Malaysia, why each one is needed and how to take a clear photo.",
     summary: "One document and one number to have ready before you start.",
-    answer: "Have a clear photo or PDF of your vehicle grant ready, plus the owner’s IC or company (SSM) number. With us, you don’t need to send a copy of your MyKad.",
+    answer: "Have a clear photo or PDF of your VOC (Geran) ready, plus the owner’s IC or company (SSM) number. With us, you don’t need to send a copy of your MyKad.",
     datePublished: "2026-05-03",
     dateModified: "2026-12-22",
     sections: [
-      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["Vehicle grant (geran or VOC): confirms the plate number, owner and car.", "IC or SSM number: JPJePlate checks it against the registered owner."] },
+      { heading: "Why each one is needed", body: "Every detail ties the plates to the right car and owner.", bullets: ["VOC (Geran): confirms the plate number, owner and car.", "IC or SSM number: JPJePlate checks it against the registered owner."] },
       { heading: "Taking a clear photo", body: "Lay the document flat in good light. Avoid glare and check that every word is readable. Blurry photos are a common cause of delay." },
-      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, you upload your grant in the order form after signing in. Only you and our authorised staff can open it, and we never ask for a copy of your MyKad." },
+      { heading: "Sharing your documents safely", body: "Only send your MyKad and grant to an installer you have chosen, and only when they ask for them to place your order. With us, you upload your VOC (Geran) in the order form, or through a link we email you. Only you and our authorised staff can open it, and we never ask for a copy of your MyKad." },
       { heading: "Keep records", body: "Keep your invoice and our emails in one place. They help if you ever need a replacement." }
     ]
   },
