@@ -23,7 +23,7 @@ const steps = [
   ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
 ];
-const featured = ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-ice-hybrid-malaysia-rollout"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
+const featured = ["ev-number-plate-malaysia", "eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
 
 export default function HomePage() {
   return (
@@ -55,6 +55,7 @@ export default function HomePage() {
       <section className="band shop" id="workshop"><div className="in"><div className="card">
         <div><h2>Eplate fitting in Johor Bahru</h2>
           <address>{site.workshop.name}<br />34 Jalan Permas 9/7, Permas Jaya<br />81750 Johor Bahru, Johor</address>
+          <p className="listed"><a target="_blank" rel="noopener" href={site.workshop.jpjListUrl}>On JPJ’s list of JPJePlate authorised installers</a></p>
           <div className="row"><a className="btn wh" target="_blank" rel="noopener" href={site.workshop.mapUrl}>Open in Google Maps</a></div></div>
         <table className="hrs"><caption>Opening hours</caption><tbody>
           <tr><th scope="row">Monday to Friday</th><td>9am – 6pm</td></tr><tr><th scope="row">Saturday</th><td>9am – 1pm</td></tr><tr><th scope="row">Sunday</th><td>Closed</td></tr>

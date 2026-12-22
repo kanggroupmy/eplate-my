@@ -1141,6 +1141,10 @@ html.pause.barred {
   margin: 26px 0;
   color: #c3cace;
 }
+.shop .listed {
+  margin: 0 0 26px;
+  font-size: 17px;
+}
 .hrs {
   width: 100%;
   border-collapse: collapse;
@@ -1855,25 +1859,26 @@ input[type="radio"] {
   font: 400 21px/1.45 var(--disp);
   letter-spacing: -0.015em;
 }
-.art nav {
+.art > nav {
   position: sticky;
   top: 100px;
 }
-.art nav b {
+.art > nav b {
   font: 500 16px var(--disp);
 }
-.art nav a {
+.art > nav a {
   display: block;
   padding: 8px 0;
   text-decoration: none;
   color: var(--mute);
   font-size: 16px;
 }
-.art nav a:hover {
+.art > nav a:hover {
   color: var(--ink);
   text-decoration: underline;
 }
-.art table {
+.art table,
+.block table {
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
@@ -1883,16 +1888,20 @@ input[type="radio"] {
   padding: 8px 22px;
 }
 .art th,
-.art td {
+.art td,
+.block th,
+.block td {
   text-align: left;
   padding: 14px 10px 14px 0;
   border-bottom: 1px solid #dde1e3;
   vertical-align: top;
 }
-.art th {
+.art th,
+.block th {
   font: 500 16px var(--disp);
 }
-.art tr:last-child td {
+.art tr:last-child td,
+.block tr:last-child td {
   border: 0;
 }
 .duo {
@@ -1906,7 +1915,7 @@ input[type="radio"] {
   .duo {
     grid-template-columns: minmax(0, 1fr);
   }
-  .art nav {
+  .art > nav {
     display: none;
   }
 }
@@ -1973,6 +1982,23 @@ input[type="radio"] {
 }
 .links a:hover {
   background: #dcdfe2;
+}
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+.langs > * {
+  padding: 6px 0;
+}
+.langs span {
+  color: var(--mute);
+}
+/* Tight spacing suits Latin letters, not Chinese characters. */
+:lang(zh) :is(h1, h2, h3, .ans p) {
+  letter-spacing: 0;
 }
 .breadcrumbs {
   font-size: 14px;

@@ -10,6 +10,8 @@ export const site = {
     label: "eplate.my at One Auto Motoring Sdn. Bhd.",
     address: "34, Jalan Permas 9/7, Permas Jaya, 81750 Johor Bahru, Johor",
     mapUrl: "https://maps.app.goo.gl/BHhva4J4mbhUKzDeA",
+    /* JPJ lists One Auto Motoring Sdn Bhd, Permas Jaya here (search "One Auto"). Checked 22 December 2026. */
+    jpjListUrl: "https://jpjeplate.jpj.gov.my/authorized-installers/",
     hours: "Mon-Fri 9am-6pm, Sat 9am-1pm, closed Sunday"
   },
   pricing: {

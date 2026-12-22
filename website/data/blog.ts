@@ -1,3 +1,4 @@
+import type { SectionTable } from "@/components/ArticleSection";
 import { ITEMS } from "@/lib/domain";
 import { priceQuestion } from "./faq";
 import { site } from "./site";
@@ -15,16 +16,55 @@ export type BlogPost = {
   answer: string;
   datePublished: string;
   dateModified: string;
-  sections: Array<{ heading?: string; body: string; bullets?: string[] }>;
+  sections: Array<{ heading?: string; body: string; bullets?: string[]; table?: SectionTable; link?: { href: string; label: string } }>;
+  /** Shows the sample plate under the short answer. */
+  plate?: boolean;
   citation?: string;
   citationLabel?: string;
   secondaryCitation?: string;
   secondaryCitationLabel?: string;
+  moreSources?: Array<{ url: string; label: string }>;
   image?: { src: string; alt: string; caption: string; width: number; height: number };
   faqs?: Array<{ question: string; answer: string }>;
 };
 
 export const blogPosts: BlogPost[] = [
+  {
+    slug: "ev-number-plate-malaysia",
+    category: "Rules",
+    title: "EV number plate in Malaysia: rules, price and how to get one",
+    description: `EV number plate rules in Malaysia: which cars need the white JPJePlate, the RM${site.pricing.officialPlatePrice} official price, EV series numbers and how to get one fitted.`,
+    summary: "Who needs one, what it costs and what “EV” numbers are.",
+    answer: `Malaysia’s EV number plate is called JPJePlate. Battery-electric and hydrogen cars registered from 9 September 2024 must have it, and older ones can switch if the owner wants to. The official plate set is RM${site.pricing.officialPlatePrice}, and an authorised installer has to fit it.`,
+    datePublished: "2026-12-23",
+    dateModified: "2026-12-23",
+    plate: true,
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
+    secondaryCitation: "https://soyacincau.com/2024/09/09/jpj-malaysia-ev-series-number-plate-jpjebid-2024/",
+    secondaryCitationLabel: "SoyaCincau on the EV number series",
+    moreSources: [
+      { url: "https://paultan.org/2024/10/04/remainder-of-ev-special-number-plates-now-available-from-rm310-each-at-jpj-putrajaya-and-state-hqs/", label: "Paul Tan on EV number prices" },
+      { url: "https://paultan.org/2026/12/10/new-licence-plate-design-for-evs-phevs-in-singapore-from-march-1-2027-also-mandatory-for-existing-owners/", label: "Paul Tan on Singapore’s EV plates" }
+    ],
+    sections: [
+      { heading: "Which cars need an EV number plate?", body: "The rule depends on what powers your car and when it was registered.", bullets: ["Battery-electric or hydrogen car, registered on or after 9 September 2024: JPJePlate is compulsory.", "Battery-electric or hydrogen car, registered before that date: optional until further notice.", "Petrol, diesel, hybrid and plug-in hybrid cars: not available yet.", "Electric motorcycles: not included in this first phase."], link: { href: "/blog/jpjeplate-ice-hybrid-malaysia-rollout/", label: "What JPJ has said about petrol and hybrid cars" } },
+      { heading: "What does an EV plate look like?", body: "It is a white aluminium plate with raised black characters and a green strip on the left. The green strip shows that the car is a zero-emission vehicle. The plate also has:", bullets: ["The Malaysian flag and the letters MAL.", "An RFID chip inside the plate.", "A QR code and a laser-engraved serial number.", "A reflective surface that is easier to see at night.", "Security screws, so it is harder to steal."], link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "What each JPJePlate feature is for" } },
+      { heading: "How much is an EV number plate?", body: `The official price is RM${site.pricing.officialPlatePrice} for a set: front plate, rear plate, RFID windscreen sticker and screws. Installers charge for fitting on top of that, so ask for the full price before you agree. With eplate.my the total is ${price} per car, including handling your order and fitting in Johor Bahru.`, link: { href: "/jpjeplate-price-malaysia/", label: `What our ${price} covers` } },
+      { heading: "Is an “EV” number the same as an EV plate?", body: "No. People use “EV number” for two different things.", bullets: ["The EV plate (JPJePlate) is the white plate itself. It shows whatever registration number your car already has.", "The EV number series, EV 1 to EV 9999, is a special set of registration numbers for electric cars. JPJ opened it for bidding in September 2024."] },
+      { heading: "Do you need an EV series number?", body: "No, it is optional. Your electric car can keep its normal number, such as a Johor J number, and still use the white plate. In 2024, EV numbers started from RM300 at the JPJeBid auction, and leftover numbers were later sold at JPJ offices from RM310. Check with JPJ or JPJeBid for what is available today. We supply and fit the plates, but we don’t sell registration numbers." },
+      { heading: "How do you get an EV plate?", body: "You can’t buy one directly from JPJ. An authorised installer orders it for you and fits it. For a new car, ask your dealer first, because the plates are normally fitted before you collect it. For a car already on the road:", bullets: ["Choose an authorised installer from JPJ’s list.", "Send your VOC (Geran) so your car can be checked.", "Pay, then wait for the plates to be made and delivered.", "Bring the car in. The old plates come off and the new ones go on."], link: { href: "/blog/documents-needed-for-jpjeplate/", label: "What to prepare before you order" } },
+      { heading: "Getting an EV plate in Johor Bahru", body: `We are One Auto Motoring in Permas Jaya, and we are on JPJ’s list of JPJePlate authorised installers. You order and pay online, and plates usually reach our workshop 3 to 7 working days after we submit your order. Then you choose a time and make one trip for fitting.`, link: { href: site.workshop.jpjListUrl, label: "See JPJ’s list of authorised installers" } },
+      { heading: "If a plate is lost or damaged", body: "You don’t always need a whole new set. A front plate, rear plate or RFID sticker can be replaced on its own. JPJ asks for a police report if a plate is lost or stolen, and a photo if it is damaged.", link: { href: "/blog/lost-damaged-jpjeplate-replacement/", label: "Replacement steps and prices" } },
+      { heading: "Are Singapore’s EV plates the same?", body: "No. Singapore is bringing in its own plate, with white characters on dark blue, for electric cars and plug-in hybrids registered from 1 March 2027. Owners of existing cars there have until 29 February 2028. It is a separate rule for Singapore-registered cars, and we don’t supply those plates." }
+    ],
+    faqs: [
+      { question: "Is the EV plate compulsory in Malaysia?", answer: "Yes for battery-electric and hydrogen cars registered on or after 9 September 2024. For those registered earlier, it is optional until further notice." },
+      { question: "Can I keep my current registration number?", answer: "Yes. The new plates are made with the number your car already has." },
+      { question: "Can a hybrid car use an EV number plate?", answer: "No. Hybrids and plug-in hybrids can’t use JPJePlate yet." },
+      { question: "Can I fit an EV plate myself?", answer: "No. JPJePlate has to be ordered and fitted by an authorised installer." }
+    ]
+  },
   {
     slug: "jpjeplate-ice-hybrid-malaysia-rollout",
     category: "News",
@@ -144,7 +184,7 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-05-03",
     dateModified: "2026-12-22",
     sections: [
-      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your VOC (Geran).", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."] },
+      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your VOC (Geran).", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."], link: { href: "/jpjeplate-price-malaysia/", label: "Price breakdown and replacement prices" } },
       { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
       { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
       { heading: "When you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We submit your order within 1 working day of having your payment and correct details." }
@@ -170,16 +210,29 @@ export const blogPosts: BlogPost[] = [
   {
     slug: "what-is-jpjeplate",
     category: "Basics",
-    title: "What is JPJePlate?",
-    description: "What JPJePlate is, why Malaysia introduced electronic number plates and which cars can use one today.",
+    title: "What is JPJePlate? Malaysia’s electronic number plate",
+    description: "JPJePlate is JPJ’s standard number plate for electric cars. See what the parts are for, its size and warranty, and which cars must have it.",
     summary: "Malaysia’s standard electronic number plate, in plain words.",
-    answer: "JPJePlate is Malaysia’s standard number plate with a built-in RFID chip. It is for battery-electric and hydrogen cars today.",
+    answer: "JPJePlate is JPJ’s standard number plate, with an RFID chip built in. Today it is only for battery-electric and hydrogen cars. Many people call it an eplate, a JPJ plate or an EV plate.",
     datePublished: "2026-05-03",
-    dateModified: "2026-12-16",
+    dateModified: "2026-12-23",
+    plate: true,
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
     sections: [
-      { heading: "Why it exists", body: "Ordinary plates vary in font, spacing and size. One standard design is easier to read and harder to copy." },
-      { heading: "What is different", body: "Compared with the acrylic plates most cars use:", bullets: ["One fixed format for every plate.", "Embossed characters instead of stuck-on letters.", "Security features that make copying harder.", "An RFID chip for future road systems.", "Fitting by an installer, with one-way screws."] },
-      { heading: "Which cars can use it", body: "Battery-electric and hydrogen cars. Petrol, diesel and hybrid cars, including plug-in hybrids, can’t use it yet." }
+      { heading: "Which cars use JPJePlate?", body: "It depends on what powers your car and when it was registered.", table: { head: ["Your car", "JPJePlate"], rows: [["Battery-electric or hydrogen, registered on or after 9 September 2024", "Compulsory"], ["Battery-electric or hydrogen, registered before that date", "Optional until further notice"], ["Petrol, diesel, hybrid and plug-in hybrid", "Not available yet"], ["Electric motorcycles", "Not included yet"]] } },
+      { heading: "How is it different from an ordinary plate?", body: "Ordinary plates come from many shops, so the lettering and spacing can vary. JPJePlate has one fixed format, which is easier to read and harder to copy.", table: { head: ["Ordinary plate", "JPJePlate"], rows: [["Black, with white characters", "White, with raised black characters and a green strip"], ["Made by many plate shops", "Ordered and fitted by an authorised installer"], ["No electronic chip", "RFID chip built in"], ["No standard security features", "QR code, hologram strip and laser-engraved serial number"]] } },
+      { heading: "What are the RFID chip and QR code for?", body: "They help show that a plate is genuine. The RFID chip lets the car be identified electronically, and the serial number and QR code tie each plate to its record. A set also comes with an RFID sticker for your windscreen.", link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "Every JPJePlate feature explained" } },
+      { heading: "Is it the same as the Touch ’n Go RFID sticker?", body: "No. The sticker in a JPJePlate set is for identifying your car. A Touch ’n Go RFID tag is a separate product for paying tolls, so keep it if you use one." },
+      { heading: "What size is it?", body: "About 52 cm by 11 cm, for both the front and the rear. There is no square version. Long registration numbers use smaller lettering on the same size of plate." },
+      { heading: "Will my registration number change?", body: "No. Your new plates carry the number your car already has. An “EV” series number is a separate thing that you can choose to buy, and you don’t need one.", link: { href: "/blog/ev-number-plate-malaysia/", label: "EV plates and EV numbers explained" } },
+      { heading: "How long is the warranty?", body: "JPJePlate gives these official warranty periods:", table: { head: ["Problem", "Warranty"], rows: [["Rust", "10 years"], ["Loss of RFID data", "10 years"], ["RFID stops working", "7 years"], ["Peeling or fading", "5 years"]] } },
+      { heading: "How do you get one?", body: `You can’t buy it directly from JPJ. An authorised installer orders the plates and fits them. The official set is RM${site.pricing.officialPlatePrice}, and installers charge for their service on top. With eplate.my the total is ${price}, fitted in Permas Jaya, Johor Bahru.`, link: { href: "/jpjeplate-price-malaysia/", label: "See the full price breakdown" } }
+    ],
+    faqs: [
+      { question: "Is an eplate the same as JPJePlate?", answer: "Yes. JPJePlate is the official name. Eplate, JPJ plate and EV plate are everyday names for it." },
+      { question: "Can a petrol or hybrid car get JPJePlate?", answer: "Not yet. JPJ is looking at plates for more vehicle types, but it has not announced a start date." },
+      { question: "Can I fit JPJePlate myself?", answer: "No. An authorised installer has to order and fit it." }
     ]
   },
   {

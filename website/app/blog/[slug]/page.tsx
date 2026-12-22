@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { SectionBody } from "@/components/ArticleSection";
 import { GuideCards, OrderButtons } from "@/components/Guides";
 import { JsonLd } from "@/components/JsonLd";
+import { Languages } from "@/components/Languages";
+import { Plate } from "@/components/plate/Plate";
 import { blogPosts, getBlogPost } from "@/data/blog";
+import { topicOf } from "@/data/translations";
 import { faqSchema, pageMetadata, searchOrigin, socialImage } from "@/lib/seo";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 
@@ -50,6 +54,7 @@ export default async function BlogPostPage({ params }: Props) {
 
   const others = blogPosts.filter((item) => item.slug !== post.slug);
   const next = [...others.filter((item) => item.category === post.category), ...others.filter((item) => item.category !== post.category)].slice(0, 2);
+  const topic = topicOf(`/blog/${post.slug}/`);
   const anchor = (index: number) => `part-${index + 1}`;
 
   return (
@@ -59,20 +64,21 @@ export default async function BlogPostPage({ params }: Props) {
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Guides", path: "/blog/" }, { name: post.title, path: `/blog/${post.slug}/` }]} />
       <div className="art">
         <article>
+          {topic ? <Languages topic={topic} current="en" /> : null}
           <h1>{post.title}</h1>
           <p className="mute" style={{ marginTop: 14 }}><time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time></p>
           <div className="ans"><p><b>Short answer:</b> {post.answer}</p></div>
           {post.image ? <figure><Image src={post.image.src} alt={post.image.alt} width={post.image.width} height={post.image.height} sizes="(max-width: 860px) 100vw, 840px" /><figcaption>{post.image.caption}</figcaption></figure> : null}
+          {post.plate ? <figure><Plate /><figcaption>Illustration only. Final plate follows JPJ’s format.</figcaption></figure> : null}
           {post.sections.map((section, index) => (
             <section key={section.heading || "intro"}>
               {section.heading ? <h2 id={anchor(index)}>{section.heading}</h2> : null}
-              <p>{section.body}</p>
-              {section.bullets ? <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul> : null}
+              <SectionBody section={section} />
             </section>
           ))}
           {post.faqs ? <section><h2>Common questions</h2><div className="faqlist">{post.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section> : null}
           <h2>Source</h2>
-          <p>{post.citation ? <><a href={post.citation} target="_blank" rel="noopener noreferrer">{post.citationLabel || "Background reading on RFID and TID"}</a>{post.secondaryCitation ? <>, <a href={post.secondaryCitation} target="_blank" rel="noopener noreferrer">{post.secondaryCitationLabel || post.secondaryCitation}</a></> : null}, <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">official JPJePlate website</a></> : <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">Official JPJePlate website</a>}</p>
+          <p>{post.citation ? <><a href={post.citation} target="_blank" rel="noopener noreferrer">{post.citationLabel || "Background reading on RFID and TID"}</a>{post.secondaryCitation ? <>, <a href={post.secondaryCitation} target="_blank" rel="noopener noreferrer">{post.secondaryCitationLabel || post.secondaryCitation}</a></> : null}{post.moreSources?.map((source) => <span key={source.url}>, <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></span>)}, <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">official JPJePlate website</a></> : <a href="https://jpjeplate.jpj.gov.my" target="_blank" rel="noopener">Official JPJePlate website</a>}</p>
           <OrderButtons />
           <h2>Read next</h2>
           <GuideCards posts={next} />
