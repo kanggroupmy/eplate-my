@@ -128,7 +128,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
     {confirming ? <p className="stop">ToyyibPay says you have paid. This page updates by itself, usually within a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
     <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", readableId(order.owner_id_number)], ["To pay", `RM${order.package_price}`]]} />
     {confirming ? null : <>
-      <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}.</p>
+      <p>You pay on ToyyibPay’s secure page, by online banking{duitnowQr ? " or DuitNow QR" : ""}. If it is down for maintenance, your order stays saved. Come back here and pay later.</p>
       <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} onClick={() => void run(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
       {cancel(order.id)}
     </>}
