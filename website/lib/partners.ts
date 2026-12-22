@@ -5,7 +5,7 @@ import { normalizeMalaysianPhone } from './format.ts';
 /* Applications from workshops in other areas. Used by the form while it is filled in and again on the server. */
 export const STATES = ['Johor (outside Johor Bahru)', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'] as const;
 /** The privacy page says the same. */
-export const KEEP_MONTHS = 12;
+export const KEEP_MONTHS = 24;
 /** We fit in Johor Bahru and the areas on our own area pages ourselves. */
 const OURS = /johor\s*bah?ru|^j\.?b\.?$|permas|skudai|tebrau|pasir gudang|iskandar puteri/i;
 
