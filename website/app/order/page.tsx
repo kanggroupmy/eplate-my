@@ -22,11 +22,5 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   const query = await searchParams;
   const initialId = /^[a-f0-9-]{36}$/i.test(query.order || "") ? query.order! : "";
   if (process.env.ONLINE_ORDERS_ENABLED !== "true" && !initialId && !query.auth_error && !query.account) return <WhatsAppOrder />;
-  return (
-    <main className="section">
-      <h1>Order your JPJePlate</h1>
-      <p>Sign in by email, add your car details, pay online and follow your order.</p>
-      <OrderApp initialId={initialId} duitnowQr={process.env.TOYYIBPAY_DUITNOW_QR === "true"} />
-    </main>
-  );
+  return <OrderApp initialId={initialId} duitnowQr={process.env.TOYYIBPAY_DUITNOW_QR === "true"} />;
 }

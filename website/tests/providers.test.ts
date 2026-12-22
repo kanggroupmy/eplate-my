@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { paymentConfig, verifyCallback, verifiedTransaction, amountSen, createBill } from '../lib/providers/toyyibpay.ts';
+import { BillRefused, paymentConfig, verifyCallback, verifiedTransaction, amountSen, createBill } from '../lib/providers/toyyibpay.ts';
 
 test('payment test modes fail closed in production and require local opt-in', () => {
   for (const mode of ['fake', 'sandbox']) assert.throws(() => paymentConfig({ NODE_ENV: 'production', PAYMENT_PROVIDER_MODE: mode }));
@@ -43,5 +43,18 @@ test('checkout offers online banking and DuitNow QR, never cards, and the worksh
     assert.deepEqual([sent.get('billPaymentChannel'), sent.get('billChargeToCustomer'), sent.get('billAmount'), sent.get('enableDuitNowQR')], ['0', '', '15000', null]);
     await createBill(paymentConfig({ ...env, TOYYIBPAY_DUITNOW_QR: 'true' }), order);
     assert.deepEqual([sent.get('billPaymentChannel'), sent.get('enableDuitNowQR'), sent.get('chargeDuitNowQR')], ['0', '1', '0']);
+  } finally { globalThis.fetch = original; }
+});
+test('a clear refusal is told apart from an unknown result, and DuitNow QR is dropped while it is off', async () => {
+  const original = globalThis.fetch;
+  const order = { id: 'order', amount_sen: 16800, owner_name: 'Test', email: 'test@example.test', phone: '60123456789' };
+  const config = paymentConfig({ TOYYIBPAY_SECRET_KEY: ' test\n', TOYYIBPAY_CATEGORY_CODE: 'test ', APP_URL: 'https://eplate.my', TOYYIBPAY_DUITNOW_QR: 'true' });
+  assert.deepEqual([config.secret, config.category], ['test', 'test']);
+  const reply = (...bodies: string[]) => { globalThis.fetch = async () => new Response(bodies.length > 1 ? bodies.shift() : bodies[0]); return createBill(config, order); };
+  try {
+    await assert.rejects(reply('[KEY-DID-NOT-EXIST]'), new BillRefused('KEY-DID-NOT-EXIST'));
+    await assert.rejects(reply('{"status":"error","msg":"billPhone format is invalid"}'), new BillRefused('billPhone format is invalid'));
+    for (const unclear of ['[FALSE]', 'oops', '[]']) await assert.rejects(reply(unclear), (error: Error) => !(error instanceof BillRefused));
+    assert.equal((await reply('{"status":"error","msg":"DuitNow QR is not activated for your account. Please contact admin to register your POS ID."}', '[{"BillCode":"bill1"}]')).billCode, 'bill1');
   } finally { globalThis.fetch = original; }
 });

@@ -1,0 +1,30 @@
+"use client";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Plate } from "@/components/plate/Plate";
+import { site, whatsappLink } from "@/data/site";
+
+export type Progress = { step: number; total: number };
+
+/** The frame of every order screen: progress and one short task on the left, the visitor's plate and the price beside it. */
+export function OrderShell({ title, progress, children }: { title: string; progress?: Progress; children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
+  /* A new screen starts at the top and is read out, except the one the page opened with. */
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [title]);
+  return (
+    <main className="in flow">
+      <div className="step">
+        {progress ? <><p style={{ margin: 0, fontWeight: 600 }}>Step {progress.step} of {progress.total}</p><div className="prog" role="progressbar" aria-label="Order progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.step}><i style={{ width: `${(progress.step / progress.total) * 100}%` }} /></div></> : null}
+        <h1 ref={heading} tabIndex={-1} style={{ fontSize: "clamp(32px, 4.4vw, 48px)", marginBottom: 24 }}>{title}</h1>
+        {children}
+      </div>
+      <aside><div className="lift"><Plate delay={150} /></div><p className="small mute" style={{ marginTop: 20 }}>Illustration only. Final plate follows JPJ’s format.</p>
+        <div className="x"><p style={{ marginTop: 22 }}><b>RM{site.pricing.packagePrice}, installed</b><br />Front and rear plates, delivery to our workshop, fitting and invoice.</p><p style={{ margin: 0 }}>Need help? <a target="_blank" rel="noopener" href={whatsappLink()}>WhatsApp {site.whatsappDisplay}</a></p></div></aside>
+    </main>
+  );
+}
+
+export const Summary = ({ rows }: { rows: (string | undefined)[][] }) => <dl className="sum">{rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;

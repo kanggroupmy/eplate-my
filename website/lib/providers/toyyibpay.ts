@@ -14,7 +14,7 @@ export function paymentConfig(env: Record<string, string | undefined> = process.
   const origin = new URL(env.APP_URL || env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000');
   if (mode === 'live' && origin.protocol !== 'https:') throw new Error('Live payments require HTTPS');
   if (mode !== 'fake' && (!env.TOYYIBPAY_SECRET_KEY || !env.TOYYIBPAY_CATEGORY_CODE)) throw new Error('Payment configuration unavailable');
-  return { mode: mode as PaymentConfig['mode'], baseUrl: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com', secret: env.TOYYIBPAY_SECRET_KEY || '', category: env.TOYYIBPAY_CATEGORY_CODE || '', origin: origin.origin, duitnowQr: env.TOYYIBPAY_DUITNOW_QR === 'true' };
+  return { mode: mode as PaymentConfig['mode'], baseUrl: mode === 'sandbox' ? 'https://dev.toyyibpay.com' : 'https://toyyibpay.com', secret: (env.TOYYIBPAY_SECRET_KEY || '').trim(), category: (env.TOYYIBPAY_CATEGORY_CODE || '').trim(), origin: origin.origin, duitnowQr: env.TOYYIBPAY_DUITNOW_QR === 'true' };
 }
 export function amountSen(value: unknown): number {
   if (typeof value !== 'string' && typeof value !== 'number') throw new Error('Invalid amount');
@@ -34,12 +34,26 @@ export function verifyCallback(fields: URLSearchParams, secret: string): boolean
 async function call(config: PaymentConfig, action: string, fields: Record<string, string>): Promise<unknown> {
   const response = await fetch(`${config.baseUrl}/index.php/api/${action}`, { method: 'POST', body: new URLSearchParams(fields), signal: AbortSignal.timeout(15000), cache: 'no-store', redirect: 'error' });
   if (!response.ok) throw new Error('Payment provider unavailable');
-  return response.json();
+  const body = await response.text();
+  try { return JSON.parse(body); } catch { return body; }
+}
+/** ToyyibPay said no, so there is certainly no bill and trying again is safe. The message is its reason. */
+export class BillRefused extends Error {}
+/** ToyyibPay answers 200 even when it refuses: a JSON error, or a code such as [KEY-DID-NOT-EXIST]. [FALSE] and anything else stays uncertain. */
+function refusal(result: unknown): string | null {
+  if (typeof result === 'string') return /^\s*\[(?!FALSE\])([A-Z-]{4,60})\]/.exec(result)?.[1] || null;
+  const { status, msg } = (result || {}) as { status?: unknown; msg?: unknown };
+  return status === 'error' && typeof msg === 'string' ? msg.slice(0, 200) : null;
 }
 /** Online banking (FPX) always, DuitNow QR once ToyyibPay has activated it on the account. Never cards. The workshop pays the fees. */
 export async function createBill(config: PaymentConfig, order: { id: string; isFee?: boolean; amount_sen: number; owner_name: string; email: string; phone: string }) {
   if (config.mode === 'fake') return { billCode: `fake${crypto.randomUUID().replaceAll('-', '')}`, checkoutUrl: `${config.origin}/order/?order=${order.id}&payment=local_test` };
-  const result = await call(config, 'createBill', { userSecretKey: config.secret, categoryCode: config.category, billName: order.isFee ? 'ePlate recheck fee' : 'ePlate order', billDescription: order.isFee ? 'eplate.my recheck fee' : 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '', ...(config.duitnowQr ? { enableDuitNowQR: '1', chargeDuitNowQR: '0' } : {}) });
+  const bill = { userSecretKey: config.secret, categoryCode: config.category, billName: order.isFee ? 'ePlate recheck fee' : 'ePlate order', billDescription: order.isFee ? 'JPJePlate recheck fee' : 'JPJePlate order and installation', billPriceSetting: '1', billPayorInfo: '1', billAmount: String(order.amount_sen), billReturnUrl: `${config.origin}/order/?order=${order.id}`, billCallbackUrl: `${config.origin}/api/webhooks/toyyibpay/`, billExternalReferenceNo: order.id, billTo: order.owner_name, billEmail: order.email, billPhone: order.phone, billPaymentChannel: '0', billChargeToCustomer: '' };
+  let result = await call(config, 'createBill', config.duitnowQr ? { ...bill, enableDuitNowQR: '1', chargeDuitNowQR: '0' } : bill);
+  // Online banking still works while ToyyibPay has DuitNow QR switched off.
+  if (config.duitnowQr && /DuitNow QR is not activated/i.test(refusal(result) || '')) result = await call(config, 'createBill', bill);
+  const reason = refusal(result);
+  if (reason) throw new BillRefused(reason);
   const billCode: unknown = Array.isArray(result) ? result[0]?.BillCode : null;
   if (typeof billCode !== 'string' || !/^[a-zA-Z0-9]{4,64}$/.test(billCode)) throw new Error('Payment bill creation unconfirmed');
   return { billCode, checkoutUrl: `${config.baseUrl}/${billCode}` };

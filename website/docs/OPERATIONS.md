@@ -17,13 +17,23 @@ The person signs in once at `/order/?account=1`. Then, with the owner's approval
 INSERT INTO staff(user_id, role) SELECT id, 'admin' FROM users WHERE email = 'person@example.com';
 ```
 
+The person then opens `/admin/`, signs in with the emailed link and chooses a password (12 characters or more). Staff need both the link and the password, and are asked for the password again after 12 hours. Until it is entered they are an ordinary customer, and `/order/` always treats them as one, so staff can order for their own car.
+
+Forgotten password: there is no reset by email, because someone inside the mailbox could then open the staff pages alone. With the owner's approval, clear it, then have the person choose a new one straight away:
+
+```sql
+UPDATE staff SET password_hash = NULL WHERE user_id = (SELECT id FROM users WHERE email = 'person@example.com');
+```
+
+The owner allows only one staff login (22 December 2026): 1automotoring@gmail.com. Add another only if they ask.
+
 Roles are `admin`, `operator` (everything except corrections and bill recovery) and `installer`. Staff use `/admin/`, installers use `/installer/`. To remove someone, delete their `staff` and `sessions` rows.
 
 ## Daily work
 
 1. An email says a new order is paid. Open it from the link and compare the geran with the details beside it. Do this before you open the JPJePlate portal: each check there costs RM5, even if it fails.
-2. If a detail is wrong or the photo is unclear, choose "Ask customer to fix details" and say what. If every line matches, copy the details into the portal, tick the lines and mark it submitted. If the portal check fails because of the customer, ask for a fix and tick the RM10 recheck fee. If the mistake is ours, leave it unticked. Later, mark it ready to book when the plates arrive.
-3. The usual fitting times (every 30 minutes, one car, Monday to Friday 9 am to 5 pm, Saturday 9 am to 12 noon) open by themselves for the next 3 weeks. Close holidays under "Fitting times you offer", with "Close this day". To change the usual times, edit `lib/fitting.ts`; times already open keep the old pattern until staff close them.
+2. If a detail is wrong or the photo is unclear, open "Something is wrong" and say what. If every line matches, copy the details into the portal, tick the lines and mark it submitted. If the portal check fails because of the customer, ask for a fix and tick the RM10 recheck fee. If the mistake is ours, leave it unticked. Later, press "Plates have arrived".
+3. The usual fitting times (every 30 minutes, one car, Monday to Friday 9 am to 5 pm, Saturday 9 am to 12 noon) open by themselves for the next 3 weeks. Close holidays under Fittings: open the day's "Free times", then "Close the whole day". Add or reopen a time under Settings. To change the usual times, edit `lib/fitting.ts`; times already open keep the old pattern until staff close them.
 4. After fitting, mark the order fitted here and upload the fitting proof in the portal.
 
 Cancelling a paid order does not send money back. Refund it separately and add a note.

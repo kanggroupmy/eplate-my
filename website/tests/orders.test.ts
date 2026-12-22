@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testDb } from './sqlite.ts';
 import type { Db } from '../lib/db.ts';
-import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
+import { addNote, addSlot, bookFitting, closeDay, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, releasePayment, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
 import { malaysiaDate, usualTimes } from '../lib/fitting.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
@@ -87,6 +87,15 @@ test('a payment counts once, for the exact bill and amount', async () => {
   assert.deepEqual(results.map(result => result.duplicate).sort(), [false, true]);
   await assert.rejects(confirmPayment(db, id, 'bill1', 'ref-2', 16800), /second payment/);
   assert.deepEqual(events(db, id), ['order_received', 'payment_confirmed', 'staff_order_paid']);
+});
+test('a refused bill can be tried again, a real bill cannot be dropped', async () => {
+  const db = setup(), { id } = await saveDraft(db, customer, null, details);
+  await transition(db, id, customer, 'payment_pending');
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  await releasePayment(db, id, 'KEY-DID-NOT-EXIST');
+  assert.equal((await reservePayment(db, id, customer)).created, true);
+  await storeBill(db, id, null, 'bill1', 'live');
+  await assert.rejects(releasePayment(db, id, 'late'));
 });
 test('a payment after cancelling is recorded but does not reopen the order', async () => {
   const db = setup(), { id } = await saveDraft(db, customer, null, details);
@@ -195,4 +204,19 @@ test('one open order per plate, however it is spaced', async () => {
 test('history cannot be rewritten', async () => {
   const db = setup(); await paid(db);
   for (const statement of ["UPDATE audit_events SET action='x'", 'DELETE FROM audit_events', 'DELETE FROM order_status_events']) assert.throws(() => db.raw.exec(statement), /immutable/);
+});
+test('staff see what is waiting, booked and paid, and can search the way people type', async () => {
+  const db = setup(), id = await paid(db);
+  const none = { search: '', status: '', limit: 10, offset: 0 }, find = async (search: string) => (await listOrders(db, admin, { ...none, search })).orders.length;
+  let list = await listOrders(db, admin, none);
+  assert.deepEqual([list.open?.map(item => item.id), list.fittings?.length, list.month?.orders], [[id], 0, 1]);
+  await transition(db, id, admin, 'submitted_to_jpjeplate', '', { geranMatches: true }); await transition(db, id, admin, 'arrived_workshop');
+  await bookFitting(db, id, customer, String((await listOrders(db, admin, none)).slots![0].id));
+  list = await listOrders(db, admin, none);
+  assert.deepEqual([list.open?.length, list.fittings?.map(item => item.id), Boolean(list.orders[0].fitting_at)], [0, [id], true]);
+  const [saved] = list.orders, plate = String(saved.vehicle_registration).replace(/ /g, '').toLowerCase(), phone = `0${String(saved.owner_phone).slice(2)}`;
+  for (const search of [plate, phone, `${phone.slice(0, 3)}-${phone.slice(3)}`, id.slice(0, 8).toUpperCase()]) assert.equal(await find(search), 1, search);
+  for (const search of ['%', 'ZZZ', '0000000000']) assert.equal(await find(search), 0, search);
+  const own = await listOrders(db, customer, none);
+  assert.ok(!own.open && !own.fittings && !own.month && !own.slots, 'customers get none of this');
 });

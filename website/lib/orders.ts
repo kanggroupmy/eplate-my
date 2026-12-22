@@ -1,6 +1,6 @@
 import { canTransition, EDITABLE, PRICE_MYR, RECHECK_FEE_MYR, type AppRole, type CanonicalOrderStatus } from './domain.ts';
 import { checkIdNumber, checkPlate } from './details.ts';
-import { openUsualTimes } from './fitting.ts';
+import { malaysiaDate, openUsualTimes } from './fitting.ts';
 import { newId, nowIso, sql, type Db, type Row, type Statement } from './db.ts';
 
 /*
@@ -252,6 +252,14 @@ export const reservePayment = (db: Db, id: string, actor: Actor) => change(db, i
   return { created: true, payment: reserved };
 });
 
+/** Lets the customer try again after the provider clearly refused to make a bill. */
+export const releasePayment = (db: Db, id: string, reason: string) => change(db, id, { id: null, role: 'provider' }, draft => {
+  const payment = draft.snapshot.recheck || draft.snapshot.payment;
+  if (!payment || payment.bill_code || payment.status !== 'pending') throw new OrderError('This payment already has a bill.');
+  draft.add('DELETE FROM payments WHERE id=?', payment.id);
+  draft.audit('payment_bill_refused', { reason });
+});
+
 export const storeBill = (db: Db, id: string, actorId: string | null, bill: string, environment: string) => change(db, id, { id: actorId, role: 'provider' }, draft => {
   const payment = draft.snapshot.recheck || draft.snapshot.payment;
   if (!/^[A-Za-z0-9]{4,64}$/.test(bill) || !payment || payment.bill_code || payment.status !== 'pending') throw new OrderError('This payment already has a bill.');
@@ -278,7 +286,7 @@ export const confirmPayment = (db: Db, id: string, bill: string, reference: stri
 /* Reading */
 const NOTHING = sql('SELECT 1 WHERE 0');
 const openSlots = () => sql('SELECT id,starts_at FROM appointment_slots s WHERE active=1 AND starts_at>? AND capacity>(SELECT count(*) FROM appointments a WHERE a.slot_id=s.id AND a.active=1) ORDER BY starts_at LIMIT 500', nowIso());
-const LIST = 'o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email';
+const LIST = "o.id,o.status,o.owner_name,o.owner_phone,o.vehicle_registration,o.vehicle_brand,o.price_sen,o.created_at,u.email,o.registration_date,(SELECT scheduled_at FROM appointments a WHERE a.order_id=o.id AND a.active=1) AS fitting_at,(SELECT sum(amount_sen) FROM payments p WHERE p.order_id=o.id AND p.status='verified') AS paid_sen";
 const present = ({ price_sen, ...order }: Row) => ({ ...order, package_price: Number(price_sen) / 100 }) as Row & { package_price: number };
 const ringgit = ({ amount_sen, ...row }: Row) => ({ ...row, amount: Number(amount_sen) / 100 }) as Row & { amount: number };
 
@@ -288,19 +296,29 @@ export async function listOrders(db: Db, actor: Actor, filter: { search: string;
   if (actor.role === 'customer') { where.push('o.user_id=?'); params.push(actor.id || ''); }
   if (filter.status) { where.push('o.status=?'); params.push(filter.status); }
   if (filter.search) {
-    where.push("(o.id=? OR o.owner_name LIKE ? ESCAPE '\\' OR o.vehicle_registration LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR o.owner_phone LIKE ? ESCAPE '\\')");
-    const like = `%${filter.search.replace(/[\\%_]/g, '\\$&')}%`;
-    params.push(filter.search.toLowerCase(), like, like, like, like);
+    where.push("(o.id LIKE ? ESCAPE '\\' OR o.owner_name LIKE ? ESCAPE '\\' OR replace(o.vehicle_registration,' ','') LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\' OR o.owner_phone LIKE ? ESCAPE '\\')");
+    const exact = filter.search.replace(/[\\%_]/g, '\\$&'), digits = filter.search.replace(/\D/g, '').replace(/^0/, '');
+    // Pages show the first 8 characters of an order number. Phones are stored as 60123456789 but typed as 012-345 6789.
+    params.push(filter.search.length >= 8 ? `${exact.toLowerCase()}%` : '', `%${exact}%`, `%${exact.replace(/ /g, '')}%`, `%${exact}%`, digits.length >= 4 ? `%${digits}%` : '');
   }
   const from = `FROM orders o JOIN users u ON u.id=o.user_id ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
-  const [, rows, total, counts, slots] = await db.batch([
-    isStaff(actor) ? openUsualTimes() : NOTHING,
+  const staff = isStaff(actor), today = new Date(`${malaysiaDate(Date.now())}T00:00:00+08:00`), month = new Date(`${malaysiaDate(Date.now()).slice(0, 7)}-01T00:00:00+08:00`);
+  const [, rows, total, counts, slots, open, fittings, sales] = await db.batch([
+    staff ? openUsualTimes() : NOTHING,
     sql(`SELECT ${LIST} ${from} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`, ...params, filter.limit, filter.offset),
     sql(`SELECT count(*) AS n ${from}`, ...params),
-    isStaff(actor) ? sql('SELECT status,count(*) AS n FROM orders GROUP BY status') : NOTHING,
-    isStaff(actor) ? openSlots() : NOTHING
+    staff ? sql('SELECT status,count(*) AS n FROM orders GROUP BY status') : NOTHING,
+    staff ? openSlots() : NOTHING,
+    // Everything someone still has to act on, longest waiting first.
+    staff ? sql(`SELECT ${LIST},o.updated_at FROM orders o JOIN users u ON u.id=o.user_id WHERE o.status IN ('admin_review','details_needed','submitted_to_jpjeplate','in_production','arrived_workshop') ORDER BY o.updated_at LIMIT 300`) : NOTHING,
+    // Fittings from today on, and earlier ones nobody has marked as fitted.
+    staff ? sql(`SELECT ${LIST} FROM orders o JOIN users u ON u.id=o.user_id JOIN appointments f ON f.order_id=o.id AND f.active=1 WHERE o.status='appointment_scheduled' OR (o.status='installed' AND f.scheduled_at>=?) ORDER BY f.scheduled_at LIMIT 300`, today.toISOString()) : NOTHING,
+    staff ? sql("SELECT count(CASE WHEN kind='order' THEN 1 END) AS orders,coalesce(sum(amount_sen),0) AS sen FROM payments WHERE status='verified' AND verified_at>=?", month.toISOString()) : NOTHING
   ]);
-  return { orders: rows.map(present), count: Number(total[0].n), counts: Object.fromEntries(counts.map(row => [String(row.status), Number(row.n)])), ...(isStaff(actor) ? { slots } : {}) };
+  return {
+    orders: rows.map(present), count: Number(total[0].n), counts: Object.fromEntries(counts.map(row => [String(row.status), Number(row.n)])),
+    ...(staff ? { slots, open: open.map(present), fittings: fittings.map(present), month: { orders: Number(sales[0].orders), amount: Number(sales[0].sen) / 100 } } : {})
+  };
 }
 
 /** Installers must know the exact plate or full order number, and see only what they need to match the car. */
@@ -325,7 +343,7 @@ export async function orderForInstaller(db: Db, order: Order) {
 export async function orderDetail(db: Db, id: string, staff: boolean) {
   const [, orders, payments, appointments, invoices, events, slots, notes, audit, notifications] = await db.batch([
     openUsualTimes(),
-    sql(`SELECT ${LIST},o.registration_date,o.owner_id_number,o.geran_type,o.geran_deleted_at,o.recheck_fee_sen FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
+    sql(`SELECT ${LIST},o.owner_id_number,o.geran_type,o.geran_deleted_at,o.recheck_fee_sen FROM orders o JOIN users u ON u.id=o.user_id WHERE o.id=?`, id),
     sql('SELECT id,kind,amount_sen,status,created_at FROM payments WHERE order_id=? ORDER BY created_at', id),
     sql('SELECT id,scheduled_at,active FROM appointments WHERE order_id=? ORDER BY created_at', id),
     sql('SELECT id,invoice_number,amount_sen,created_at FROM invoices WHERE order_id=?', id),

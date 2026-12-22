@@ -1,4 +1,5 @@
-import type { Metadata } from 'next';
-import { OrderApp } from '@/app/order/OrderApp';
-export const metadata: Metadata = { title: 'Installation | eplate.my', robots: { index: false, follow: false } };
-export default function InstallerPage() { return <main className="section"><h1>Installation workspace</h1><OrderApp mode="installer"/></main>; }
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { StaffApp } from "@/app/admin/StaffApp";
+export const metadata: Metadata = { title: "Installation | eplate.my", robots: { index: false, follow: false } };
+export default function InstallerPage() { return <main className="section staff"><Suspense><StaffApp mode="installer" /></Suspense></main>; }
