@@ -11,7 +11,7 @@ export type LandingPage = {
   intro: string;
   /** Ticked list beside the plate picture. */
   points: Array<{ title: string; body: string }>;
-  sections: Array<{ title: string; body: string; bullets?: string[] }>;
+  sections: Array<{ title: string; body: string; bullets?: string[]; link?: { href: string; label: string } }>;
   /** Blog slugs shown under "Helpful guides". */
   guides: string[];
   priority: number;
@@ -105,12 +105,12 @@ export const landingPages: LandingPage[] = [
   },
   {
     slug: "eplate-installer-johor-bahru", name: "Installer", kind: "service", priority: 0.9,
-    title: "Eplate Installer Johor Bahru | eplate.my",
-    description: "Looking for an eplate installer in Johor Bahru? See who we are, what we do and what to ask before you choose.",
+    title: "Authorised JPJePlate Installer Johor Bahru | eplate.my",
+    description: "One Auto Motoring in Permas Jaya is on JPJ’s list of JPJePlate authorised installers. See who we are and what to ask before you choose.",
     h1: "Eplate installer in Johor Bahru",
     intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
     points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `${site.phoneDisplay}, before and after fitting.` }],
-    sections: [{ title: "Before you choose any installer", body: "Good answers to these questions save trouble later:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
+    sections: [{ title: "On JPJ’s authorised installer list", body: "One Auto Motoring Sdn. Bhd., Permas Jaya, is on JPJ’s list of JPJePlate authorised installers for new and on-the-road vehicles. You can check it yourself: open the list and search for “One Auto”.", link: { href: site.workshop.jpjListUrl, label: "Open JPJ’s list" } }, { title: "Before you choose any installer", body: "Good answers to these questions save trouble later:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
     guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
   },
   {

@@ -1141,6 +1141,10 @@ html.pause.barred {
   margin: 26px 0;
   color: #c3cace;
 }
+.shop .listed {
+  margin: 0 0 26px;
+  font-size: 17px;
+}
 .hrs {
   width: 100%;
   border-collapse: collapse;

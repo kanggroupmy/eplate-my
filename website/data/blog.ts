@@ -15,16 +15,55 @@ export type BlogPost = {
   answer: string;
   datePublished: string;
   dateModified: string;
-  sections: Array<{ heading?: string; body: string; bullets?: string[] }>;
+  sections: Array<{ heading?: string; body: string; bullets?: string[]; link?: { href: string; label: string } }>;
+  /** Shows the sample plate under the short answer. */
+  plate?: boolean;
   citation?: string;
   citationLabel?: string;
   secondaryCitation?: string;
   secondaryCitationLabel?: string;
+  moreSources?: Array<{ url: string; label: string }>;
   image?: { src: string; alt: string; caption: string; width: number; height: number };
   faqs?: Array<{ question: string; answer: string }>;
 };
 
 export const blogPosts: BlogPost[] = [
+  {
+    slug: "ev-number-plate-malaysia",
+    category: "Rules",
+    title: "EV number plate in Malaysia: rules, price and how to get one",
+    description: `EV number plate rules in Malaysia: which cars need the white JPJePlate, the RM${site.pricing.officialPlatePrice} official price, EV series numbers and how to get one fitted.`,
+    summary: "Who needs one, what it costs and what “EV” numbers are.",
+    answer: `Malaysia’s EV number plate is called JPJePlate. Battery-electric and hydrogen cars registered from 9 September 2024 must have it, and older ones can switch if the owner wants to. The official plate set is RM${site.pricing.officialPlatePrice}, and an authorised installer has to fit it.`,
+    datePublished: "2026-12-23",
+    dateModified: "2026-12-23",
+    plate: true,
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
+    secondaryCitation: "https://soyacincau.com/2024/09/09/jpj-malaysia-ev-series-number-plate-jpjebid-2024/",
+    secondaryCitationLabel: "SoyaCincau on the EV number series",
+    moreSources: [
+      { url: "https://paultan.org/2024/10/04/remainder-of-ev-special-number-plates-now-available-from-rm310-each-at-jpj-putrajaya-and-state-hqs/", label: "Paul Tan on EV number prices" },
+      { url: "https://paultan.org/2026/12/10/new-licence-plate-design-for-evs-phevs-in-singapore-from-march-1-2027-also-mandatory-for-existing-owners/", label: "Paul Tan on Singapore’s EV plates" }
+    ],
+    sections: [
+      { heading: "Which cars need an EV number plate?", body: "The rule depends on what powers your car and when it was registered.", bullets: ["Battery-electric or hydrogen car, registered on or after 9 September 2024: JPJePlate is compulsory.", "Battery-electric or hydrogen car, registered before that date: optional until further notice.", "Petrol, diesel, hybrid and plug-in hybrid cars: not available yet.", "Electric motorcycles: not included in this first phase."], link: { href: "/blog/jpjeplate-ice-hybrid-malaysia-rollout/", label: "What JPJ has said about petrol and hybrid cars" } },
+      { heading: "What does an EV plate look like?", body: "It is a white aluminium plate with raised black characters and a green strip on the left. The green strip shows that the car is a zero-emission vehicle. The plate also has:", bullets: ["The Malaysian flag and the letters MAL.", "An RFID chip inside the plate.", "A QR code and a laser-engraved serial number.", "A reflective surface that is easier to see at night.", "Security screws, so it is harder to steal."], link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "What each JPJePlate feature is for" } },
+      { heading: "How much is an EV number plate?", body: `The official price is RM${site.pricing.officialPlatePrice} for a set: front plate, rear plate, RFID windscreen sticker and screws. Installers charge for fitting on top of that, so ask for the full price before you agree. With eplate.my the total is ${price} per car, including handling your order and fitting in Johor Bahru.`, link: { href: "/jpjeplate-price-malaysia/", label: `What our ${price} covers` } },
+      { heading: "Is an “EV” number the same as an EV plate?", body: "No. People use “EV number” for two different things.", bullets: ["The EV plate (JPJePlate) is the white plate itself. It shows whatever registration number your car already has.", "The EV number series, EV 1 to EV 9999, is a special set of registration numbers for electric cars. JPJ opened it for bidding in September 2024."] },
+      { heading: "Do you need an EV series number?", body: "No, it is optional. Your electric car can keep its normal number, such as a Johor J number, and still use the white plate. In 2024, EV numbers started from RM300 at the JPJeBid auction, and leftover numbers were later sold at JPJ offices from RM310. Check with JPJ or JPJeBid for what is available today. We supply and fit the plates, but we don’t sell registration numbers." },
+      { heading: "How do you get an EV plate?", body: "You can’t buy one directly from JPJ. An authorised installer orders it for you and fits it. For a new car, ask your dealer first, because the plates are normally fitted before you collect it. For a car already on the road:", bullets: ["Choose an authorised installer from JPJ’s list.", "Send your vehicle grant (geran or VOC) so your car can be checked.", "Pay, then wait for the plates to be made and delivered.", "Bring the car in. The old plates come off and the new ones go on."], link: { href: "/blog/documents-needed-for-jpjeplate/", label: "What to prepare before you order" } },
+      { heading: "Getting an EV plate in Johor Bahru", body: `We are One Auto Motoring in Permas Jaya, and we are on JPJ’s list of JPJePlate authorised installers. You order and pay online, and plates usually reach our workshop 3 to 7 working days after we submit your order. Then you choose a time and make one trip for fitting.`, link: { href: site.workshop.jpjListUrl, label: "See JPJ’s list of authorised installers" } },
+      { heading: "If a plate is lost or damaged", body: "You don’t always need a whole new set. A front plate, rear plate or RFID sticker can be replaced on its own. JPJ asks for a police report if a plate is lost or stolen, and a photo if it is damaged.", link: { href: "/blog/lost-damaged-jpjeplate-replacement/", label: "Replacement steps and prices" } },
+      { heading: "Are Singapore’s EV plates the same?", body: "No. Singapore is bringing in its own plate, with white characters on dark blue, for electric cars and plug-in hybrids registered from 1 March 2027. Owners of existing cars there have until 29 February 2028. It is a separate rule for Singapore-registered cars, and we don’t supply those plates." }
+    ],
+    faqs: [
+      { question: "Is the EV plate compulsory in Malaysia?", answer: "Yes for battery-electric and hydrogen cars registered on or after 9 September 2024. For those registered earlier, it is optional until further notice." },
+      { question: "Can I keep my current registration number?", answer: "Yes. The new plates are made with the number your car already has." },
+      { question: "Can a hybrid car use an EV number plate?", answer: "No. Hybrids and plug-in hybrids can’t use JPJePlate yet." },
+      { question: "Can I fit an EV plate myself?", answer: "No. JPJePlate has to be ordered and fitted by an authorised installer." }
+    ]
+  },
   {
     slug: "jpjeplate-ice-hybrid-malaysia-rollout",
     category: "News",

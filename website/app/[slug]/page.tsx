@@ -70,6 +70,7 @@ export default async function LandingPage({ params }: Props) {
           <h2>{section.title}</h2>
           <p>{section.body}</p>
           {section.bullets ? <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul> : null}
+          {section.link ? <p><a href={section.link.href} target="_blank" rel="noopener">{section.link.label}</a></p> : null}
         </section>
       ))}
       <section className="block">
