@@ -5,7 +5,7 @@ import type { Db } from '../lib/db.ts';
 import { addNote, addSlot, bookFitting, closeSlot, confirmPayment, findForInstaller, getOrder, listOrders, markFitted, OrderError, orderDetail, orderForInstaller, readDetails, requestReplacement, reservePayment, saveDraft as saveDetails, setGeran, storeBill, transition, type Actor } from '../lib/orders.ts';
 
 const customer: Actor = { id: 'c1', role: 'customer' }, stranger: Actor = { id: 'c2', role: 'customer' }, admin: Actor = { id: 'a1', role: 'admin' }, installer: Actor = { id: 'i1', role: 'installer' };
-const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true, fee_agreed: true };
+const details = { vehicle_registration: 'jb 2026 j', vehicle_brand: 'BYD', registration_date: '2026-01-31', owner_name: 'Test Owner', owner_phone: '60123456789', owner_id_number: '901010-10-1010', details_confirmed: true, fee_agreed: true, no_change_of_mind: true };
 function setup() {
   const db = testDb();
   for (const id of ['c1', 'c2', 'a1', 'i1']) db.raw.prepare("INSERT INTO users(id,email,created_at) VALUES(?,?,'2026-01-01')").run(id, `${id}@example.test`);
@@ -56,7 +56,7 @@ test('a full order: details, payment, plates, fitting', async () => {
 test('details are cleaned and checked as the JPJePlate portal needs them', () => {
   assert.deepEqual(readDetails(details), { plate: 'JB 2026 J', brand: 'BYD', registered: '2026-01-31', owner: 'Test Owner', phone: '60123456789', idNumber: '901010101010' });
   assert.equal(readDetails({ ...details, owner_id_number: '123456-X' }).idNumber, '123456X');
-  const bad = { vehicle_registration: 'JB<1>', vehicle_brand: '', registration_date: '2999-01-01', owner_name: 'A', owner_phone: '12345', owner_id_number: '90101010101', details_confirmed: false, fee_agreed: false };
+  const bad = { vehicle_registration: 'JB<1>', vehicle_brand: '', registration_date: '2999-01-01', owner_name: 'A', owner_phone: '12345', owner_id_number: '90101010101', details_confirmed: false, fee_agreed: false, no_change_of_mind: false };
   for (const [field, value] of Object.entries(bad)) assert.throws(() => readDetails({ ...details, [field]: value }), OrderError, field);
 });
 test('customers cannot touch each other’s orders, skip payment or do staff steps', async () => {

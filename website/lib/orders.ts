@@ -125,12 +125,13 @@ export function readDetails(input: Record<string, unknown>): Details {
   if (!/^60\d{8,10}$/.test(details.phone)) throw new OrderError('Enter a valid Malaysian mobile number.');
   if (idProblem) throw new OrderError(idProblem);
   if (input.fee_agreed !== true) throw new OrderError('Agree to the recheck fee first.');
+  if (input.no_change_of_mind !== true) throw new OrderError('Agree to the cancellation rule first.');
   if (input.details_confirmed !== true) throw new OrderError('Confirm that your details match your geran and the car can use JPJePlate.');
   return details;
 }
 
 /** Kept with every save, as proof of what the customer agreed to. */
-const AGREED = { agreed_recheck_fee_sen: RECHECK_FEE_MYR * 100 };
+const AGREED = { agreed_recheck_fee_sen: RECHECK_FEE_MYR * 100, agreed_no_change_of_mind: true };
 export async function saveDraft(db: Db, actor: Actor, id: string | null, input: Record<string, unknown>): Promise<{ id: string }> {
   if (!actor.id || actor.role === 'installer') forbid();
   const { plate, brand, registered, owner, phone, idNumber } = readDetails(input);
