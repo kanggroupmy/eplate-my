@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 import { site } from "@/data/site";
+import { LANGUAGES, topicOf, versions, type Topic } from "@/data/translations";
 
 // Search identity is independent of Auth callbacks and preview deployment URLs.
 export const searchOrigin = "https://eplate.my";
 export const socialImage = { url: `${searchOrigin}/opengraph-image`, width: 1200, height: 630, alt: "eplate.my: JPJePlate ordering and fitting in Johor Bahru" };
 
-export function pageMetadata(title: string, description: string, path: string): Metadata {
+/** Tells Google which pages are the same page in another language. */
+function languageLinks(topic?: Topic) {
+  if (!topic) return undefined;
+  const paths = versions(topic);
+  return { [LANGUAGES.en.tag]: `${searchOrigin}${paths.en}`, [LANGUAGES.ms.tag]: `${searchOrigin}${paths.ms}`, [LANGUAGES.zh.tag]: `${searchOrigin}${paths.zh}`, "x-default": `${searchOrigin}${paths.en}` };
+}
+
+export function pageMetadata(title: string, description: string, path: string, topic = topicOf(path)): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: `${searchOrigin}${path}` },
+    alternates: { canonical: `${searchOrigin}${path}`, languages: languageLinks(topic) },
     ...(process.env.APP_ENV === "sandbox" ? { robots: { index: false, follow: false } } : {}),
     openGraph: { title, description, url: `${searchOrigin}${path}`, siteName: site.name, locale: "en_MY", type: "website", images: [socialImage] },
     twitter: { card: "summary_large_image", title, description, images: [socialImage.url] }

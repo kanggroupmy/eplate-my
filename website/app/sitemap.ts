@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { blogPosts } from "@/data/blog";
 import { landingPages } from "@/data/pages";
+import { translatedPath, translatedPosts } from "@/data/translations";
 import { searchOrigin } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -17,6 +18,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...blogPosts.map((post) => ({
       url: `${searchOrigin}/blog/${post.slug}/`,
+      lastModified: new Date(post.dateModified),
+      changeFrequency: "monthly" as const,
+      priority: 0.7
+    })),
+    ...translatedPosts.map((post) => ({
+      url: `${searchOrigin}${translatedPath(post)}`,
       lastModified: new Date(post.dateModified),
       changeFrequency: "monthly" as const,
       priority: 0.7

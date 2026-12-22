@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SectionBody } from "@/components/ArticleSection";
 import { GuideCards, OrderButtons } from "@/components/Guides";
 import { JsonLd } from "@/components/JsonLd";
+import { Languages } from "@/components/Languages";
 import { Plate } from "@/components/plate/Plate";
 import { blogPosts, getBlogPost } from "@/data/blog";
+import { topicOf } from "@/data/translations";
 import { faqSchema, pageMetadata, searchOrigin, socialImage } from "@/lib/seo";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 
@@ -52,6 +54,7 @@ export default async function BlogPostPage({ params }: Props) {
 
   const others = blogPosts.filter((item) => item.slug !== post.slug);
   const next = [...others.filter((item) => item.category === post.category), ...others.filter((item) => item.category !== post.category)].slice(0, 2);
+  const topic = topicOf(`/blog/${post.slug}/`);
   const anchor = (index: number) => `part-${index + 1}`;
 
   return (
@@ -61,6 +64,7 @@ export default async function BlogPostPage({ params }: Props) {
       <Breadcrumbs items={[{ name: "Home", path: "/" }, { name: "Guides", path: "/blog/" }, { name: post.title, path: `/blog/${post.slug}/` }]} />
       <div className="art">
         <article>
+          {topic ? <Languages topic={topic} current="en" /> : null}
           <h1>{post.title}</h1>
           <p className="mute" style={{ marginTop: 14 }}><time dateTime={post.dateModified}>Updated {longDate(post.dateModified)}</time></p>
           <div className="ans"><p><b>Short answer:</b> {post.answer}</p></div>
@@ -69,9 +73,7 @@ export default async function BlogPostPage({ params }: Props) {
           {post.sections.map((section, index) => (
             <section key={section.heading || "intro"}>
               {section.heading ? <h2 id={anchor(index)}>{section.heading}</h2> : null}
-              <p>{section.body}</p>
-              {section.bullets ? <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul> : null}
-              {section.link ? <p>{section.link.href.startsWith("/") ? <Link href={section.link.href}>{section.link.label}</Link> : <a href={section.link.href} target="_blank" rel="noopener">{section.link.label}</a>}</p> : null}
+              <SectionBody section={section} />
             </section>
           ))}
           {post.faqs ? <section><h2>Common questions</h2><div className="faqlist">{post.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section> : null}

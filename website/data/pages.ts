@@ -1,3 +1,6 @@
+import type { SectionTable } from "@/components/ArticleSection";
+import { ITEMS, RECHECK_FEE_MYR } from "@/lib/domain";
+import { priceQuestion } from "./faq";
 import { site } from "./site";
 
 export type LandingPage = {
@@ -11,7 +14,8 @@ export type LandingPage = {
   intro: string;
   /** Ticked list beside the plate picture. */
   points: Array<{ title: string; body: string }>;
-  sections: Array<{ title: string; body: string; bullets?: string[]; link?: { href: string; label: string } }>;
+  sections: Array<{ title: string; body: string; bullets?: string[]; table?: SectionTable; link?: { href: string; label: string } }>;
+  faqs?: Array<{ question: string; answer: string }>;
   /** Blog slugs shown under "Helpful guides". */
   guides: string[];
   priority: number;
@@ -78,15 +82,24 @@ export const landingPages: LandingPage[] = [
   },
   {
     slug: "jpjeplate-price-malaysia", name: "Price", kind: "service", priority: 0.9,
-    title: `JPJePlate Price Malaysia: ${price} Installed | eplate.my`,
-    description: `A JPJePlate costs ${price} per car with eplate.my, fitted in Johor Bahru. See what the price covers and what to check before you pay.`,
+    title: `JPJePlate Price Malaysia: RM${site.pricing.officialPlatePrice} Plates, ${price} Fitted | eplate.my`,
+    description: `The official JPJePlate set is RM${site.pricing.officialPlatePrice}. With eplate.my you pay ${price} per car, fitted in Johor Bahru. See the breakdown and replacement prices.`,
     h1: "JPJePlate price in Malaysia",
     intro: `With us you pay ${price} per car. That covers both plates, order handling, delivery to our workshop, fitting and an invoice.`,
     points: [{ title: "Full JPJePlate set", body: "Front and rear plates, RFID sticker and security screws." }, { title: "Order handling and delivery", body: "We submit the order and receive the plates for you." }, { title: "Fitting and invoice", body: "Done at our Permas Jaya workshop." }],
     sections: [
-      { title: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
-      { title: "What to ask before you pay anyone", body: "A lower price may leave something out. Ask these first:", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Have you checked that my car is eligible?"] },
-      { title: "When you pay", body: "When you order, by online banking or DuitNow QR on this website. We then check your details against your VOC (Geran) before we submit your order." }
+      { title: `What makes up the ${price}`, body: "This is the price for one car, for the front and rear plates and the windscreen sticker.", table: { head: ["Item", "Price"], rows: [["Official plate set: front plate, rear plate, RFID sticker and screws", `RM${site.pricing.officialPlatePrice}`], ["Our service: checking your details, placing your order, fitting and support", `RM${site.pricing.packagePrice - site.pricing.officialPlatePrice}`], ["Total", price]] } },
+      { title: "Replacement plate and sticker prices", body: "If your car already has JPJePlate, you can replace only the part that is lost or damaged. These prices include fitting at our workshop.", table: { head: ["Part", "Price, fitted"], rows: [["Rear plate", `RM${ITEMS.rear.price}`], ["Front plate", `RM${ITEMS.front.price}`], ["Front and rear plates", `RM${ITEMS.both.price}`], ["RFID sticker", `RM${ITEMS.rfid.price}`], ["RFID sticker and rear plate", `RM${ITEMS.rfid_rear.price}`], ["RFID sticker and front plate", `RM${ITEMS.rfid_front.price}`]] }, link: { href: "/blog/lost-damaged-jpjeplate-replacement/", label: "What to do if a plate is lost or damaged" } },
+      { title: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates. Ask these before you pay anyone:", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Have you checked that my car is eligible?"] },
+      { title: "What the price doesn’t include", body: "It covers the plates, not a new registration number. An “EV” series number is a separate purchase through JPJ, and you don’t need one to use JPJePlate.", link: { href: "/blog/ev-number-plate-malaysia/", label: "EV numbers and EV plates explained" } },
+      { title: "When and how you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We check your details against your VOC (Geran), then submit your order within 1 working day of having your payment and correct documents." },
+      { title: "How long it takes", body: "Plates usually reach our workshop 3 to 7 working days after we submit your order. We email you when they arrive, and you choose a fitting time." }
+    ],
+    faqs: [
+      priceQuestion,
+      { question: "Is the price the same for every electric car?", answer: `Yes. It is ${price} for any eligible battery-electric or hydrogen car, whatever the brand or model.` },
+      { question: "Does a long registration number cost more?", answer: "No. Longer numbers use smaller lettering on the same size of plate, at the same price." },
+      { question: "Is there a charge if my details are wrong?", answer: `We compare your details with your VOC (Geran) first. If JPJ’s check still fails because of a detail you gave, our recheck fee is RM${RECHECK_FEE_MYR}. It is our own fee, not a JPJ charge.` }
     ],
     guides: ["eplate-price-malaysia-rm150", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
   },
