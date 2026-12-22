@@ -22,8 +22,8 @@ export function Hero() {
       <div className="hold"><Plate kind="rear" /></div>
       <CarTurn />
       <div className="in tx">
-        <h1>Your EV’s new plate</h1>
-        <p>Order your JPJePlate online and get it fitted in JB. RM{PRICE_MYR}, for battery-electric and hydrogen cars only.</p>
+        <h1>Your EV’s new eplate</h1>
+        <p>Order your JPJePlate online and get it fitted in Johor Bahru. RM{PRICE_MYR}, for battery-electric and hydrogen cars only.</p>
       </div>
       <div className="in arrival"><h2>One number, three places</h2><p>Front plate, rear plate and windscreen sticker all match.</p></div>
       <div className="try">
