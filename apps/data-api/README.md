@@ -2,7 +2,7 @@
 
 A private Worker that lets the eplate.my site on Vercel use Cloudflare D1. It runs SQL sent by the site server, so `DATA_API_SECRET` gives full access to every order. The rules themselves are in `website/lib/orders.ts`.
 
-`POST /batch` runs statements as one transaction. `PUT` and `GET /geran/<order>/<file>` store and read geran files. A five-minute schedule clears expired sign-ins and asks the site to send waiting emails. Once a day it deletes geran files that no order needs, so after restoring an old database copy, check it before 3 am Malaysia time.
+`POST /batch` runs statements as one transaction. `PUT` and `GET /geran/<order>/<file>` store and read geran files. A five-minute schedule clears expired sign-ins and asks the site to send waiting emails. Once a day it empties old IC and SSM numbers and deletes geran files that no order needs, so after restoring an old database copy, check it before 3 am Malaysia time.
 
 ## Deploy
 

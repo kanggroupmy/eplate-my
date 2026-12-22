@@ -51,11 +51,15 @@ async function file(request: Request, env: Env, key: string): Promise<Response> 
 }
 
 const DAY = 86400000;
-/* A geran is let go 30 days after the order is fitted, cancelled or left unpaid. */
-async function releaseOldGerans(env: Env) {
-  const now = Date.now();
-  await env.DB.prepare("UPDATE orders SET geran_key = NULL, geran_type = NULL, geran_deleted_at = ? WHERE geran_key IS NOT NULL AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
-    .bind(new Date(now).toISOString(), new Date(now - 30 * DAY).toISOString()).run();
+/* Once an order is fitted, cancelled or left unpaid, its geran is let go after 30 days and its IC or SSM number is emptied after 90. */
+async function releaseOldDetails(env: Env) {
+  const now = Date.now(), daysAgo = (days: number) => new Date(now - days * DAY).toISOString();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE orders SET geran_key = NULL, geran_type = NULL, geran_deleted_at = ? WHERE geran_key IS NOT NULL AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
+      .bind(new Date(now).toISOString(), daysAgo(30)),
+    env.DB.prepare("UPDATE orders SET owner_id_number = '' WHERE owner_id_number <> '' AND updated_at < ? AND status IN ('installed','cancelled','draft','payment_pending')")
+      .bind(daysAgo(90))
+  ]);
 }
 /* Deletes every file that no order points to: replaced, let go, or left by a failed upload. New files get a day's grace. */
 async function deleteUnusedFiles(env: Env) {
@@ -77,12 +81,12 @@ export default {
     if (pathname === "/batch" && request.method === "POST") return batch(request, env);
     return /^\/geran\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/.test(pathname) ? file(request, env, pathname.slice(1)) : json({ error: "Not found" }, 404);
   },
-  // Every five minutes: clear expired sign-in data and ask the website to send or retry waiting emails. Once a day: old gerans.
+  // Every five minutes: clear expired sign-in data and ask the website to send or retry waiting emails. Once a day: old gerans and IC numbers.
   async scheduled(event, env) {
     const time = new Date(event.scheduledTime), now = new Date().toISOString();
     if (time.getUTCHours() === 19 && time.getUTCMinutes() < 5) {
-      try { await releaseOldGerans(env); await deleteUnusedFiles(env); }
-      catch (error) { console.error(JSON.stringify({ event: "geran_cleanup", error: error instanceof Error ? error.message : "failed" })); }
+      try { await releaseOldDetails(env); await deleteUnusedFiles(env); }
+      catch (error) { console.error(JSON.stringify({ event: "daily_cleanup", error: error instanceof Error ? error.message : "failed" })); }
     }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(now),

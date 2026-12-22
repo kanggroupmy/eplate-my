@@ -119,7 +119,7 @@ export function OrderApp({ mode = "customer", initialId = "", duitnowQr = false 
 
     {order && !editing ? <section className="panel">
       <h2>{order.vehicle_registration} · {STATUS_LABELS[order.status]}</h2>
-      {staff ? <div className="compare"><Geran order={order} /><Facts rows={[["Plate number", order.vehicle_registration], ["Brand", order.vehicle_brand], ["Registration date", longDate(order.registration_date)], ["Owner", order.owner_name], ["IC or SSM number", readableId(order.owner_id_number)], ["Mobile", order.owner_phone], ["Email", order.email]]} /></div> : <p>{order.vehicle_brand}<br />{order.owner_name}</p>}
+      {staff ? <div className="compare"><Geran order={order} /><Facts rows={[["Plate number", order.vehicle_registration], ["Brand", order.vehicle_brand], ["Registration date", longDate(order.registration_date)], ["Owner", order.owner_name], ["IC or SSM number", order.owner_id_number ? readableId(order.owner_id_number) : "Deleted"], ["Mobile", order.owner_phone], ["Email", order.email]]} /></div> : <p>{order.vehicle_brand}<br />{order.owner_name}</p>}
       <p className="small">Order number {order.id}</p>
     </section> : null}
 

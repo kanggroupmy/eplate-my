@@ -44,8 +44,8 @@ Each needs the owner's go-ahead.
 2. Set the variables in `.env.example` on Vercel. Resend needs its own sending-only key.
 3. ToyyibPay: live account, category code and secret key. Ask them to activate DuitNow QR, then set `TOYYIBPAY_DUITNOW_QR=true`.
 4. Fill in `data/policies.ts`. Until then `/privacy/` and `/refunds/` are 404 on the live site and out of the footer. Then add both to `app/sitemap.ts` and to the root static `sitemap.xml` tree that `test:seo` compares. Have the wording checked against the PDPA, including a Malay version of the privacy notice.
-5. Build the automatic deletion of IC numbers once the owner confirms the period. It does not exist yet.
-6. Rewrite public text that still says orders go through WhatsApp or need a MyKad copy (the geran is now uploaded in the form), for example `data/faq.ts`.
+5. Deploy the Worker again so that its daily run also empties IC and SSM numbers, 90 days after an order is fitted, cancelled or left unpaid. The 90 days are suggested, not yet confirmed by the owner.
+6. Merge `claude/online-ordering-text`, which changes public text that says orders go through WhatsApp or need a MyKad copy. Publish it together with step 8, not before.
 7. Sign in once as the owner, add the admin role (`docs/OPERATIONS.md`), open fitting times, and run one real order with a small payment and refund.
 8. Set `ONLINE_ORDERS_ENABLED=true`.
 
