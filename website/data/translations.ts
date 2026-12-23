@@ -20,8 +20,8 @@ export const LANGUAGES: Record<Language, { tag: string; name: string }> = {
 const ENGLISH: Record<Topic, string> = { what: "/blog/what-is-jpjeplate/", price: "/jpjeplate-price-malaysia/", ev: "/blog/ev-number-plate-malaysia/" };
 
 export const LABELS = {
-  ms: { locale: "ms-MY", home: "Laman utama", updated: "Dikemas kini", illustration: "Gambar contoh sahaja. Plat sebenar mengikut format JPJ.", questions: "Soalan lazim", source: "Sumber", next: "Baca seterusnya", contents: "Kandungan", language: "Bahasa", order: "Pesan plat saya", call: "Telefon", note: "Borang pesanan adalah dalam bahasa Inggeris." },
-  zh: { locale: "zh-CN", home: "首页", updated: "更新于", illustration: "图片仅供参考，实际车牌以 JPJ 规格为准。", questions: "常见问题", source: "资料来源", next: "继续阅读", contents: "本页内容", language: "语言", order: "订购车牌", call: "致电", note: "订购表格目前只有英文版。" }
+  ms: { locale: "ms-MY", home: "Laman utama", updated: "Dikemas kini", illustration: "Gambar contoh sahaja. Plat sebenar mengikut format JPJ.", questions: "Soalan lazim", source: "Sumber", next: "Baca seterusnya", contents: "Kandungan", language: "Bahasa", order: "Pesan plat saya", support: "Tanya di WhatsApp", note: "Borang pesanan adalah dalam bahasa Inggeris." },
+  zh: { locale: "zh-CN", home: "首页", updated: "更新于", illustration: "图片仅供参考，实际车牌以 JPJ 规格为准。", questions: "常见问题", source: "资料来源", next: "继续阅读", contents: "本页内容", language: "语言", order: "订购车牌", support: "WhatsApp 咨询", note: "订购表格目前只有英文版。" }
 } as const;
 
 const price = `RM${site.pricing.packagePrice}`;

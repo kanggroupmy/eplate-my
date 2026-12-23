@@ -1,5 +1,4 @@
 import { headers } from 'next/headers';
-import { site } from '@/data/site';
 import { requireOrigin, fingerprint, logEvent } from './security';
 import { getDb } from './dataApi';
 import { normalizeMalaysianPhone } from './format';
@@ -31,7 +30,7 @@ export const isStaff = (context: OperationsContext) => context.role === 'admin' 
 export async function limitDaily({ db, user }: OperationsContext, what: string, perPerson: number, perAddress: number) {
   // Vercel sets this header itself, so a visitor cannot choose it.
   const address = (await headers()).get('x-real-ip') || 'unknown';
-  if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError(`Please call us on ${site.phoneDisplay} and we’ll help you.`, 429);
+  if (!await withinLimit(db, fingerprint(`${what}:${user.id}`), perPerson, 86400) || !await withinLimit(db, fingerprint(`${what}-address:${address}`), perAddress, 86400)) throw new OperationError('Please message us on WhatsApp and we’ll help you.', 429);
 }
 
 /** Checks the parts of an order form that depend on our own lists. The rest is checked in orders.ts. */

@@ -10,7 +10,7 @@ import { EmailForm, NameField } from "./EmailForm";
 import { PlateCheck } from "./PlateCheck";
 import { ItemPicker } from "./ItemPicker";
 import { FittingPicker } from "./FittingPicker";
-import { Go, Hello, Loading, OpeningPay, OrderShell, Summary } from "./OrderShell";
+import { Ask, Go, Hello, Loading, OpeningPay, OrderShell, Summary } from "./OrderShell";
 import { VehicleOrderForm } from "./VehicleOrderForm";
 
 const { request, act, sendGeran, signOut } = client("customer");
@@ -101,7 +101,7 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   /* Never show an empty form when we could not load: they would fill it in for nothing. */
   if (failed && (!list || (selected && !detail))) return <OrderShell title={list ? "We can’t open this order" : "Something went wrong"}>
     <p className="notice failed" role="alert">{message}</p>
-    <p>{list ? "It may belong to another email address. Sign out, then use the email you ordered with." : `Nothing is lost. Try again in a minute, or call us on ${site.phoneDisplay}.`}</p>
+    <p>{list ? "It may belong to another email address. Sign out, then use the email you ordered with." : "Nothing is lost. Try again in a minute, or message us on WhatsApp."}</p>
     <div className="row act"><button className="btn" disabled={busy} onClick={() => { clear(); if (list) setSelected(""); else void load(); }}>{list ? "See my orders" : "Try again"}</button>{list ? <button className="btn alt" disabled={busy} onClick={() => void run(() => signOut("/order/?account=1"), "Signed out.")}>Sign out</button> : null}</div>
   </OrderShell>;
   if (!list || (selected && !detail)) return <OrderShell title="Your order"><Loading /></OrderShell>;
@@ -143,14 +143,15 @@ function Orders({ name, setName, initialId = "", returning = false, duitnowQr = 
   </nav>;
 
   const cover = opening ? <OpeningPay {...opening} /> : null;
-  if (order?.status === "payment_pending" && !changing) return <OrderShell item={order.item} price={order.package_price} title={confirming ? "Confirming your payment" : "Ready to pay"}>
+  if (order?.status === "payment_pending" && !changing) return <OrderShell item={order.item} price={order.package_price} title={confirming ? "Confirming your payment" : "Ready to pay"} ask={false}>
     {cover}{notice}
     {confirming ? <p className="stop">This usually takes less than a minute. Please don’t pay again.</p> : returned === "3" ? <p className="notice failed"><b>Your payment did not go through.</b> You can try again.</p> : null}
     {contact}
     <Summary rows={[["Order", itemTitle(order.item)], ["Plate", order.vehicle_registration], ["Car", order.vehicle_brand], ["Owner", order.owner_name], ["IC or SSM", order.hidden ? "Hidden" : order.owner_id_number], ["VOC (Geran)", order.geran_type ? "Uploaded" : "Upload after you pay"], ["To pay", `RM${order.package_price}`]]} />
-    {confirming ? null : <>
+    {confirming ? <Ask>Need help?</Ask> : <>
       <p>Pay by online banking{duitnowQr ? " or DuitNow QR" : ""} through ToyyibPay. If it isn’t working, your order is saved and you can pay later.</p>
       <div className="row act"><button className="btn alt" disabled={busy} onClick={() => { clear(); setChanging(true); }}>Change details</button><button className="btn" disabled={busy} aria-busy={busy} onClick={() => toPay(() => pay(order.id), "Opening ToyyibPay…")}>Pay RM{order.package_price}</button></div>
+      <Ask>Questions before you pay?</Ask>
       {cancel(order.id)}
     </>}
     {others}

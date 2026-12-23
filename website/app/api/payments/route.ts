@@ -3,7 +3,6 @@ import { authorizeOrder, OperationError, operationFailure, requireOperations, re
 import { auditOnly, releasePayment, reservePayment, storeBill } from '@/lib/orders';
 import { BillRefused, createBill, paymentConfig } from '@/lib/providers/toyyibpay';
 import { sql } from '@/lib/db';
-import { site } from '@/data/site';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 const checkout = (checkoutUrl: string) => Response.json({ checkoutUrl }, { headers: { 'Cache-Control': 'no-store' } });
@@ -20,25 +19,25 @@ export async function POST(request: Request) {
     const { created, payment } = await reservePayment(db, id, actor);
     if (payment.status === 'verified') throw new OperationError('This order is already paid.', 409);
     if (payment.bill_code) {
-      if (payment.environment !== config.mode) throw new OperationError(`We can’t take this payment right now. Please call us on ${site.phoneDisplay}.`, 409);
+      if (payment.environment !== config.mode) throw new OperationError('We can’t take this payment right now. Please message us on WhatsApp.', 409);
       return checkout(config.mode === 'fake' ? `${config.origin}/order/?order=${id}&payment=local_test` : `${config.baseUrl}/${payment.bill_code}`);
     }
     // An earlier attempt may have made a bill we never heard back about. Making another could charge the customer twice.
-    if (!created) throw new OperationError(`We need to check your payment first. Please don’t pay again. Call us on ${site.phoneDisplay}.`, 409);
+    if (!created) throw new OperationError('We need to check your payment first. Please don’t pay again. Message us on WhatsApp.', 409);
     let bill: Awaited<ReturnType<typeof createBill>>;
     try { bill = await createBill(config, { id, isFee: payment.kind === 'recheck', item: order.item, amount_sen: Number(payment.amount_sen), owner_name: order.owner_name || String(contacts[0].name || 'eplate.my customer'), email: String(contacts[0].email), phone: order.owner_phone }); }
     catch (error) {
       if (error instanceof BillRefused) {
         await releasePayment(db, id, error.message);
-        throw new OperationError(`We couldn’t start your payment, and no money was taken. Your order is saved. Please call us on ${site.phoneDisplay}.`, 503);
+        throw new OperationError('We couldn’t start your payment, and no money was taken. Your order is saved. Please message us on WhatsApp.', 503);
       }
       await db.batch([auditOnly(id, null, 'payment_bill_creation_uncertain')]);
-      throw new OperationError(`We need to check your payment first. Please don’t pay again. Call us on ${site.phoneDisplay}.`, 503);
+      throw new OperationError('We need to check your payment first. Please don’t pay again. Message us on WhatsApp.', 503);
     }
     try { await storeBill(db, id, null, bill.billCode, config.mode); }
     catch {
       await db.batch([auditOnly(id, null, 'payment_bill_storage_failed', { bill: bill.billCode })]);
-      throw new OperationError(`We need to check your payment first. Please don’t pay yet. Call us on ${site.phoneDisplay}.`, 503);
+      throw new OperationError('We need to check your payment first. Please don’t pay yet. Message us on WhatsApp.', 503);
     }
     return checkout(bill.checkoutUrl);
   } catch (error) { return operationFailure(error); }

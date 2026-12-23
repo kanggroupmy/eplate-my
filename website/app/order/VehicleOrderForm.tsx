@@ -9,7 +9,7 @@ import { formatMYR, ITEMS, itemTitle, itemWords, RECHECK_FEE_MYR, type Item } fr
 import { normalizeMalaysianPhone } from "@/lib/format";
 import { VEHICLE_BRANDS, FITMENT_KEY } from "@/lib/order-options";
 import { ItemPicker } from "./ItemPicker";
-import { Go, OrderShell, Summary } from "./OrderShell";
+import { Ask, Go, OrderShell, Summary } from "./OrderShell";
 import { readVoc, warmUp, type VocField, type VocReading } from "./readVoc";
 
 export type OrderDetails = { id: string; vehicle_registration: string; vehicle_brand: string; registration_date?: string; owner_name: string; owner_phone: string; owner_id_number?: string; geran_type?: string | null; hidden?: boolean; item: Item; package_price: number };
@@ -182,7 +182,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
     <ItemPicker value={picked} all={picking === "all"} choose={(chosen) => { setPicked(chosen); setPicking(""); }} back={picked ? <button className="btn alt" type="button" onClick={() => setPicking("")}>Back</button> : undefined} />
     {after}
   </OrderShell>;
-  return <OrderShell item={item} price={price} title={page === "check" && last ? last : page === "geran" && title ? title : TITLES[page]} progress={{ step: before + step + 1, total: before + pages.length }}>
+  return <OrderShell item={item} price={price} title={page === "check" && last ? last : page === "geran" && title ? title : TITLES[page]} progress={{ step: before + step + 1, total: before + pages.length }} ask={false}>
     {step === 0 ? intro : null}
     {page !== "check" ? <form onSubmit={next} noValidate ref={form}>
       {page === "geran" ? <>
@@ -227,6 +227,7 @@ export function VehicleOrderForm({ order, choice, contact, busy, button, save, p
       {isConfirmed(privacyFacts) && isConfirmed(refundFacts) ? <p className="small mute" style={{ marginTop: 14 }}>See our <Link href="/privacy/" target="_blank">privacy policy</Link> and <Link href="/refunds/" target="_blank">refund rules</Link>.</p> : null}
       {buttons}
     </form>}
+    <Ask>{page === "geran" ? "Questions about your VOC (Geran)?" : page === "check" && !paid ? "Questions before you pay?" : "Need help?"}</Ask>
     {step === 0 && picked !== undefined ? <p className="ordering">{itemTitle(item)}, RM{price} {item === "set" ? "installed" : "with fitting"}<button className="lk" type="button" onClick={() => setPicking("all")}>Change</button></p> : null}
     {after}
   </OrderShell>;

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     requireOrigin(request);
     const { db, order } = await open(request);
     if (!awaitsPapers(order)) throw new OperationError("We already have your VOC (Geran).", 409);
-    if (!await withinLimit(db, fingerprint(`geran-upload:${order.id}`), 10, 86400)) throw new OperationError("Please try again tomorrow, or call us.", 429);
+    if (!await withinLimit(db, fingerprint(`geran-upload:${order.id}`), 10, 86400)) throw new OperationError("Please try again tomorrow, or message us on WhatsApp.", 429);
     const files = getFiles();
     if (!files) throw new OperationError("Ordering is temporarily unavailable.", 503);
     const body = await boundedBody(request, MAX_GERAN_BYTES + 20000);

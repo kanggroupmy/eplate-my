@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Suggestion } from "@/app/order/Contact";
 import { Go } from "@/app/order/OrderShell";
-import { site } from "@/data/site";
+import { SupportLink } from "@/components/Support";
 import { suggestEmail } from "@/lib/email-address";
 import { checkPartner, STATES, type PartnerField } from "@/lib/partners";
 
@@ -30,11 +30,11 @@ export function PartnerForm() {
       const response = await fetch("/api/partners/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       if (response.ok) setSent(true);
       else show(await response.json() as Problem);
-    } catch { setProblem({ error: `We couldn’t send your application. Please try again, or call us on ${site.phoneDisplay}.` }); }
+    } catch { setProblem({ error: "We couldn’t send your application. Please try again, or message us on WhatsApp." }); }
     finally { setBusy(false); }
   }
 
-  if (sent) return <div className="stop" role="status"><h2 ref={done} tabIndex={-1}>Thank you</h2><p style={{ marginTop: 14 }}>We have your application. We’ll contact you when we open in your area.</p><p style={{ margin: 0 }}>Questions? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a>.</p></div>;
+  if (sent) return <div className="stop" role="status"><h2 ref={done} tabIndex={-1}>Thank you</h2><p style={{ marginTop: 14 }}>We have your application. We’ll contact you when we open in your area.</p><p style={{ margin: 0 }}>Questions? Message <SupportLink />.</p></div>;
 
   const wrong = (name: PartnerField) => problem?.field === name ? problem.error : "";
   /* The label, the box and what is wrong with it. */

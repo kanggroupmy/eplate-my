@@ -1479,6 +1479,20 @@ legend {
 .skip {
   margin: 20px 0;
 }
+/* WhatsApp support, below every order screen */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.ask p {
+  margin: 0;
+}
 .ordering {
   margin-top: 28px;
   padding-top: 18px;

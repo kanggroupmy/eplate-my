@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { getBlogPost, type BlogPost } from "@/data/blog";
 import { homeFaqs } from "@/data/faq";
 import { site } from "@/data/site";
+import { SupportButton } from "@/components/Support";
 import { businessSchema, faqSchema, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata(
@@ -65,7 +66,7 @@ export default function HomePage() {
       <section className="band gui"><div className="in"><div className="hd"><h2>Eplate guides</h2></div><GuideCards posts={featured} /><p className="more"><Link className="btn alt" href="/blog/">See all guides</Link></p></div></section>
 
       <section className="band q" id="faq"><div className="in">
-        <div className="hd"><h2>Common questions</h2><p className="mute">Need more help? Call <a href={`tel:${site.phone}`}>{site.phoneDisplay}</a> or <a href={`mailto:${site.email}`}>email us</a>.</p></div>
+        <div className="hd"><h2>Common questions</h2><p className="mute">Not sure about your car, your VOC (Geran) or paying? Ask us first.</p><SupportButton /></div>
         <div className="faqs">{homeFaqs.map((faq, index) => <details key={faq.question} open={index === 0}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
       </div></section>
 

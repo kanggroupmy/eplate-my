@@ -19,5 +19,5 @@ export const homeFaqs = [
   { question: "Can I get a square plate?", answer: "No. JPJePlate comes in one long shape, 52 cm by 11 cm, for the front and rear. Long numbers with 9 to 13 characters use smaller lettering on the same plate." },
   { question: "Can I fit the plates myself?", answer: "No. An authorised installer needs to fit them. Fitting is already included in your price." },
   { question: "Can I replace just one plate or the RFID sticker?", answer: `Yes, if your car already has JPJePlate. A rear plate is RM${ITEMS.rear.price}, a front plate is RM${ITEMS.front.price} and an RFID sticker is RM${ITEMS.rfid.price}, with fitting included. Order on this website and upload your VOC (Geran).` },
-  { question: "What if there is a problem after fitting?", answer: "Email us a photo, or call the workshop. We will arrange a follow-up visit or replacement at no extra charge." }
+  { question: "What if there is a problem after fitting?", answer: "Send us a photo on WhatsApp or by email. We will arrange a follow-up visit or replacement at no extra charge." }
 ];

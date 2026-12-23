@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { Languages } from "@/components/Languages";
 import { Plate } from "@/components/plate/Plate";
-import { site } from "@/data/site";
+import { SupportButton } from "./Support";
 import { getTranslatedPost, LABELS, LANGUAGES, translatedPath, translatedPosts } from "@/data/translations";
 import { faqSchema, pageMetadata, searchOrigin, socialImage } from "@/lib/seo";
 
@@ -60,7 +60,7 @@ export function TranslatedArticle({ language, slug }: { language: TranslatedLang
           <section><h2>{words.questions}</h2><div className="faqlist">{faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section>
           <h2>{words.source}</h2>
           <ul>{sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>
-          <div className="row" style={{ marginTop: 34 }}><Link className="btn" href="/order/">{words.order}</Link><a className="btn alt" href={`tel:${site.phone}`}>{words.call} {site.phoneDisplay}</a></div>
+          <div className="row" style={{ marginTop: 34 }}><Link className="btn" href="/order/">{words.order}</Link><SupportButton>{words.support}</SupportButton></div>
           <p className="small mute" style={{ marginTop: 14 }}>{words.note}</p>
           <h2>{words.next}</h2>
           <ul className="gl">{translatedPosts.filter((item) => item.language === language && item !== post).map((item) => <li key={item.slug}><Link href={translatedPath(item)}><h3>{item.title}</h3><p>{item.summary}</p></Link></li>)}</ul>

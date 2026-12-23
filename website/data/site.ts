@@ -2,8 +2,6 @@ import { PLATE_MYR, PRICE_MYR, STATUS_LABELS, ORDER_STATUSES } from "@/lib/domai
 export const site = {
   name: "eplate.my",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://eplate.my",
-  phone: "+60107607333",
-  phoneDisplay: "010-760\u00a07333",
   email: "1automotoring@gmail.com",
   workshop: {
     name: "One Auto Motoring Sdn. Bhd.",

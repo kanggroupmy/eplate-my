@@ -1,5 +1,4 @@
 import { after, NextResponse } from 'next/server';
-import { site } from '@/data/site';
 import { withinLimit } from '@/lib/accounts';
 import { getDb } from '@/lib/dataApi';
 import { canReceiveEmail } from '@/lib/email-domain';
@@ -31,13 +30,13 @@ export async function POST(request: Request) {
     if (!db) throw new Error('Unavailable');
     // Vercel sets this header itself, so a visitor cannot choose it.
     const address = request.headers.get('x-real-ip') || 'unknown';
-    if (!await withinLimit(db, fingerprint(`partner-address:${address}`), 5, 86400) || !await withinLimit(db, fingerprint(`partner-email:${partner.email}`), 3, 86400) || !await withinLimit(db, fingerprint('partner-site'), 60, 86400)) return answer({ error: `Please call us on ${site.phoneDisplay} and we’ll take your details.` }, 429);
+    if (!await withinLimit(db, fingerprint(`partner-address:${address}`), 5, 86400) || !await withinLimit(db, fingerprint(`partner-email:${partner.email}`), 3, 86400) || !await withinLimit(db, fingerprint('partner-site'), 60, 86400)) return answer({ error: 'Please message us on WhatsApp and we’ll take your details.' }, 429);
     if (!await canReceiveEmail(partner.email)) return answer({ field: 'email', error: `We can’t send email to ${partner.email.slice(partner.email.lastIndexOf('@') + 1)}. Check the part after @.` }, 400);
     const id = await saveApplication(db, partner);
     after(() => alert(id, partner.state));
     return answer({ received: true });
   } catch {
     logEvent('partner.apply', 'failed');
-    return answer({ error: `We couldn’t send your application. Please try again, or call us on ${site.phoneDisplay}.` }, 503);
+    return answer({ error: 'We couldn’t send your application. Please try again, or message us on WhatsApp.' }, 503);
   }
 }

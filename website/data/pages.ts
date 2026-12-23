@@ -122,7 +122,7 @@ export const landingPages: LandingPage[] = [
     description: "One Auto Motoring in Permas Jaya is on JPJ’s list of JPJePlate authorised installers. See who we are and what to ask before you choose.",
     h1: "Eplate installer in Johor Bahru",
     intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
-    points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One number to call", body: `${site.phoneDisplay}, before and after fitting.` }],
+    points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One team to ask", body: "WhatsApp support before and after fitting." }],
     sections: [{ title: "On JPJ’s authorised installer list", body: "One Auto Motoring Sdn. Bhd., Permas Jaya, is on JPJ’s list of JPJePlate authorised installers for new and on-the-road vehicles. You can check it yourself: open the list and search for “One Auto”.", link: { href: site.workshop.jpjListUrl, label: "Open JPJ’s list" } }, { title: "Before you choose any installer", body: "Ask these questions first:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
     guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
   },

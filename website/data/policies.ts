@@ -6,7 +6,8 @@
 export type Policy = Record<string, string | null>;
 
 const effectiveDate = "In effect from 22 December 2026";
-const contact = "One Auto Motoring Sdn. Bhd., phone 010-760 7333, email 1automotoring@gmail.com";
+/* The only place the number is shown. The 2024 online trade rules ask sellers for an email address and a phone number. */
+const contact = "One Auto Motoring Sdn. Bhd., WhatsApp 010-760 7333, email 1automotoring@gmail.com";
 
 export const privacyFacts = {
   effectiveDate,
