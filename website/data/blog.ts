@@ -32,6 +32,38 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "jpjeplate-saman-small-letters",
+    category: "Rules",
+    title: "Can you get a saman for a genuine JPJePlate?",
+    description: "An EV owner got a saman because the letters on a genuine JPJePlate looked too small. See why two letter sizes are allowed and what to do if it happens to you.",
+    summary: "Why some plates have small letters, and what to do about a saman.",
+    answer: "It has happened. In March 2026 an EV owner said they got a saman because the letters on their original JPJePlate were too small. But JPJePlate comes in two approved letter sizes, so small letters alone don’t make a plate illegal.",
+    datePublished: "2026-12-25",
+    dateModified: "2026-12-25",
+    citation: "https://paultan.org/2026/03/18/ev-owner-gets-saman-for-small-font-jpjeplate-but-its-legal-two-font-sizes-are-in-use-for-the-dedicated-plate/",
+    citationLabel: "Paul Tan on the saman, March 2026",
+    secondaryCitation: "https://jpjeplate.jpj.gov.my/faqs/",
+    secondaryCitationLabel: "JPJePlate official questions and answers",
+    moreSources: [
+      { url: "https://paultan.org/2024/10/24/jpjeplate-to-have-small-font-version-for-9-13-chars-future-special-number-plates-will-not-exceed-13-chars/", label: "Paul Tan on the two letter sizes" },
+      { url: "https://paultan.org/2025/01/22/honda-city-driver-using-non-standard-number-plate-to-spell-her-name-receives-jpj-saman/", label: "Paul Tan on the number plate rule" }
+    ],
+    sections: [
+      { heading: "What happened?", body: "The owner shared the story on Facebook, and Paul Tan’s Automotive News reported it on 18 March 2026. The saman said the plate did not follow the specifications because the lettering was too small. The owner said it was an original plate. They went to the police station to cancel the saman, but were told they would have to take it to court." },
+      { heading: "Which letter sizes are allowed?", body: "There are two. The plate itself is the same size, 52 cm by 11 cm.", table: { head: ["Length of the number", "Letter size"], rows: [["Up to 8 characters", "Normal"], ["9 to 13 characters", "Small"]] } },
+      { heading: "Do spaces count?", body: "Yes. The official website says the letter size depends on the total number of characters, including spaces. So a number can need small letters even when it has only 8 letters and digits." },
+      { opinion: true, heading: "Why this plate had small letters", body: "The report says the number had 8 letters and digits, set out like XXX XXXX X. With the two spaces, that makes 10. We think this is why it was made with small letters, but nobody has confirmed it." },
+      { heading: "How did it end?", body: "We don’t know. Handal Ceria, which supplies the plates, told Paul Tan that the matter had been passed to JPJ. We found no later report on the result." },
+      { heading: "What should you do if it happens to you?", body: "Stay calm and polite, and collect your proof. This is general information, not legal advice.", bullets: ["Take clear photos of both plates, including the QR code and serial number.", "Find your invoice or order record for the plates.", "Ask the installer who fitted them to confirm the order.", "Email supportjpjeplate@jpj.gov.my and explain what happened.", "Check the date on the saman, and ask the office that issued it how to dispute it."] },
+      { heading: "When can a plate really get you a saman?", body: "When it doesn’t follow the rules. The rule JPJ used in a 2025 case in Kedah covers plates that are not displayed properly or not clear to read, with a compound of up to RM300. Don’t change the spacing, paint the letters or cover any part of the plate." }
+    ],
+    faqs: [
+      { question: "Are small letters on a JPJePlate legal?", answer: "Yes, if the plate is genuine and was made that way. The small size is meant for numbers with 9 to 13 characters, counting spaces." },
+      { question: "Can I choose the letter size?", answer: "No. It depends on the length of your number." },
+      { question: "Does JPJePlate protect me from a number plate saman?", answer: "Not always, as this case shows. Keep your invoice so you can show that the plate is genuine." }
+    ]
+  },
+  {
     slug: "ev-number-plate-malaysia",
     category: "Rules",
     title: "EV number plate in Malaysia: rules, price and how to get one",
