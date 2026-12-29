@@ -32,6 +32,39 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "how-to-spot-fake-jpjeplate",
+    category: "Basics",
+    title: "How to tell if a JPJePlate is genuine or fake",
+    description: "Fake JPJePlates have been sold in Malaysia. Check these simple signs, from the QR code to who fitted it, before you pay for a plate or buy a used EV.",
+    summary: "Simple checks before you pay, or when you buy a used EV.",
+    answer: "Start with who is selling it. A genuine JPJePlate is ordered and fitted by an authorised installer. Then look for raised letters, a holographic stripe, a laser-engraved serial number and a QR code.",
+    datePublished: "2026-12-29",
+    dateModified: "2026-12-29",
+    plate: true,
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
+    secondaryCitation: "https://malaymail.com/news/malaysia/2025/12/29/counterfeit-jpjeplates-hit-the-streets-throwing-jpjs-standardisation-drive-into-chaos/203632",
+    secondaryCitationLabel: "Malay Mail on fake plates, December 2025",
+    moreSources: [
+      { url: "https://paultan.org/2025/02/07/jpjeplate-for-evs-plate-design-being-replicated-and-used-on-ice-vehicles-which-is-not-legally-allowed/", label: "Paul Tan on a copied plate" }
+    ],
+    sections: [
+      { heading: "Are there fake JPJePlates?", body: "Yes. In December 2025, Malay Mail carried a SoyaCincau report that some accessory shops were offering copies in aluminium or acrylic. It said the copies did not have the security features or RFID chip of the real plate." },
+      { heading: "What to look for on the plate", body: "A genuine set has all of these:", bullets: ["Letters and numbers raised from the metal, not glued or printed on.", "The Malaysian flag and MAL on a green strip.", "A holographic stripe beside the strip.", "A laser-engraved serial number.", "A QR code near the bottom right corner.", "An RFID sticker on the windscreen."], link: { href: "/blog/jpjeplate-features-rfid-safety/", label: "What each feature is for" } },
+      { heading: "Signs that it is a copy", body: "Be careful if you see any of these:", bullets: ["The plate is acrylic, or has a mirror finish.", "It is a square plate with two rows. JPJePlate doesn’t come in that shape.", "There is no QR code or serial number.", "It is on a private petrol, diesel or hybrid car.", "The seller will post it to you to fit yourself."] },
+      { heading: "Small letters don’t mean it is fake", body: "Longer numbers are made with a smaller letter size, and that is allowed.", link: { href: "/blog/jpjeplate-saman-small-letters/", label: "Why some plates have small letters" } },
+      { heading: "Can you check the RFID chip or QR code yourself?", body: "Not the chip. It can only be read with special equipment. The QR code holds the registration number and the serial number, so both should match the plate. A match is a good sign, but it is not proof by itself." },
+      { heading: "Check before you pay", body: "This is the safest check, because it doesn’t depend on how the plate looks.", bullets: ["Find the shop on the official list of authorised installers.", "Ask for an invoice with your registration number.", "Make sure they will fit the plates for you."], link: { href: site.workshop.jpjListUrl, label: "See the official list of authorised installers" } },
+      { heading: "Buying a used EV?", body: "Check that the number on the plates matches the VOC (Geran). Ask the seller for the plate invoice, and look for the RFID sticker on the windscreen." },
+      { heading: "What if you already have a copy?", body: "Take it off the road and get a genuine set. A copy doesn’t follow the plate rules, so you could get a saman. If your car is electric, an authorised installer can order the right plates for you.", link: { href: "/blog/ev-number-plate-malaysia/", label: "How to get an EV number plate" } }
+    ],
+    faqs: [
+      { question: "Can I buy a JPJePlate on Shopee or Lazada?", answer: "A genuine one can’t be bought by itself and posted to you. An authorised installer has to order it and fit it." },
+      { question: "How do I know if my installer is authorised?", answer: "Search for the shop’s name on the official JPJePlate website." },
+      { question: "Who can I ask if I’m not sure?", answer: "Email supportjpjeplate@jpj.gov.my, the official support address." }
+    ]
+  },
+  {
     slug: "jpjeplate-saman-small-letters",
     category: "Rules",
     title: "Can you get a saman for a genuine JPJePlate?",
