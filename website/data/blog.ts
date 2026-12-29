@@ -241,23 +241,6 @@ export const blogPosts: BlogPost[] = [
     ]
   },
   {
-    slug: "eplate-price-malaysia-rm150",
-    category: "Price",
-    title: "How much does an eplate cost in Malaysia?",
-    description: `What an installed JPJePlate costs in Johor Bahru, what ${price} covers and what to check before you pay any installer.`,
-    summary: "What you pay, what it covers and what to check first.",
-    answer: `With eplate.my you pay ${price} per car. That covers front and rear plates, order handling, delivery to our workshop, fitting and an invoice.`,
-    datePublished: "2026-05-03",
-    dateModified: "2026-12-22",
-    sections: [
-      { heading: `What ${price} covers`, body: "The price is for one car and includes everything from order to fitting.", bullets: ["Front and rear plates for your number, an RFID windscreen sticker and security screws.", "A check of your details against your VOC (Geran).", "Your order submitted to JPJePlate.", "Delivery to our workshop in Permas Jaya.", "Fitting of both plates.", "An invoice for your records."], link: { href: "/jpjeplate-price-malaysia/", label: "Price breakdown and replacement prices" } },
-      { heading: "Why prices differ between installers", body: "The plate set has an official price. Installers then set their own fee for handling and fitting, so two workshops can quote different totals for the same plates." },
-      { heading: "What to ask before you pay", body: "Check what the total includes before comparing prices.", bullets: ["Is fitting included?", "Are both plates included?", "Is delivery extra?", "Will I get an invoice?", "Is my car eligible?"] },
-      { heading: "When you pay", body: "You pay on this website when you order, by online banking or DuitNow QR. We submit your order within 1 working day of having your payment and correct details." }
-    ],
-    faqs: [priceQuestion]
-  },
-  {
     slug: "documents-needed-for-jpjeplate",
     category: "Ordering",
     title: "Documents needed to order a JPJePlate",

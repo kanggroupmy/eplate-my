@@ -30,6 +30,12 @@ const nextConfig = {
         source: "/order.html",
         destination: "/order",
         permanent: true
+      },
+      /* The old price guide competed with the price page in Google. */
+      {
+        source: "/blog/eplate-price-malaysia-rm150",
+        destination: "/jpjeplate-price-malaysia/",
+        permanent: true
       }
     ];
   }

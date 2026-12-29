@@ -58,7 +58,7 @@ export const landingPages: LandingPage[] = [
     intro: "From Tebrau, order online and choose a weekday or Saturday morning for fitting in Permas Jaya.",
     points: [{ title: "Order from Tebrau", body: "Fill in your car details, upload your VOC (Geran) and pay online." }, waiting, fitting],
     sections: [{ title: `What your ${price} covers`, body: "The price is for one car, from order to fitting.", bullets: ["Front and rear plates, RFID sticker and security screws.", "A check of your car details and documents.", "Delivery to our workshop.", "Fitting and an invoice."] }],
-    guides: ["eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate", "jpjeplate-delivery-installation-timeline"]
+    guides: areaGuides
   },
   {
     slug: "pasir-gudang", name: "Pasir Gudang", kind: "area", priority: 0.8,
@@ -85,7 +85,7 @@ export const landingPages: LandingPage[] = [
     title: `JPJePlate Price Malaysia: RM${site.pricing.officialPlatePrice} Plates, ${price} Fitted | eplate.my`,
     description: `The official JPJePlate set is RM${site.pricing.officialPlatePrice}. With eplate.my you pay ${price} per car, fitted in Johor Bahru. See the breakdown and replacement prices.`,
     h1: "JPJePlate price in Malaysia",
-    intro: `With us you pay ${price} per car. That covers both plates, order handling, delivery to our workshop, fitting and an invoice.`,
+    intro: `The official JPJePlate set is RM${site.pricing.officialPlatePrice}. With us you pay ${price} per car, fitted. That covers both plates, order handling, delivery to our workshop, fitting and an invoice.`,
     points: [{ title: "Full JPJePlate set", body: "Front and rear plates, RFID sticker and security screws." }, { title: "Order handling and delivery", body: "We submit the order and receive the plates for you." }, { title: "Fitting and invoice", body: "Done at our Permas Jaya workshop." }],
     sections: [
       { title: `What makes up the ${price}`, body: "This is the price for one car, for the front and rear plates and the windscreen sticker.", table: { head: ["Item", "Price"], rows: [["Official plate set: front plate, rear plate, RFID sticker and screws", `RM${site.pricing.officialPlatePrice}`], ["Our service: checking your details, placing your order, fitting and support", `RM${site.pricing.packagePrice - site.pricing.officialPlatePrice}`], ["Total", price]] } },
@@ -101,7 +101,7 @@ export const landingPages: LandingPage[] = [
       { question: "Does a long registration number cost more?", answer: "No. Longer numbers use smaller lettering on the same size of plate, at the same price." },
       { question: "Is there a charge if my details are wrong?", answer: `If JPJ’s check fails because of a detail you gave, our recheck fee is RM${RECHECK_FEE_MYR}. It is our own fee, not a JPJ charge.` }
     ],
-    guides: ["eplate-price-malaysia-rm150", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
+    guides: ["ev-number-plate-malaysia", "authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate"]
   },
   {
     slug: "jpjeplate-installation-johor-bahru", name: "Installation", kind: "service", priority: 0.9,
@@ -124,7 +124,7 @@ export const landingPages: LandingPage[] = [
     intro: `eplate.my is run by ${site.workshop.name} from one workshop in Permas Jaya. The people who take your order also fit your plates.`,
     points: [{ title: "One price", body: `${price} per car, with fitting and an invoice.` }, { title: "One place", body: `${site.workshop.address}.` }, { title: "One team to ask", body: "WhatsApp support before and after fitting." }],
     sections: [{ title: "On JPJ’s authorised installer list", body: "One Auto Motoring Sdn. Bhd., Permas Jaya, is on JPJ’s list of JPJePlate authorised installers for new and on-the-road vehicles. You can check it yourself: open the list and search for “One Auto”.", link: { href: site.workshop.jpjListUrl, label: "Open JPJ’s list" } }, { title: "Before you choose any installer", body: "Ask these questions first:", bullets: ["What exactly does the price include?", "Is my car eligible today?", "Where will the plates be fitted?", "How will you use my grant and MyKad?", "Who do I call if a plate comes loose?"] }],
-    guides: ["authorised-jpjeplate-installer-malaysia", "eplate-price-malaysia-rm150", "what-is-jpjeplate"]
+    guides: ["authorised-jpjeplate-installer-malaysia", "documents-needed-for-jpjeplate", "what-is-jpjeplate"]
   },
   {
     slug: "jpjeplate-permas-jaya", name: "Permas Jaya workshop", kind: "service", priority: 0.85,

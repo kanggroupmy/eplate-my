@@ -24,7 +24,7 @@ const steps = [
   ["3 to 7 working days", "Plates arrive", "They come straight to our workshop. We email you to choose a fitting time."],
   ["Your chosen time", "We fit them", "Drive to Permas Jaya. Fitting takes minutes."]
 ];
-const featured = ["ev-number-plate-malaysia", "eplate-price-malaysia-rm150", "documents-needed-for-jpjeplate"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
+const featured = ["ev-number-plate-malaysia", "what-is-jpjeplate", "documents-needed-for-jpjeplate"].map(getBlogPost).filter((post): post is BlogPost => Boolean(post));
 
 export default function HomePage() {
   return (
@@ -39,6 +39,7 @@ export default function HomePage() {
       <section className="band price" id="price" style={{ paddingTop: 0 }}><div className="in"><div className="card">
         <div><h2>One price, all in</h2><div className="big"><small>RM</small>{site.pricing.packagePrice}</div>
           <p>Per car. There is nothing more to pay at the workshop.</p>
+          <p><Link href="/jpjeplate-price-malaysia/">See the JPJePlate price breakdown</Link></p>
           <Link className="btn" href="/order/" style={{ marginTop: 12 }}>Order my plate</Link></div>
         <ul className="ticks">
           <li><b>Full JPJePlate set</b>Front and rear plates, RFID sticker and security screws.</li>
