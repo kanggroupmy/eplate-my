@@ -32,6 +32,41 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: "handal-ceria-jpjeplate",
+    category: "Basics",
+    title: "Handal Ceria: the company that supplies JPJePlate",
+    description: "Handal Ceria Sdn. Bhd. is the company appointed to supply JPJePlate in Malaysia. See what it does, how orders reach it and who to contact for help.",
+    summary: "What the company does, and who to contact.",
+    answer: "Handal Ceria Sdn. Bhd. is the Malaysian company appointed to supply JPJePlate and handle its orders. It makes the plates and sends them to authorised installers. Car owners order through an installer, not from the company.",
+    datePublished: "2027-01-01",
+    dateModified: "2027-01-01",
+    citation: "https://jpjeplate.jpj.gov.my/faqs/",
+    citationLabel: "JPJePlate official questions and answers",
+    secondaryCitation: "https://jpjeplate.jpj.gov.my/terma-penggunaan/",
+    secondaryCitationLabel: "JPJePlate website terms",
+    moreSources: [
+      { url: "https://jpjeplate.jpj.gov.my/polisi-privasi/", label: "JPJePlate website privacy policy" },
+      { url: "https://paultan.org/2024/09/09/jpjeplate-for-evs-launched-euro-style-embossed-design-with-malaysia-flag-embedded-rfid-rm98/", label: "Paul Tan on the JPJePlate launch" },
+      { url: "https://handalceria.com.my/contact-us/", label: "Handal Ceria contact page" },
+      { url: "https://soyacincau.com/2026/07/03/malaysia-taxi-jpjeplate-standard-design/", label: "SoyaCincau on the taxi plate" }
+    ],
+    sections: [
+      { heading: "Handal Ceria at a glance", body: "These details come from the official JPJePlate website, Handal Ceria’s own website and news reports.", table: { head: ["Company", "Handal Ceria Sdn. Bhd."], rows: [["Registration number", "200401035161 (673670-K)"], ["Business address", "Tebrau IV industrial area, Johor Bahru"], ["Plate production", "Jalan 51A/225, Petaling Jaya"], ["Technology", "Tönnjes, Germany"]] } },
+      { heading: "What does Handal Ceria do?", body: "It looks after JPJePlate from order to delivery:", bullets: ["Runs the official JPJePlate website, where installers place orders.", "Makes the plates with each car’s number.", "Sends them to installers across Malaysia."] },
+      { heading: "Is Handal Ceria part of JPJ?", body: "No. It is a private company. JPJ is the government department that sets the number plate rules, and Handal Ceria is its appointed supplier." },
+      { heading: "Why is there only one supplier?", body: "The official website says JPJePlate began as a pilot project for new electric and hydrogen cars, and one company was chosen to keep it controlled and organised. It also says more suppliers will be considered later." },
+      { heading: "Does it make the taxi plates too?", body: "Yes. SoyaCincau reported in July 2026 that Handal Ceria also makes the JPJePlate with red letters for the new taxis.", link: { href: "/blog/taxi-jpjeplate-get-number-plate/", label: "About the taxi plate" } },
+      { heading: "Can you buy a plate from Handal Ceria directly?", body: "No. The official website says car owners must go through an authorised installer, who places the order and fits the plates. For a new car, that is often your dealer.", link: { href: "/blog/authorised-jpjeplate-installer-malaysia/", label: "How to choose an installer" } },
+      { heading: "How does a shop become an authorised installer?", body: "Registered vehicle dealers, car makers and accessories shops can apply on the official website. They then attend training and pass a quiz." },
+      { heading: "Who should you contact?", body: "It depends on what you need.", bullets: ["Your order or fitting: the installer you ordered from.", "Questions about JPJePlate itself: supportjpjeplate@jpj.gov.my, the official support email."], link: { href: site.workshop.jpjListUrl, label: "See the official list of authorised installers" } },
+      { heading: "Is eplate.my part of Handal Ceria?", body: "No. eplate.my is run by One Auto Motoring Sdn. Bhd., an authorised installer in Permas Jaya, Johor Bahru. We are a separate company, and this guide was not written or approved by Handal Ceria or JPJ." }
+    ],
+    faqs: [
+      { question: "Who makes JPJePlate in Malaysia?", answer: "Handal Ceria Sdn. Bhd., the company appointed to supply it." },
+      { question: "Can I collect my plates from Handal Ceria?", answer: "Self-collection is offered to installers, not car owners. Your installer receives the plates and fits them." }
+    ]
+  },
+  {
     slug: "how-to-spot-fake-jpjeplate",
     category: "Basics",
     title: "How to tell if a JPJePlate is genuine or fake",
